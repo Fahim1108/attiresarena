@@ -35,6 +35,7 @@ describe("settings key allowlist", () => {
       "contact_phone",
       "contact_email",
       "contact_address",
+      "contact_hours",
       "whatsapp_number",
       "social_facebook",
       "social_instagram",
@@ -63,6 +64,7 @@ describe("settings key allowlist", () => {
       contact_phone: "+880 1XXX-XXXXXX",
       contact_email: "",
       contact_address: "",
+      contact_hours: "",
       whatsapp_number: "",
       social_facebook: "",
       social_instagram: "",
@@ -74,6 +76,18 @@ describe("settings key allowlist", () => {
     expect(
       STORE_SETTINGS_VALIDATED.safeParse({ ...base, contact_email: "not-an-email" })
         .success,
+    ).toBe(false);
+    expect(
+      STORE_SETTINGS_VALIDATED.safeParse({
+        ...base,
+        contact_hours: "Sat – Thu, 10:00 AM – 8:00 PM",
+      }).success,
+    ).toBe(true);
+    expect(
+      STORE_SETTINGS_VALIDATED.safeParse({
+        ...base,
+        contact_hours: "x".repeat(121),
+      }).success,
     ).toBe(false);
     expect(
       STORE_SETTINGS_VALIDATED.safeParse({
