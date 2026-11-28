@@ -133,6 +133,31 @@ describe("footer merge", () => {
     ).toBe("#");
   });
 
+  it("overrides opening hours field by field, keeping the rest static", () => {
+    const merged = applyFooterOverride(footer, {
+      contact_hours: "Sun – Fri, 9:00 AM – 9:00 PM",
+    });
+    expect(merged.contact.hours).toBe("Sun – Fri, 9:00 AM – 9:00 PM");
+    expect(merged.contact.phone).toBe(footer.contact.phone);
+    expect(merged.contact.email).toBe(footer.contact.email);
+    expect(merged.contact.address).toBe(footer.contact.address);
+  });
+
+  it("overrides contact details and hours together", () => {
+    const merged = applyFooterOverride(footer, {
+      contact_phone: "+880 1000000000",
+      contact_email: "hello@attiresarena.com",
+      contact_address: "Rupatoli, Barishal",
+      contact_hours: "Sat – Thu, 10:00 AM – 8:00 PM",
+    });
+    expect(merged.contact).toEqual({
+      phone: "+880 1000000000",
+      email: "hello@attiresarena.com",
+      address: "Rupatoli, Barishal",
+      hours: "Sat – Thu, 10:00 AM – 8:00 PM",
+    });
+  });
+
   it("never applies a non-http(s) social link", () => {
     const merged = applyFooterOverride(footer, {
       social_facebook: "javascript:alert(1)",
