@@ -286,8 +286,9 @@ export interface SeoRedirectEntry {
 }
 
 /**
- * Redirect table for `next.config.ts`. The legacy taxonomy redirect is
- * unconditional. The www → apex host redirect is included ONLY in
+ * Redirect table for `next.config.ts`. The legacy taxonomy redirect and the
+ * photo-verified product renames are unconditional. The www → apex host
+ * redirect is included ONLY in
  * production builds (VERCEL_ENV === "production") AND is host-scoped to
  * `www.attiresarena.com`, so a Preview branch host can never match it
  * even if the entry were present. It matches the apex canonicals (SEO-5).
@@ -299,6 +300,22 @@ export function buildSeoRedirects(env: SeoEnv): SeoRedirectEntry[] {
     {
       source: "/admin/taxonomy",
       destination: "/admin/catalogue",
+      permanent: true,
+    },
+    // Photo-verified product renames (2026-11-28, draft
+    // workspace/attiresarena-audit/product-rename-draft-2026-11-28.md):
+    // old generic slugs -> new descriptive slugs. Unconditional (like the
+    // taxonomy redirect) so they also fire on Preview, where the rename
+    // is verified before the DB rename lands. The DB rename itself is a
+    // separate step — these redirects must be live first.
+    {
+      source: "/product/solid-shirt",
+      destination: "/product/mens-navy-blue-solid-cotton-shirt-thrift",
+      permanent: true,
+    },
+    {
+      source: "/product/test-shirt",
+      destination: "/product/mens-light-blue-check-cotton-shirt-thrift",
       permanent: true,
     },
   ];
