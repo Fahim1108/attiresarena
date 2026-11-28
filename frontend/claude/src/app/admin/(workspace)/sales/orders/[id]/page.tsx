@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "../../../../invoice.css";
 import {
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
