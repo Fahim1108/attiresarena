@@ -7,10 +7,12 @@ import {
 } from "@/lib/admin/catalog-products";
 import { readProductMedia } from "@/lib/admin/catalog-media";
 import { publicationVisibility } from "@/lib/admin/catalog-variants";
+import { standardReadiness } from "@/lib/admin/product-readiness";
 import { Notice } from "@/components/admin/ui";
 import { ImageUploader } from "@/components/admin/catalog/image-uploader";
 import { ProductForm } from "@/components/admin/catalog/product-form";
 import { PublicationActions } from "@/components/admin/catalog/publication-actions";
+import { PublishReadinessChecklist } from "@/components/admin/catalog/publish-readiness-checklist";
 import {
   Card,
   CardContent,
@@ -102,6 +104,34 @@ export default async function EditCatalogProductPage({
     product.is_published,
   );
   const isLegacyDraft = product.status === "draft";
+
+  // Publish-readiness checklist (advisory only — the publish RPC stays
+  // the authority). The category must be visible, not just assigned.
+  const assignedCategory = product.category_id
+    ? (categories.find((category) => category.id === product.category_id) ??
+      null)
+    : null;
+  const readinessChecks = standardReadiness(
+    { name: product.name },
+    {
+      description: product.description,
+      categoryAssigned: product.category_id !== null,
+      categoryVisible: assignedCategory?.published ?? false,
+      imageCount: media.length,
+      variants: variants.map((variant) => ({
+        active: variant.active,
+        price_minor: variant.price_minor,
+      })),
+      available: detail.inventoryUnavailable
+        ? null
+        : variants
+            .filter((variant) => variant.active)
+            .reduce(
+              (sum, variant) => sum + (variant.inventory?.available ?? 0),
+              0,
+            ),
+    },
+  );
 
   // The Pricing section only feeds the default variant when no variants
   // exist; with exactly one variant, pre-fill it from that variant so the
@@ -260,7 +290,16 @@ export default async function EditCatalogProductPage({
               productName={product.name}
               visibility={visibility}
               canManage={canManage}
+              showFixLink
             />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle headingLevel="h2">Ready to publish</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PublishReadinessChecklist checks={readinessChecks} />
           </CardContent>
         </Card>
         <ProductForm
