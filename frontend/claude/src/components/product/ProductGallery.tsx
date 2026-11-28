@@ -128,7 +128,7 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
                 fill
                 priority={i === 0}
                 sizes="(min-width:1024px) 50vw, 100vw"
-                className="object-cover transition-transform duration-200"
+                className="object-contain transition-transform duration-200"
                 style={lens && i === index ? { transform: "scale(1.8)", transformOrigin: `${lens.x}% ${lens.y}%` } : undefined}
               />
             </div>
