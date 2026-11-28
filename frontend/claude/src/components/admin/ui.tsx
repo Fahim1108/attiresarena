@@ -36,16 +36,21 @@ export function Panel({
   actions,
   children,
   className,
+  id,
 }: {
   title?: string;
   description?: string;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Section anchor for tap-to-scroll links (e.g. the publish checklist). */
+  id?: string;
 }) {
   return (
-    <section className={`aa-panel${className ? ` ${className}` : ""}`}>
-      {title ? (
+    <section
+      id={id}
+      className={`aa-panel${className ? ` ${className}` : ""}`}
+    >      {title ? (
         <div className="aa-section-heading">
           <h2>{title}</h2>
           {actions}
