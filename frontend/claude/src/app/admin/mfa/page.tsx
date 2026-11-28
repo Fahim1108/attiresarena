@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import "../login.css";
 import { staffSession } from "@/lib/admin/access";
 import { StaffMfa } from "@/components/admin/access/StaffForms";
 import { signOutStaff } from "@/lib/admin/actions";
