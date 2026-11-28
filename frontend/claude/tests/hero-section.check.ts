@@ -149,8 +149,10 @@ describe("hero full-width frame", () => {
 
 describe("hero autoplay timer reset", () => {
   it("restarts the banner carousel interval on every manual navigation", () => {
-    // Both manual paths (arrows/keyboard/swipe via go, dots via goTo) bump cycle.
-    expect(carousel.match(/setCycle\(c=>c\+1\)/g)?.length).toBe(2);
+    // Only one manual path remains (arrows/keyboard/swipe via go): the
+    // dots and their goTo were removed with the controls row below the
+    // banner, so cycle is bumped in exactly one place.
+    expect(carousel.match(/setCycle\(c=>c\+1\)/g)?.length).toBe(1);
     expect(carousel).toContain("hero.autoplayMs,cycle]");
   });
 
@@ -213,12 +215,14 @@ describe("hero autoplay pause rules", () => {
     expect(heroTsx).toContain("clearInterval");
   });
 
-  it("keeps the manual controls and their labels in both variants", () => {
-    expect(carousel).toContain("Previous banner");
-    expect(carousel).toContain("Next banner");
-    expect(carousel).toContain("Show banner");
-    expect(carousel).toContain("Pause banners");
-    expect(carousel).toContain("Play banners");
+  it("has no controls below the banner artwork, while the editorial hero keeps its controls", () => {
+    // Banner: no prev/next buttons, no slide dots, no pause/play below
+    // the artwork — the categories follow directly underneath.
+    expect(carousel).not.toContain("Previous banner");
+    expect(carousel).not.toContain("Next banner");
+    expect(carousel).not.toContain("Show banner");
+    expect(carousel).not.toContain("Pause banners");
+    expect(carousel).not.toContain("Play banners");
     expect(heroTsx).toContain("Previous slide");
     expect(heroTsx).toContain("Next slide");
     expect(heroTsx).toContain("Pause slideshow");
