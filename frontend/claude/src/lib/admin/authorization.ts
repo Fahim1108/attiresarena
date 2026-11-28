@@ -64,7 +64,7 @@ export function canViewProductCosts(
 /** Result shape for admin Server Actions: never throw user-facing errors. */
 export type AdminActionResult =
   | { ok: true; message: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; section?: string };
 
 export function actionOk(message: string): AdminActionResult {
   return { ok: true, message };

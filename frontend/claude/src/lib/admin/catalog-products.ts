@@ -73,6 +73,7 @@ import {
   type ProductDisplayStatus,
 } from "./constants";
 import { parseMoneyToMinor, slugify } from "./format";
+import { humanizePublishError } from "./publication-errors";
 import {
   aggregateVariantStock,
   classifyStock,
@@ -1706,14 +1707,21 @@ export async function setCatalogProductPublication(
         "This product changed. Reload before changing publication.",
       );
     }
-    return actionError(
-      rpcErrorMessage(
-        result.error,
-        publish
-          ? "Product could not be published."
-          : "Product could not be removed from the storefront.",
-      ),
+    const raw = rpcErrorMessage(
+      result.error,
+      publish
+        ? "Product could not be published."
+        : "Product could not be removed from the storefront.",
     );
+    if (publish) {
+      // Publish refusals name the missing items in plain words, with
+      // the first one's form section for a tap-to-scroll link.
+      const mapped = humanizePublishError(raw);
+      if (mapped.section) {
+        return { ok: false, error: mapped.text, section: mapped.section };
+      }
+    }
+    return actionError(raw);
   }
   revalidatePath("/admin/catalog/products");
   revalidatePath(`/admin/catalog/products/${productId}`);
