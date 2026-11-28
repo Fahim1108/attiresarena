@@ -6,37 +6,32 @@ import { useEffect, useRef, useState } from "react";
 
 export function WhatsAppSupport() {
   const ref = useRef<HTMLAnchorElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
+  // The button stays visible while scrolling. It hides only while the
+  // mobile keyboard is open (an open keyboard would cover it and the
+  // field being typed in). The old overlap check hid it whenever it
+  // overlapped any input/button/label — on every scroll — which made
+  // it flicker in and out while scrolling.
   useEffect(() => {
     let frame = 0;
     function update() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const link = ref.current;
-        if (!link) return;
         const mobile = window.innerWidth < 768;
         const keyboard = mobile && (document.activeElement?.matches('input, textarea, select') || (window.visualViewport && innerHeight - window.visualViewport.height > 100));
-        const rect = link.getBoundingClientRect();
-        const overlap = mobile && Array.from(document.querySelectorAll<HTMLElement>('main input, main textarea, main select, main button, [data-checkout-content] p, [data-checkout-content] label')).some(element => {
-          const r = element.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && r.left < rect.right + 8 && r.right > rect.left - 8 && r.top < rect.bottom + 8 && r.bottom > rect.top - 8;
-        });
-        setVisible(!keyboard && !overlap);
+        setVisible(!keyboard);
       });
     }
     update();
-    document.addEventListener('scroll', update, { passive: true, capture: true });
     window.addEventListener('resize', update);
     document.addEventListener('focusin', update);
     document.addEventListener('focusout', update);
     window.visualViewport?.addEventListener('resize', update);
-    const observer = new MutationObserver(update);
-    const content = document.querySelector('[data-checkout-content]');
-    if (content) observer.observe(content, { childList: true, subtree: true });
     return () => {
-      cancelAnimationFrame(frame); observer.disconnect();
-      document.removeEventListener('scroll', update, true); window.removeEventListener('resize', update);
-      document.removeEventListener('focusin', update); document.removeEventListener('focusout', update);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', update);
+      document.removeEventListener('focusin', update);
+      document.removeEventListener('focusout', update);
       window.visualViewport?.removeEventListener('resize', update);
     };
   }, []);
