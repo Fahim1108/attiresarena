@@ -117,9 +117,47 @@ export function VariantEditor({
   );
   const [nextKey, setNextKey] = useState(initial.length + 1);
 
+  /** Per-row duplicate note, or null — new rows only. A new row whose
+      (size, color) pair already exists as a saved variant, or repeats
+      an earlier new row, shows an inline note and is left out of the
+      submitted variants, so the duplicate never reaches the server and
+      no submit-time error appears. Saved rows are always submitted. */
+  const duplicateNotes = useMemo(() => {
+    const map = new Map<string, string | null>();
+    const savedPairs = rows
+      .filter((row) => row.id)
+      .map((row) => `${row.size.trim()}\u001f${row.color.trim()}`);
+    const seenNew = new Set<string>();
+    for (const row of rows) {
+      if (row.id) {
+        map.set(row.key, null);
+        continue;
+      }
+      const size = row.size.trim();
+      const color = row.color.trim();
+      let note: string | null = null;
+      if (size !== "" && color !== "") {
+        const key = `${size}\u001f${color}`;
+        if (savedPairs.includes(key)) {
+          note = `Size ${size} with color ${color} already exists — edit the saved variant instead.`;
+        } else if (seenNew.has(key)) {
+          note = `Size ${size} with color ${color} is already listed here.`;
+        }
+        seenNew.add(key);
+      }
+      map.set(row.key, note);
+    }
+    return map;
+  }, [rows]);
+
   const serialized = useMemo(
-    () => JSON.stringify(rows.map((row) => toVariantInput(row, canViewCosts))),
-    [rows, canViewCosts],
+    () =>
+      JSON.stringify(
+        rows
+          .filter((row) => duplicateNotes.get(row.key) == null)
+          .map((row) => toVariantInput(row, canViewCosts)),
+      ),
+    [rows, canViewCosts, duplicateNotes],
   );
 
   const updateRow = (key: string, patch: Partial<VariantDraft>) => {
@@ -156,6 +194,10 @@ export function VariantEditor({
         stock. Leave the list empty for a simple product: a single default
         variant (One Size / Standard) is created from the Pricing section
         above.
+      </p>
+      <p className="aa-hint">
+        <span className="aa-publish-tag">Publish</span> Needs at least one
+        active variant priced above ৳0 with stock available.
       </p>
       <details>
         <summary>{officialShirtSizeGuide.title} (inches)</summary>
@@ -225,7 +267,7 @@ export function VariantEditor({
             >
               <div className="aa-form-grid aa-form-grid--3">
                 <div className="aa-field">
-                  <label htmlFor={`variant-size-${row.key}`}>Size</label>
+                  <label htmlFor={`variant-size-${row.key}`}>Size <span className="aa-required" aria-label="required">*</span></label>
                   <input
                     id={`variant-size-${row.key}`}
                     list="aa-size-options"
@@ -237,7 +279,7 @@ export function VariantEditor({
                   />
                 </div>
                 <div className="aa-field">
-                  <label htmlFor={`variant-color-${row.key}`}>Color</label>
+                  <label htmlFor={`variant-color-${row.key}`}>Color <span className="aa-required" aria-label="required">*</span></label>
                   <input
                     id={`variant-color-${row.key}`}
                     value={row.color}
@@ -249,7 +291,7 @@ export function VariantEditor({
                 </div>
                 <div className="aa-field">
                   <label htmlFor={`variant-price-${row.key}`}>
-                    Regular price (৳)
+                    Regular price (৳) <span className="aa-required" aria-label="required">*</span>
                   </label>
                   <input
                     id={`variant-price-${row.key}`}
@@ -361,6 +403,12 @@ export function VariantEditor({
                   Variant {index + 1}: {hint}
                 </p>
               ))}
+              {duplicateNotes.get(row.key) ? (
+                <p className="aa-notice aa-notice--warning" role="status">
+                  {duplicateNotes.get(row.key)} This row won&apos;t be added
+                  again.
+                </p>
+              ) : null}
             </section>
           );
         })}

@@ -31,20 +31,65 @@ function toRowInput(draft: MainSizeDraft): MainSizeRowInput {
  * always NEW sizes. A size that already exists under Variants must be
  * edited there; the server reports it as a field error here instead of
  * creating a duplicate. Each size carries its own stock, set per row.
+ *
+ * Live duplicate guard (product-add simplification, Batch 0): a row
+ * whose (size, main color) pair already exists as a saved variant — or
+ * repeats another row here — shows an inline note and is left out of
+ * the submitted sizes, so the duplicate never reaches the server and
+ * no submit-time error appears. The size field stays editable so a
+ * typo can be fixed; clearing the clash re-enables the row.
  */
 export function MainSizesEditor({
   fieldError,
   colorError,
+  existingVariants,
 }: {
   fieldError?: string;
   colorError?: string;
+  /** Saved variants (size + color) already on this product. */
+  existingVariants?: { size: string; color: string }[];
 }) {
   const [rows, setRows] = useState<MainSizeDraft[]>([]);
   const [nextKey, setNextKey] = useState(1);
+  const [mainColor, setMainColor] = useState(MAIN_SIZES_DEFAULT_COLOR);
+
+  /** Per-row duplicate note, or null: a row whose (size, main color)
+      pair already exists as a saved variant, or repeats another row
+      here. Duplicate rows are left out of the submitted sizes, so the
+      duplicate never reaches the server and no submit-time error
+      appears. */
+  const duplicates = useMemo(() => {
+    const map = new Map<string, string | null>();
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const size = row.size.trim();
+      let note: string | null = null;
+      if (size !== "") {
+        if (
+          (existingVariants ?? []).some(
+            (variant) =>
+              variant.size === size && variant.color === mainColor.trim(),
+          )
+        ) {
+          note = `Size ${size} already added — edit it in Variants.`;
+        } else if (seen.has(size)) {
+          note = `Size ${size} is already listed here.`;
+        }
+        seen.add(size);
+      }
+      map.set(row.key, note);
+    }
+    return map;
+  }, [rows, mainColor, existingVariants]);
 
   const serialized = useMemo(
-    () => JSON.stringify(rows.map(toRowInput)),
-    [rows],
+    () =>
+      JSON.stringify(
+        rows
+          .filter((row) => duplicates.get(row.key) == null)
+          .map(toRowInput),
+      ),
+    [rows, duplicates],
   );
 
   const updateRow = (key: string, patch: Partial<MainSizeDraft>) => {
@@ -75,7 +120,8 @@ export function MainSizesEditor({
           <input
             id="main-color"
             name="main_color"
-            defaultValue={MAIN_SIZES_DEFAULT_COLOR}
+            value={mainColor}
+            onChange={(e) => setMainColor(e.target.value)}
             maxLength={80}
             autoComplete="off"
             spellCheck={false}
@@ -114,7 +160,9 @@ export function MainSizesEditor({
       ) : null}
 
       <div style={{ display: "grid", gap: "0.75rem" }}>
-        {rows.map((row, index) => (
+        {rows.map((row, index) => {
+          const duplicate = duplicates.get(row.key) ?? null;
+          return (
           <div
             key={row.key}
             style={{
@@ -122,10 +170,11 @@ export function MainSizesEditor({
               gap: "0.5rem",
               flexWrap: "wrap",
               alignItems: "end",
+              opacity: duplicate ? 0.65 : undefined,
             }}
           >
             <div className="aa-field" style={{ flex: "1 1 8rem" }}>
-              <label htmlFor={`main-size-${row.key}`}>Size</label>
+              <label htmlFor={`main-size-${row.key}`}>Size <span className="aa-required" aria-label="required">*</span></label>
               <input
                 id={`main-size-${row.key}`}
                 list="aa-main-size-options"
@@ -136,14 +185,25 @@ export function MainSizesEditor({
                 }
                 placeholder="e.g. M…"
                 aria-invalid={
-                  fieldError && index === 0 ? true : undefined
+                  duplicate || (fieldError && index === 0) ? true : undefined
                 }
                 aria-describedby={
-                  fieldError && index === 0
-                    ? "main-sizes-error"
-                    : undefined
+                  duplicate
+                    ? `main-size-duplicate-${row.key}`
+                    : fieldError && index === 0
+                      ? "main-sizes-error"
+                      : undefined
                 }
               />
+              {duplicate ? (
+                <p
+                  id={`main-size-duplicate-${row.key}`}
+                  className="aa-hint"
+                  role="status"
+                >
+                  {duplicate} This row won&apos;t be added again.
+                </p>
+              ) : null}
             </div>
             <div className="aa-field" style={{ flex: "0 0 7rem" }}>
               <label htmlFor={`main-stock-${row.key}`}>Stock</label>
@@ -151,6 +211,7 @@ export function MainSizesEditor({
                 id={`main-stock-${row.key}`}
                 value={row.stock}
                 inputMode="numeric"
+                disabled={duplicate !== null}
                 onChange={(e) =>
                   updateRow(row.key, { stock: e.target.value })
                 }
@@ -170,7 +231,8 @@ export function MainSizesEditor({
               Remove
             </button>
           </div>
-        ))}
+          );
+        })}
       </div>
       <datalist id="aa-main-size-options">
         {SIZE_OPTIONS.map((size) => (
