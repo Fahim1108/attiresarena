@@ -233,9 +233,26 @@ describe("buildSeoRedirects", () => {
     });
   });
 
+  it("always keeps the photo-verified product rename redirects", () => {
+    for (const env of [{ VERCEL_ENV: "production" }, { VERCEL_ENV: "preview" }, {}]) {
+      expect(buildSeoRedirects(env)).toContainEqual({
+        source: "/product/solid-shirt",
+        destination: "/product/mens-navy-blue-solid-cotton-shirt-thrift",
+        permanent: true,
+      });
+      expect(buildSeoRedirects(env)).toContainEqual({
+        source: "/product/test-shirt",
+        destination: "/product/mens-light-blue-check-cotton-shirt-thrift",
+        permanent: true,
+      });
+    }
+  });
+
   it("Preview/dev/unset builds never include the www redirect", () => {
     for (const env of [{ VERCEL_ENV: "preview" }, { NODE_ENV: "development" }, {}, { VERCEL_ENV: "staging" }, { NODE_ENV: "production" }]) {
-      expect(buildSeoRedirects(env)).toHaveLength(1);
+      const redirects = buildSeoRedirects(env);
+      expect(redirects).toHaveLength(3);
+      expect(redirects.some((entry) => entry.source === "/:path*")).toBe(false);
     }
   });
 
