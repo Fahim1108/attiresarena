@@ -12,7 +12,10 @@ import { developerContact } from "@/config/contact";
  *    it now links to the WebCanvasBD Facebook page.
  * 3. The pause button, slide dots and prev/next buttons below the banner
  *    are gone; the banner autoplays, swipes and answers arrow keys, and
- *    the categories follow directly underneath.
+ *    the categories follow directly underneath. Prev/next arrows now
+ *    overlay the frame's left/right edges, vertically centred
+ *    (Fahim 2026-11-28), and the banner keeps a small 16px gap below it
+ *    (pb-4) so the categories don't touch it.
  * 4. Product photos used object-cover in a 3:4 frame, so tall phone
  *    photos were cropped top/bottom and shirt collars got cut off. The
  *    card and gallery main images now use object-contain, so the whole
@@ -54,12 +57,35 @@ describe("WebCanvasBD footer link", () => {
   });
 });
 
-describe("banner controls removed", () => {
+describe("banner side arrows, no controls below", () => {
   it("has no controls row below the banner artwork", () => {
     expect(carousel).not.toContain("Previous banner");
     expect(carousel).not.toContain("Next banner");
     expect(carousel).not.toContain("Pause banners");
+    expect(carousel).not.toContain("Play banners");
     expect(carousel).not.toContain("Show banner");
+  });
+
+  it("places prev/next arrows on the frame sides, vertically centred", () => {
+    expect(carousel).toContain('aria-label="Previous slide"');
+    expect(carousel).toContain('aria-label="Next slide"');
+    expect(carousel).toContain("onClick={()=>go(-1)}");
+    expect(carousel).toContain("onClick={()=>go(1)}");
+    expect(carousel).toContain("absolute left-2 top-1/2");
+    expect(carousel).toContain("absolute right-2 top-1/2");
+    expect(carousel).toContain("-translate-y-1/2");
+    // Small semi-transparent circles with a dark chevron, always visible.
+    expect(carousel).toContain("rounded-full bg-white/75 text-ink");
+  });
+
+  it("adds no pause button and no slide dots", () => {
+    expect(carousel).not.toContain('aria-label="Pause');
+    expect(carousel).not.toContain('aria-label="Play');
+    expect(carousel).not.toContain("Choose slide");
+  });
+
+  it("leaves a small gap below the banner before the categories follow", () => {
+    expect(carousel).toContain('className="bg-white pb-4"');
   });
 
   it("keeps autoplay, swipe and keyboard navigation", () => {
