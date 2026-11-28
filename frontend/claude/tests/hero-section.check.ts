@@ -128,6 +128,13 @@ describe("hero full-width frame", () => {
     expect(carousel).toContain('sizes="100vw"');
   });
 
+  it("leaves a small gap below the banner before the categories follow", () => {
+    // The live homepage renders the hero above the catalogue flow (hero
+    // is filtered out of HomepageView's space-y list), so without bottom
+    // padding the categories would touch the banner: 16px (pb-4).
+    expect(carousel).toContain('className="bg-white pb-4"');
+  });
+
   it("keeps every slide mounted and slides+fades gently (opacity + slight sideways drift, no remount per advance)", () => {
     expect(carousel).toContain("hero.slides.map");
     expect(carousel).toContain("opacity-100");
@@ -149,8 +156,10 @@ describe("hero full-width frame", () => {
 
 describe("hero autoplay timer reset", () => {
   it("restarts the banner carousel interval on every manual navigation", () => {
-    // Both manual paths (arrows/keyboard/swipe via go, dots via goTo) bump cycle.
-    expect(carousel.match(/setCycle\(c=>c\+1\)/g)?.length).toBe(2);
+    // Only one manual path remains (arrows/keyboard/swipe via go): the
+    // dots and their goTo were removed with the controls row below the
+    // banner, so cycle is bumped in exactly one place.
+    expect(carousel.match(/setCycle\(c=>c\+1\)/g)?.length).toBe(1);
     expect(carousel).toContain("hero.autoplayMs,cycle]");
   });
 
@@ -213,15 +222,66 @@ describe("hero autoplay pause rules", () => {
     expect(heroTsx).toContain("clearInterval");
   });
 
-  it("keeps the manual controls and their labels in both variants", () => {
-    expect(carousel).toContain("Previous banner");
-    expect(carousel).toContain("Next banner");
-    expect(carousel).toContain("Show banner");
-    expect(carousel).toContain("Pause banners");
-    expect(carousel).toContain("Play banners");
+  it("has no controls below the banner artwork, while the editorial hero keeps its controls", () => {
+    // Banner: no prev/next buttons, no slide dots, no pause/play below
+    // the artwork — the categories follow directly underneath. The
+    // prev/next arrows live ON the frame sides instead (see "hero side
+    // arrows" below), so the old below-banner labels stay gone.
+    expect(carousel).not.toContain("Previous banner");
+    expect(carousel).not.toContain("Next banner");
+    expect(carousel).not.toContain("Show banner");
+    expect(carousel).not.toContain("Pause banners");
+    expect(carousel).not.toContain("Play banners");
     expect(heroTsx).toContain("Previous slide");
     expect(heroTsx).toContain("Next slide");
     expect(heroTsx).toContain("Pause slideshow");
     expect(heroTsx).toContain("Play slideshow");
+  });
+});
+
+describe("hero side arrows", () => {
+  it("places prev/next arrows on the frame sides, vertically centred", () => {
+    // Real buttons with the same go() as the arrow keys/swipe, so a
+    // manual advance restarts the autoplay window (one setCycle site).
+    expect(carousel).toContain('aria-label="Previous slide"');
+    expect(carousel).toContain('aria-label="Next slide"');
+    expect(carousel).toContain("onClick={()=>go(-1)}");
+    expect(carousel).toContain("onClick={()=>go(1)}");
+    expect(carousel).toContain("absolute left-2 top-1/2");
+    expect(carousel).toContain("absolute right-2 top-1/2");
+    expect(carousel).toContain("-translate-y-1/2");
+    // Small semi-transparent circles with a dark chevron, always visible.
+    expect(carousel).toContain("rounded-full bg-white/75 text-ink");
+    expect(carousel).toContain("h-9 w-9");
+  });
+
+  it("renders the arrows inside the banner frame, not below it", () => {
+    // The frame is the only element between the section open and its
+    // close; the arrows must sit after data-banner-frame and before the
+    // frame's closing tag, so nothing renders under the artwork.
+    const frameAt = carousel.indexOf("data-banner-frame");
+    const prevAt = carousel.indexOf('aria-label="Previous slide"');
+    const nextAt = carousel.indexOf('aria-label="Next slide"');
+    const frameCloseAt = carousel.indexOf("    </div>\n  </section>");
+    expect(frameAt).toBeGreaterThanOrEqual(0);
+    expect(prevAt).toBeGreaterThan(frameAt);
+    expect(nextAt).toBeGreaterThan(frameAt);
+    expect(frameCloseAt).toBeGreaterThan(prevAt);
+    expect(frameCloseAt).toBeGreaterThan(nextAt);
+  });
+
+  it("shows the arrows only when there is more than one slide", () => {
+    expect(carousel).toContain("count>1");
+  });
+
+  it("adds no pause button and no slide dots to the banner", () => {
+    expect(carousel).not.toContain("Pause banners");
+    expect(carousel).not.toContain("Play banners");
+    expect(carousel).not.toContain("Pause slideshow");
+    expect(carousel).not.toContain("Play slideshow");
+    expect(carousel).not.toContain('aria-label="Pause');
+    expect(carousel).not.toContain('aria-label="Play');
+    expect(carousel).not.toContain("Show banner");
+    expect(carousel).not.toContain("Choose slide");
   });
 });
