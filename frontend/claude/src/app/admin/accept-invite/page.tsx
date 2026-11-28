@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import "../login.css";
 import { isProductionStorefront } from "@/lib/storefront-policy";
 import { AcceptInviteForm } from "@/components/admin/access/AcceptInviteForm";
 export const metadata = {
