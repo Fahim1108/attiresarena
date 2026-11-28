@@ -6,6 +6,7 @@ import {
   MAX_YOUTUBE_LINK_LENGTH,
   parseYoutubeVideoInput,
   youtubeEmbedUrl,
+  youtubeThumbnailUrl,
   youtubeWatchUrl,
   YOUTUBE_LINK_ERROR,
 } from "../src/lib/youtube-video";
@@ -84,6 +85,17 @@ describe("youtube video link parsing", () => {
     const parsed = parseYoutubeVideoInput(overlong);
     expect(parsed.videoId).toBe(null);
     expect(parsed.error).toMatch(/too long/);
+  });
+
+  it("builds thumbnail URLs, maxres first with an hq fallback form", () => {
+    expect(youtubeThumbnailUrl(ID)).toBe(
+      `https://i.ytimg.com/vi/${ID}/maxresdefault.jpg`,
+    );
+    expect(youtubeThumbnailUrl(ID, "hq")).toBe(
+      `https://i.ytimg.com/vi/${ID}/hqdefault.jpg`,
+    );
+    expect(youtubeThumbnailUrl("short")).toBe(null);
+    expect(youtubeThumbnailUrl("")).toBe(null);
   });
 
   it("builds nocookie embed and watch URLs only for valid IDs", () => {
@@ -165,6 +177,7 @@ describe("product gallery video slide", () => {
     expect(html).not.toContain("Show product video");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("youtube");
+    expect(html).not.toContain("ytimg");
     expect(html).toContain("Show image 1 of 2");
   });
 
@@ -176,12 +189,14 @@ describe("product gallery video slide", () => {
     expect(html).not.toContain("<iframe");
   });
 
-  it("renders a facade with no iframe before activation when a video is set", () => {
+  it("renders a facade with the real thumbnail and no iframe before activation when a video is set", () => {
     const html = renderToStaticMarkup(
       createElement(ProductGallery, { images: IMAGES, productName: "Sample Shirt", videoId: ID }),
     );
     expect(html).toContain("Show product video");
     expect(html).toContain("Watch product video");
+    expect(html).toContain(`i.ytimg.com/vi/${ID}/maxresdefault.jpg`);
+    expect(html).toContain(`i.ytimg.com/vi/${ID}/hqdefault.jpg`);
     expect(html).toContain("Show image 1 of 2");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("youtube-nocookie");
@@ -199,11 +214,12 @@ describe("product gallery video slide", () => {
 });
 
 describe("youtube video player facade", () => {
-  it("renders a labelled play button and no iframe before activation", () => {
+  it("renders a labelled play button over the real thumbnail and no iframe before activation", () => {
     const html = renderToStaticMarkup(
       createElement(YoutubeVideoPlayer, { videoId: ID, title: "Sample Shirt" }),
     );
     expect(html).toContain("Watch product video: Sample Shirt");
+    expect(html).toContain(`i.ytimg.com/vi/${ID}/maxresdefault.jpg`);
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("youtube-nocookie");
   });
