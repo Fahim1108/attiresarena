@@ -763,6 +763,137 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
   .aa-table:has(td[data-label]) tbody td[colspan] { display: block; }
 }
 
+/* Product-add simplification (Batch 0): required-field star, publish
+   tag, form legend, publish-readiness checklist, collapsed optional
+   sections, and the mobile sticky save bar. Star red (#9b1c1c) and
+   amber tag colours reuse the existing workspace error/amber tones. */
+.aa-admin .aa-required {
+  color: #9b1c1c;
+  font-weight: 700;
+}
+.aa-admin .aa-publish-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid #e3c98f;
+  border-radius: 999px;
+  background: #fdf3e0;
+  color: #845318;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.aa-admin .aa-form-legend {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: rgb(var(--aa-text-muted));
+}
+.aa-admin .aa-more-options {
+  grid-column: 1 / -1;
+  border: 1px solid rgb(var(--aa-border) / 0.7);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+.aa-admin .aa-more-options > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.88rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.aa-admin .aa-more-options > .aa-form-grid {
+  margin-top: 0.75rem;
+}
+.aa-admin .aa-panel-details {
+  border: 1px solid rgb(var(--aa-border) / 0.7);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+.aa-admin .aa-panel-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.88rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.aa-admin .aa-panel-details > div {
+  margin-top: 0.75rem;
+}
+.aa-admin .aa-publish-checklist {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.aa-admin .aa-publish-checklist li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #f3f1ef;
+  font-size: 0.88rem;
+}
+.aa-admin .aa-publish-checklist li:last-child {
+  border-bottom: 0;
+}
+.aa-admin .aa-publish-checklist__mark {
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.aa-admin .aa-publish-checklist li[data-state="ok"] .aa-publish-checklist__mark {
+  background: #e6f4ea;
+  color: #216649;
+}
+.aa-admin .aa-publish-checklist li[data-state="missing"] .aa-publish-checklist__mark {
+  background: #fdf3e0;
+  color: #845318;
+}
+.aa-admin .aa-publish-checklist li[data-state="unknown"] .aa-publish-checklist__mark {
+  background: #f3f1ef;
+  color: #5f5a57;
+}
+.aa-admin .aa-publish-checklist strong {
+  font-weight: 600;
+  display: block;
+}
+.aa-admin .aa-publish-checklist small {
+  display: block;
+  color: rgb(var(--aa-text-muted));
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+/* Sticky save bar: desktop keeps the single actions row at the bottom
+   of the form; on phones the bar sticks above the fixed bottom nav so
+   Save is always reachable on the long form. */
+.aa-admin .aa-form-actions--sticky {
+  display: none;
+}
+@media (max-width: 767px) {
+  .aa-admin .aa-form-actions--sticky {
+    display: flex;
+    position: sticky;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    z-index: 30;
+    background: #fff;
+    border: 1px solid #eaeaea;
+    border-radius: 10px;
+    box-shadow: 0 -4px 18px rgba(23, 23, 23, 0.06);
+    padding: 10px 12px;
+  }
+}
+
 /* Invoice printing: only the invoice sheet prints. The mobile bottom
    nav (.aa-admin-bottom) is fixed chrome outside .aa-top, so it needs
    its own hide — without it, a stray Home item printed on page 2.
@@ -774,6 +905,7 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
   .aa-admin-bottom,
   .aa-drawer,
   .aa-save-bar,
+  .aa-form-actions--sticky,
   .aa-no-print { display: none !important; }
   .aa-content { margin: 0 !important; padding: 0 !important; }
   .aa-admin .aa-main { padding: 0 !important; }
