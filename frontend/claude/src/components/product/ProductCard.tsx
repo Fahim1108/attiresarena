@@ -53,11 +53,12 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
     <article className={cn("aa-product-card group relative", className)}>
       <div className={cn("relative overflow-hidden rounded-card", cfg.imageAspect === "portrait" ? "aspect-[3/4]" : cfg.imageAspect === "landscape" ? "aspect-[4/3]" : "aspect-square")} style={{ backgroundColor: cfg.imageBackground }}>
         {/* The image link duplicates the product-name link below; hide it from keyboard and assistive tech so each card has a single tab stop. */}
+        {/* Photos use object-contain (not cover): tall phone photos were cropped top/bottom and shirt collars got cut off. The whole photo shows inside the 3:4 frame on the configured background. */}
         <Link href={href} tabIndex={-1} aria-hidden className="aa-press absolute inset-0">
           {/* Hover (pointer devices only): gentle 1.05 zoom + cross-fade to the secondary image. */}
           <span className="aa-product-photo absolute inset-0">
-            {main && <SmartImage src={main.src} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary", product.reviewOnly ? "object-contain bg-white" : "object-cover", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
-            {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />}
+            {main && <SmartImage src={main.src} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-contain", product.reviewOnly && "bg-white", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
+            {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-contain opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />}
           </span>
         </Link>
         <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
