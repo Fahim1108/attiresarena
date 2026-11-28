@@ -196,8 +196,8 @@ export function VariantEditor({
         above.
       </p>
       <p className="aa-hint">
-        <span className="aa-publish-tag">Publish</span> Needs at least one
-        active variant priced above ৳0 with stock available.
+        Needs at least one active variant priced above ৳0 with stock
+        available.
       </p>
       <details>
         <summary>{officialShirtSizeGuide.title} (inches)</summary>
@@ -304,7 +304,7 @@ export function VariantEditor({
                 </div>
                 <div className="aa-field">
                   <label htmlFor={`variant-sale-${row.key}`}>
-                    Sale price (৳, optional)
+                    Sale price (৳)
                   </label>
                   <input
                     id={`variant-sale-${row.key}`}
@@ -317,7 +317,7 @@ export function VariantEditor({
                 {canViewCosts ? (
                   <div className="aa-field">
                     <label htmlFor={`variant-cost-${row.key}`}>
-                      Cost price (৳, optional)
+                      Cost price (৳)
                     </label>
                     <input
                       id={`variant-cost-${row.key}`}

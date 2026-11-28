@@ -51,7 +51,7 @@ function minorToDecimal(minor: number | null): string {
 const STOREFRONT_NOTE =
   "Saving here sets the product Active or Inactive in the admin panel. Publishing — from the product list or the edit page — shows it on the public storefront, where customers can order it.";
 
-/** Red star: must fill to save. Amber tag: needed before Publish. */
+/** Red star: must fill. */
 function RequiredStar() {
   return (
     <span
@@ -63,10 +63,6 @@ function RequiredStar() {
       *
     </span>
   );
-}
-
-function PublishTag() {
-  return <span className="aa-publish-tag">Publish</span>;
 }
 
 export function ProductForm({
@@ -192,8 +188,6 @@ export function ProductForm({
         <Notice kind="info">{STOREFRONT_NOTE}</Notice>
         <p className="aa-form-legend">
           <RequiredStar /> Must fill to save
-          {" · "}
-          <PublishTag /> Needed before the product can go live
         </p>
         {state.error ? (
           <p role="alert" className="aa-notice aa-notice--error">
@@ -251,7 +245,7 @@ export function ProductForm({
                 {errorText("slug", "product-slug")}
               </div>
               <div className="aa-field">
-                <label htmlFor="product-brand">Brand (optional)</label>
+                <label htmlFor="product-brand">Brand</label>
                 <input
                   id="product-brand"
                   name="brand"
@@ -263,7 +257,7 @@ export function ProductForm({
                 {errorText("brand", "product-brand")}
               </div>
               <div className="aa-field">
-                <label htmlFor="product-category">Primary category <PublishTag /></label>
+                <label htmlFor="product-category">Primary category <RequiredStar /></label>
                 <select
                   id="product-category"
                   name="category_id"
@@ -292,8 +286,7 @@ export function ProductForm({
                   ))}
                 </select>
                 <p className="aa-hint">
-                  Top-level category. Needed before Publish — without it
-                  the Publish button will refuse.
+                  Top-level category.
                 </p>
                 {errorText("category_id", "product-category")}
               </div>
@@ -323,7 +316,7 @@ export function ProductForm({
                   ))}
                 </select>
                 <p className="aa-hint">
-                  Optional. A secondary category must belong to the chosen
+                  A secondary category must belong to the chosen
                   primary category.
                 </p>
                 {errorText(
@@ -345,7 +338,7 @@ export function ProductForm({
                 </p>
               ) : null}
               <div className="aa-field aa-field--full">
-                <label htmlFor="product-description">Description <PublishTag /></label>
+                <label htmlFor="product-description">Description</label>
                 <textarea
                   id="product-description"
                   name="description"
@@ -354,18 +347,14 @@ export function ProductForm({
                   aria-invalid={fieldError("description") ? true : undefined}
                   aria-describedby={describedBy("description", "product-description")}
                 />
-                <p className="aa-hint">
-                  Needed before Publish — without it the Publish button
-                  will refuse.
-                </p>
                 {errorText("description", "product-description")}
               </div>
               <details className="aa-more-options">
-                <summary>Highlights and tags (optional)</summary>
+                <summary>Highlights and tags</summary>
                 <div className="aa-form-grid">
               <div className="aa-field aa-field--full">
                 <span id="highlights-label" style={{ fontWeight: 600, fontSize: "0.88rem" }}>
-                  Highlights (optional)
+                  Highlights
                 </span>
                 <div style={{ display: "grid", gap: "0.5rem" }} role="group" aria-labelledby="highlights-label" aria-describedby={describedBy("highlights", "product-highlights")}>
                   {highlights.map((highlight, index) => (
@@ -454,7 +443,7 @@ export function ProductForm({
               </div>
               <div className="aa-field">
                 <label htmlFor="product-sale-price">
-                  Sale price (৳, optional)
+                  Sale price (৳)
                 </label>
                 <input
                   id="product-sale-price"
@@ -470,7 +459,7 @@ export function ProductForm({
               {canViewCosts ? (
                 <div className="aa-field">
                   <label htmlFor="product-cost-price">
-                    Cost price (৳, optional)
+                    Cost price (৳)
                   </label>
                   <input
                     id="product-cost-price"
@@ -531,19 +520,16 @@ export function ProductForm({
                 Images are stored privately and shown with signed URLs.
               </p>
             )}
-            <p className="aa-hint">
-              <PublishTag /> At least one image is needed before Publish.
-            </p>
           </Panel>
 
           <Panel title="Product video" id="section-video">
             <details className="aa-panel-details">
-              <summary>Add a YouTube video (optional)</summary>
+              <summary>Add a YouTube video</summary>
               <div>
             <div className="aa-form-grid">
               <div className="aa-field aa-field--full">
                 <label htmlFor="product-youtube-video">
-                  YouTube link (optional)
+                  YouTube link
                 </label>
                 <input
                   id="product-youtube-video"
@@ -604,7 +590,7 @@ export function ProductForm({
 
           <Panel title="Badges" id="section-badges">
             <details className="aa-panel-details">
-              <summary>Choose badges (optional)</summary>
+              <summary>Choose badges</summary>
               <div>
             <div className="aa-check-row" aria-describedby={describedBy("badges", "product-badges")}>
               {PRODUCT_BADGES.map((badge) => (
@@ -626,7 +612,7 @@ export function ProductForm({
 
           <Panel title="Search (SEO)" id="section-seo">
             <details className="aa-panel-details">
-              <summary>Search (SEO) settings (optional)</summary>
+              <summary>Search (SEO) settings</summary>
               <div>
             <div className="aa-form-grid">
               <div className="aa-field aa-field--full">
@@ -705,16 +691,6 @@ export function ProductForm({
           </Panel>
         </fieldset>
 
-        {canManage ? (
-          <div className="aa-form-actions">
-            <SubmitButton pendingLabel="Saving…">
-              {mode === "create" ? "Create product" : "Save changes"}
-            </SubmitButton>
-            <Link href="/admin/catalog/products" className="aa-secondary">
-              Cancel
-            </Link>
-          </div>
-        ) : null}
         {canManage ? (
           <div className="aa-form-actions aa-form-actions--sticky">
             <SubmitButton pendingLabel="Saving…">
