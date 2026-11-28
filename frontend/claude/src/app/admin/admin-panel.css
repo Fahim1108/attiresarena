@@ -763,27 +763,13 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
   .aa-table:has(td[data-label]) tbody td[colspan] { display: block; }
 }
 
-/* Product-add simplification (Batch 0): required-field star, publish
-   tag, form legend, publish-readiness checklist, collapsed optional
-   sections, and the mobile sticky save bar. Star red (#9b1c1c) and
-   amber tag colours reuse the existing workspace error/amber tones. */
+/* Product-add simplification (Batch 0): required-field star, form
+   legend, publish-readiness checklist, collapsed optional sections,
+   and the mobile sticky save bar. Star red (#9b1c1c) reuses the
+   existing workspace error tone. */
 .aa-admin .aa-required {
   color: #9b1c1c;
   font-weight: 700;
-}
-.aa-admin .aa-publish-tag {
-  display: inline-block;
-  margin-left: 0.35rem;
-  padding: 0.05rem 0.45rem;
-  border: 1px solid #e3c98f;
-  border-radius: 999px;
-  background: #fdf3e0;
-  color: #845318;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.5;
-  vertical-align: middle;
-  white-space: nowrap;
 }
 .aa-admin .aa-form-legend {
   margin: 0 0 1rem;
@@ -874,12 +860,10 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
   font-size: 0.8rem;
   margin-top: 2px;
 }
-/* Sticky save bar: desktop keeps the single actions row at the bottom
-   of the form; on phones the bar sticks above the fixed bottom nav so
-   Save is always reachable on the long form. */
-.aa-admin .aa-form-actions--sticky {
-  display: none;
-}
+/* Sticky save bar: the form's single actions row sits at the bottom
+   of the form on desktop; on phones it sticks above the fixed bottom
+   nav so Save is always reachable on the long form. One button set
+   only — the row must never be duplicated. */
 @media (max-width: 767px) {
   .aa-admin .aa-form-actions--sticky {
     display: flex;
