@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import "../login.css";
 import { StaffSignIn } from "@/components/admin/access/StaffForms";
 import { adminConfiguration } from "@/lib/admin/supabase";
 import {ShieldCheck,LockKeyhole,ArrowLeft} from 'lucide-react';
