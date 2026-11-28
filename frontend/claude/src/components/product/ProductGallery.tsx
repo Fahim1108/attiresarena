@@ -1,10 +1,11 @@
+/* eslint-disable @next/next/no-img-element -- YouTube rail thumbnail is external (i.ytimg.com); next/image would need a remotePatterns config change. Plain lazy <img> with an onError fallback. */
 "use client";
 
 import { ChevronLeft, ChevronRight, Play, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal, SmartImage } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { isYoutubeVideoId } from "@/lib/youtube-video";
+import { isYoutubeVideoId, youtubeThumbnailUrl } from "@/lib/youtube-video";
 import type { ProductImage } from "@/types";
 import { YoutubeVideoPlayer } from "./YoutubeVideoPlayer";
 
@@ -22,12 +23,20 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
   const [index, setIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
+  const [videoThumbFailed, setVideoThumbFailed] = useState(false);
+  // Small (hq) thumbnail for the video rail button; null when the video
+  // has no thumbnail or it failed to load, and the button falls back
+  // to its plain play-icon look.
+  const videoThumbUrl =
+    hasVideo && !videoThumbFailed
+      ? youtubeThumbnailUrl(videoId ?? "", "hq")
+      : null;
   const scroller = useRef<HTMLDivElement>(null);
 
   const [previousImages, setPreviousImages] = useState(images);
   if (images !== previousImages) { setPreviousImages(images); setIndex(0); }
   const [previousVideoId, setPreviousVideoId] = useState(videoId);
-  if (videoId !== previousVideoId) { setPreviousVideoId(videoId); setIndex(0); }
+  if (videoId !== previousVideoId) { setPreviousVideoId(videoId); setIndex(0); setVideoThumbFailed(false); }
   // Reset the external scroller when the image set changes.
   useEffect(() => {
     scroller.current?.scrollTo({ left: 0 });
@@ -90,10 +99,26 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
               onClick={() => go(videoIndex)}
               aria-label="Show product video"
               aria-current={videoIndex === index}
-              className={cn("flex h-[84px] w-[68px] flex-col items-center justify-center gap-1 rounded bg-[#F4F2F0] ring-offset-2 transition-[opacity,box-shadow] lg:h-[104px] lg:w-[84px]", videoIndex === index ? "ring-2 ring-primary" : "opacity-70 hover:opacity-100")}
+              className={cn("relative flex h-[84px] w-[68px] flex-col items-center justify-center gap-1 overflow-hidden rounded bg-[#F4F2F0] ring-offset-2 transition-[opacity,box-shadow] lg:h-[104px] lg:w-[84px]", videoIndex === index ? "ring-2 ring-primary" : "opacity-70 hover:opacity-100")}
             >
-              <Play className="h-5 w-5 fill-current text-primary" aria-hidden />
-              <span className="text-xs font-medium">Video</span>
+              {videoThumbUrl && (
+                <>
+                  <img
+                    src={videoThumbUrl}
+                    alt=""
+                    aria-hidden
+                    draggable={false}
+                    loading="lazy"
+                    onError={() => setVideoThumbFailed(true)}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <span aria-hidden className="absolute inset-0 bg-black/30" />
+                </>
+              )}
+              <span aria-hidden className="relative flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white">
+                <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden />
+              </span>
+              <span className={cn("relative text-xs font-medium", videoThumbUrl && "text-white drop-shadow")}>Video</span>
             </button>
           </li>
         )}
