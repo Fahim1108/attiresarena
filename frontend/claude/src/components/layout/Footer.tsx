@@ -144,7 +144,7 @@ export function Footer() {
             </p>
             <p className={styles.tagline}>Style Elevated. Always.</p>
           </div>
-          <p className={styles.credit}>Developed by <a href={developerContact.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={`${developerContact.name} (opens in new tab)`} className={styles.developerLink}><strong>{developerContact.name}</strong></a></p>
+          <p className={styles.credit}>Developed by <a href={developerContact.pageUrl} target="_blank" rel="noopener noreferrer" aria-label={`${developerContact.name} (opens in new tab)`} className={styles.developerLink}><strong>{developerContact.name}</strong></a></p>
         </div>
       </div>
     </footer>
