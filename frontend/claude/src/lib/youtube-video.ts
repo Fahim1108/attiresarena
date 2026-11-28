@@ -122,3 +122,24 @@ export function youtubeWatchUrl(videoId: string): string | null {
   if (!isYoutubeVideoId(videoId)) return null;
   return `https://www.youtube.com/watch?v=${videoId}`;
 }
+
+/** Thumbnail sizes served by YouTube's image CDN for a video ID. */
+export type YoutubeThumbnailQuality = "maxres" | "hq";
+
+/**
+ * Direct thumbnail URL for a validated video ID. `maxres` (1280x720)
+ * does not exist for every video — YouTube answers 404 for those —
+ * so callers fall back to `hq` (480x360, always present for a public
+ * video) and then to no image. Returns null for an invalid ID. This
+ * is a plain image URL: it loads no player, script or tracking from
+ * YouTube, but it is a request to i.ytimg.com (see YoutubeVideoPlayer).
+ */
+export function youtubeThumbnailUrl(
+  videoId: string,
+  quality: YoutubeThumbnailQuality = "maxres",
+): string | null {
+  if (!isYoutubeVideoId(videoId)) return null;
+  return `https://i.ytimg.com/vi/${videoId}/${
+    quality === "maxres" ? "maxresdefault" : "hqdefault"
+  }.jpg`;
+}
