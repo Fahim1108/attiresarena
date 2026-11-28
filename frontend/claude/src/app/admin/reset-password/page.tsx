@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import "../login.css";
 import { StaffResetPassword } from "@/components/admin/access/StaffForms";
 import { adminClient, adminConfiguration } from "@/lib/admin/supabase";
 import { rolesSchema } from "@/lib/admin/validation";
