@@ -1,14 +1,14 @@
 "use client";
 
 import {useEffect,useRef,useState} from 'react';
-import {ChevronLeft,ChevronRight,Pause,Play} from 'lucide-react';
 import {SmartImage} from '@/components/ui';
 import type {HeroSettings} from '@/types';
 
-/** Controls sit below the artwork so they never obscure contact details or text. */
+/** No controls below the banner: no prev/next buttons, no slide dots, no
+    pause/play. The banner autoplays, swipes, and answers arrow keys; below
+    it the categories follow directly. */
 export function BannerCarousel({hero}:{hero:HeroSettings}) {
   const [index,setIndex]=useState(0);
-  const [paused,setPaused]=useState(false);
   const [hovered,setHovered]=useState(false);
   const [focused,setFocused]=useState(false);
   // Bumped on every manual navigation so the autoplay effect below restarts
@@ -18,9 +18,8 @@ export function BannerCarousel({hero}:{hero:HeroSettings}) {
   const count=hero.slides.length;
   const active=count?index%count:0;
   const go=(delta:number)=>{setCycle(c=>c+1);setIndex(current=>(current+delta+count)%count);};
-  const goTo=(i:number)=>{setCycle(c=>c+1);setIndex(i);};
   useEffect(()=>{
-    if(count<2||paused||hovered||focused||!hero.autoplayMs)return;
+    if(count<2||hovered||focused||!hero.autoplayMs)return;
     const media=window.matchMedia('(prefers-reduced-motion: reduce)');
     let timer:number|undefined;
     const sync=()=>{
@@ -33,9 +32,8 @@ export function BannerCarousel({hero}:{hero:HeroSettings}) {
     };
     sync();media.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
     return ()=>{window.clearInterval(timer);media.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);};
-  },[count,paused,hovered,focused,hero.autoplayMs,cycle]);
+  },[count,hovered,focused,hero.autoplayMs,cycle]);
   if(!count)return null;
-  const control='flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-primary transition-colors hover:bg-selected focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
   return <section aria-label="Attires Arena campaigns" aria-roledescription="carousel" className="bg-white"
     onPointerEnter={e=>{if(e.pointerType==='mouse')setHovered(true);}} onPointerLeave={()=>setHovered(false)}
     onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}
@@ -60,11 +58,5 @@ export function BannerCarousel({hero}:{hero:HeroSettings}) {
         {showImage && <SmartImage src={slide.image.src} alt={slide.image.alt} fill sizes="100vw" priority={i===0} loading={i===0?undefined:'lazy'} unoptimized className="object-contain" />}
       </div>;})}
     </div>
-    {count>1&&<div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2 sm:gap-4">
-      <button type="button" className={control} aria-label="Previous banner" onClick={()=>go(-1)}><ChevronLeft size={18} aria-hidden/></button>
-      <div className="flex" role="group" aria-label="Choose banner">{hero.slides.map((slide,i)=><button type="button" key={slide.id} className="flex h-11 w-8 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`Show banner ${i+1}: ${slide.title}`} aria-current={i===active?'true':undefined} onClick={()=>goTo(i)}><span className={`h-2 w-2 rounded-full ${i===active?'bg-primary':'border border-primary bg-white'}`}/></button>)}</div>
-      <button type="button" className={control} aria-label="Next banner" onClick={()=>go(1)}><ChevronRight size={18} aria-hidden/></button>
-      {hero.autoplayMs > 0 && <button type="button" className={control} aria-label={paused?'Play banners':'Pause banners'} aria-pressed={paused} onClick={()=>setPaused(v=>!v)}>{paused?<Play size={16} aria-hidden/>:<Pause size={16} aria-hidden/>}</button>}
-    </div>}
   </section>;
 }
