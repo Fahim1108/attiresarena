@@ -766,6 +766,7 @@ export function applyFooterOverride(
   const phone = settingText(settings, "contact_phone");
   const email = settingText(settings, "contact_email");
   const address = settingText(settings, "contact_address");
+  const hours = settingText(settings, "contact_hours");
   const about = settingText(settings, "footer_about");
   const socials: Record<string, string | null> = {
     facebook: settingText(settings, "social_facebook"),
@@ -776,7 +777,7 @@ export function applyFooterOverride(
   const hasSocial = Object.values(socials).some(
     (href) => href !== null && /^https?:\/\//.test(href),
   );
-  if (!phone && !email && !address && !about && !hasSocial) return footer;
+  if (!phone && !email && !address && !hours && !about && !hasSocial) return footer;
   return {
     ...footer,
     tagline: about ?? footer.tagline,
@@ -785,6 +786,7 @@ export function applyFooterOverride(
       phone: phone ?? footer.contact.phone,
       email: email ?? footer.contact.email,
       address: address ?? footer.contact.address,
+      hours: hours ?? footer.contact.hours,
     },
     social: footer.social.map((link) => {
       const href = socials[link.network];
