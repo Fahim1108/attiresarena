@@ -85,6 +85,16 @@ export function StoreSettingsForm({
           />
         </div>
         <div className="aa-field">
+          <label htmlFor="contact-hours">Opening hours</label>
+          <input
+            id="contact-hours"
+            name="contact_hours"
+            defaultValue={settingString(settings, "contact_hours")}
+            maxLength={120}
+            placeholder="Sat – Thu, 10:00 AM – 8:00 PM"
+          />
+        </div>
+        <div className="aa-field">
           <label htmlFor="social-facebook">Facebook URL</label>
           <input
             id="social-facebook"
