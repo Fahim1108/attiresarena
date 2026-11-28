@@ -24,6 +24,8 @@ export const SETTING_KEYS = [
   "contact_phone",
   "contact_email",
   "contact_address",
+  // Contact hours (migration 20261128000100).
+  "contact_hours",
   "whatsapp_number",
   "social_facebook",
   "social_instagram",
@@ -78,6 +80,7 @@ export const STORE_SETTINGS_SCHEMA = z.object({
   contact_phone: z.string().trim().max(40),
   contact_email: z.string().trim().max(254),
   contact_address: z.string().trim().max(500),
+  contact_hours: z.string().trim().max(120),
   whatsapp_number: z.string().trim().max(20),
   social_facebook: z.string().trim().max(500),
   social_instagram: z.string().trim().max(500),
