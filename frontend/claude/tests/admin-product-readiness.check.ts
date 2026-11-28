@@ -24,7 +24,15 @@ describe('product readiness (read-only, never publishes)',()=>{
   const checks=standardReadiness({name:'Tee'},{description:'',categoryAssigned:false,imageCount:0,variants:[{active:true,price_minor:0}],available:0});
   expect(missingLabels(checks)).toEqual(['Description','Category','Images','SKU','Stock']);
  });
- it('documents the backend publication work instead of offering a client-side publish',()=>{
-  expect(publicationBackendGaps.some(g=>g.includes('publish/unpublish RPC'))).toBe(true);
+ it('treats a hidden category as not ready to publish, and a visible one as ready',()=>{
+  const hidden=standardReadiness({name:'Tee'},{description:'Cotton',categoryAssigned:true,categoryVisible:false,imageCount:1,variants:[{active:true,price_minor:50000}],available:1});
+  expect(hidden.find(c=>c.key==='category')?.ok).toBe(false);
+  const visible=standardReadiness({name:'Tee'},{description:'Cotton',categoryAssigned:true,categoryVisible:true,imageCount:1,variants:[{active:true,price_minor:50000}],available:1});
+  expect(visible.every(c=>c.ok)).toBe(true);
+ });
+ it('no longer lists the publish/unpublish RPC as missing, because it exists',()=>{
+  expect(publicationBackendGaps.some(g=>g.includes('No such RPC exists'))).toBe(false);
+  expect(publicationBackendGaps.some(g=>g.includes('publish/unpublish RPC'))).toBe(false);
+  expect(publicationBackendGaps.length).toBeGreaterThan(0);
  });
 });
