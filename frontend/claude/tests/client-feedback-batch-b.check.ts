@@ -152,6 +152,31 @@ describe("item 7: taller 3/4 photo frame", () => {
   });
 });
 
+describe("mobile: taller frame, size badge clear of the collar", () => {
+  it("product cards use a taller 3/5 frame on phones, 3/4 from sm up", () => {
+    const card = src("components/product/ProductCard.tsx");
+    expect(card).toContain("aspect-[3/5] sm:aspect-[3/4]");
+  });
+
+  it("size badge sits further inside the frame on phones, unchanged from sm up", () => {
+    const card = src("components/product/ProductCard.tsx");
+    expect(card).toContain("left-3 top-3");
+    expect(card).toContain("sm:left-2.5 sm:top-2.5");
+    expect(card).toContain("ProductSizeBadge");
+  });
+
+  it("size badge is bigger on phones, same size from sm up", () => {
+    const badge = src("components/product/ProductSizeBadge.tsx");
+    expect(badge).toContain("min-h-8 min-w-8");
+    expect(badge).toContain("sm:min-h-8 sm:min-w-8");
+  });
+
+  it("detail gallery uses the taller mobile frame too", () => {
+    const gallery = src("components/product/ProductGallery.tsx");
+    expect(gallery).toContain("aspect-[3/5] w-full shrink-0 snap-center cursor-zoom-in sm:aspect-[3/4]");
+  });
+});
+
 describe("item 11: product share", () => {
   it("purchase panel has Facebook share + copy link", () => {
     const panel = src("components/product/ProductPurchasePanel.tsx");
