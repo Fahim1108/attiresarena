@@ -40,6 +40,16 @@ export default async function ContactPage() {
         <section className="rounded-card border border-line p-5 sm:p-8">
           <h2 className="mb-6 font-serif text-3xl text-ink">Send a message</h2>
           <ContactForm />
+          <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
+            Prefer email? Email us directly at{" "}
+            <a
+              className="font-medium text-primary hover:underline"
+              href={`mailto:${c.email}`}
+            >
+              {c.email}
+            </a>{" "}
+            — we reply within one working day.
+          </p>
         </section>
         <aside className="space-y-3">
           {items.map(({ Icon, label, value, href }) => (
