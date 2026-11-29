@@ -1,0 +1,81 @@
+# AttiresArena — weekly backup (database + photos) to Google Drive.
+# Runs every Sunday at 02:00 Dhaka (Saturday 20:00 UTC).
+# IMPORTANT: scheduled workflows only run from the repository's DEFAULT branch.
+# For AttiresArena the default branch is preview/customer-auth — this file
+# must be merged there, or the schedule will never fire.
+# After the one-time setup, this runs fully automatically — no approval or
+# permission is needed on each run. Only the first manual run is a test.
+# Secrets (repo Settings -> Secrets and variables -> Actions):
+#   SUPABASE_DB_URL              — Supabase pooler connection string (port 6543)
+#   SUPABASE_URL                 — Supabase project URL, https://<ref>.supabase.co
+#   SUPABASE_SERVICE_ROLE_KEY    — service_role key (reads every Storage bucket)
+#   GOOGLE_SERVICE_ACCOUNT_JSON  — service-account key JSON
+#   GOOGLE_DRIVE_FOLDER_ID       — Drive folder ID for AttiresArena Backups
+name: Weekly backup to Google Drive
+
+on:
+  schedule:
+    - cron: '0 20 * * 6' # Sunday 02:00 Dhaka (UTC+6) = Saturday 20:00 UTC
+  workflow_dispatch: # manual run, for the first test
+
+concurrency:
+  group: weekly-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      SITE_SLUG: attiresarena
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -y && sudo apt-get install -y postgresql-client
+
+      - name: Install Python Drive client
+        run: pip install google-api-python-client google-auth
+
+      - name: Dump database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/backup.sh
+
+      - name: Download photos from Supabase Storage
+        # One bad photo never stops the DB backup: the script logs failures
+        # and keeps going, and this step may not fail the job either.
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 scripts/download-photos.py --site attiresarena \
+            --known-buckets attires-product-drafts
+
+      - name: Upload backup to Google Drive
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+        run: |
+          DATE="$(TZ=Asia/Dhaka date +%F)"
+          python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.sql.gz" --site attiresarena
+          python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.manifest.json" --site attiresarena --no-prune
+          python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.storage-objects.csv" --site attiresarena --no-prune
+          if [ -f "backup-out/attiresarena-${DATE}.photos.zip" ]; then
+            python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.photos.zip" --site attiresarena
+            python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.photos-manifest.csv" --site attiresarena --no-prune
+          else
+            echo "WARNING: photos zip missing — DB backup uploaded without photos."
+          fi
+
+      - name: Keep a fallback copy in Actions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-attiresarena
+          path: backup-out/
+          retention-days: 7
