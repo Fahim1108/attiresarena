@@ -3,9 +3,10 @@
 /**
  * Server Actions callable from client components. Each one delegates to the
  * active data source. The customer slice is connected (see
- * src/services/adapters/customer.ts): validation and session checks run
- * inside the customer actions. Newsletter/contact/media
- * mutations still return `{ ok: false, reason: "not_connected" }`.
+ * src/services/adapters/customer.ts) and so is the contact form (see
+ * src/services/adapters/contact.ts): validation and session checks run
+ * inside the customer actions. Newsletter/media mutations still return
+ * `{ ok: false, reason: "not_connected" }`.
  * (The old storefront draft/publish actions were removed with the
  * orphaned Appearance Editor, which could never save anything.)
  */
@@ -24,6 +25,10 @@ export async function getProductsByIdsAction(ids: string[]) {
 
 export async function getOrderByNumberAction(orderNumber: string, phone?: string) {
   return dataSource.getOrderByNumber(orderNumber, phone);
+}
+
+export async function getOrdersByPhoneAction(phone: string) {
+  return dataSource.getOrdersByPhone(phone);
 }
 
 /** Stores contact details and cart contents once the delivery step is completed. */
