@@ -49,7 +49,9 @@ import {
 } from "@/lib/customer/orders";
 import {
   CUSTOMER_TRACK_ORDER_RPC,
+  CUSTOMER_TRACK_ORDERS_RPC,
   trackGuestOrderByPhone,
+  trackGuestOrdersByPhone,
 } from "@/lib/customer/tracking";
 
 const STAGING_URL = `https://${projects.staging}.supabase.co`;
@@ -93,6 +95,28 @@ const itemRow = {
   created_at: "2026-11-16T10:00:00.000Z",
 };
 const trackingPayload = { order: orderRow, items: [itemRow] };
+// A second, newer order for the same phone (phone-only list, newest first).
+const orderRow2 = {
+  ...orderRow,
+  id: "33333333-4444-4555-8666-777777777777",
+  order_number: 12346,
+  status: "pending",
+  total_minor: 50000,
+  placed_at: "2026-11-18T10:00:00.000Z",
+};
+const itemRow2 = {
+  ...itemRow,
+  id: "44444444-5555-4666-8777-888888888888",
+  order_id: "33333333-4444-4555-8666-777777777777",
+  product_name: "Solid shirt",
+  unit_price_minor: 50000,
+  line_total_minor: 50000,
+  created_at: "2026-11-18T10:00:00.000Z",
+};
+const trackingListPayload = [
+  { order: orderRow2, items: [itemRow2] },
+  { order: orderRow, items: [itemRow] },
+];
 
 type QuerySpec = { data: unknown; error: unknown };
 const queryCalls: Array<{ table: string; method: string; args: unknown[] }> = [];
@@ -148,12 +172,12 @@ function signedIn() {
 type FetchCall = { url: string; init: { body?: string } };
 const fetchCalls: FetchCall[] = [];
 
-function stubFetchForTracking(payload: unknown) {
+function stubFetchForTracking(payload: unknown, rpcName: string = CUSTOMER_TRACK_ORDER_RPC) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: { body?: string }) => {
       fetchCalls.push({ url: String(url), init: { body: init?.body } });
-      if (String(url).includes(`/rest/v1/rpc/${CUSTOMER_TRACK_ORDER_RPC}`)) {
+      if (String(url).includes(`/rest/v1/rpc/${rpcName}`)) {
         return { ok: true, json: async () => payload };
       }
       throw new Error("network disabled in tests");
@@ -277,6 +301,53 @@ describe("guest lookup seam (trackGuestOrderByPhone)", () => {
   });
 });
 
+describe("guest list seam (trackGuestOrdersByPhone)", () => {
+  const stubRpc = vi.fn();
+
+  beforeEach(() => {
+    stubRpc.mockReset();
+  });
+
+  it("returns the projected orders in the database order (newest first)", async () => {
+    stubRpc.mockResolvedValue({ ok: true, data: trackingListPayload });
+    const orders = await trackGuestOrdersByPhone(stubRpc as never, "01712345678", new Map());
+    expect(stubRpc).toHaveBeenCalledWith(CUSTOMER_TRACK_ORDERS_RPC, {
+      p_phone: "01712345678",
+    });
+    expect(orders).toHaveLength(2);
+    expect(orders[0]?.orderNumber).toBe("12346");
+    expect(orders[0]?.status).toBe("pending");
+    expect(orders[1]?.orderNumber).toBe("12345");
+    expect(orders[1]?.lines).toHaveLength(1);
+    expect(orders[1]?.lines[0]?.name).toBe("Check shirt");
+    expect(orders[0]).not.toHaveProperty("courier");
+  });
+
+  it("returns [] on a miss, a failed call, or a malformed payload", async () => {
+    stubRpc.mockResolvedValue({ ok: true, data: [] });
+    expect(await trackGuestOrdersByPhone(stubRpc as never, "01712345678", new Map())).toEqual([]);
+    stubRpc.mockResolvedValue({ ok: true, data: null });
+    expect(await trackGuestOrdersByPhone(stubRpc as never, "01712345678", new Map())).toEqual([]);
+    stubRpc.mockResolvedValue({ ok: false, code: "42501" });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await trackGuestOrdersByPhone(stubRpc as never, "01712345678", new Map())).toEqual([]);
+    } finally {
+      errorSpy.mockRestore();
+    }
+    stubRpc.mockResolvedValue({ ok: true, data: [{ order: { ...orderRow, status: "mystery" }, items: [] }] });
+    expect(await trackGuestOrdersByPhone(stubRpc as never, "01712345678", new Map())).toEqual([]);
+    stubRpc.mockResolvedValue({ ok: true, data: { order: orderRow, items: [itemRow] } });
+    expect(await trackGuestOrdersByPhone(stubRpc as never, "01712345678", new Map())).toEqual([]);
+  });
+
+  it("never calls the database with a non-canonical phone", async () => {
+    expect(await trackGuestOrdersByPhone(stubRpc as never, "0171234567", new Map())).toEqual([]);
+    expect(await trackGuestOrdersByPhone(stubRpc as never, "", new Map())).toEqual([]);
+    expect(stubRpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("adapter: guest tracking through getOrderByNumber", () => {
   it("returns null without a phone, without any database or network call", async () => {
     const fetchSpy = vi.fn(async (): Promise<never> => {
@@ -334,6 +405,41 @@ describe("adapter: guest tracking through getOrderByNumber", () => {
   });
 });
 
+describe("adapter: phone-only list through getOrdersByPhone", () => {
+  it("returns [] without a phone, with a bad phone, or without the credential — and no network call", async () => {
+    const fetchSpy = vi.fn(async (): Promise<never> => {
+      throw new Error("network disabled in tests");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(await dataSource.getOrdersByPhone("")).toEqual([]);
+    expect(await dataSource.getOrdersByPhone("0171234567")).toEqual([]);
+    expect(await dataSource.getOrdersByPhone("01712345678")).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns the phone's orders on a match, sending the canonical phone", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", FAKE_SERVICE_KEY);
+    stubFetchForTracking(trackingListPayload, CUSTOMER_TRACK_ORDERS_RPC);
+    const orders = await dataSource.getOrdersByPhone("+8801712345678");
+    expect(orders).toHaveLength(2);
+    expect(orders[0]?.orderNumber).toBe("12346");
+    expect(orders[1]?.orderNumber).toBe("12345");
+    const trackingCall = fetchCalls.find((call) => call.url.includes(CUSTOMER_TRACK_ORDERS_RPC));
+    expect(trackingCall).toBeDefined();
+    expect(trackingCall?.url).toBe(`${STAGING_URL}/rest/v1/rpc/${CUSTOMER_TRACK_ORDERS_RPC}`);
+    expect(JSON.parse(trackingCall?.init.body ?? "{}")).toEqual({
+      p_phone: "01712345678",
+    });
+  });
+
+  it("returns [] for a phone with no orders", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", FAKE_SERVICE_KEY);
+    stubFetchForTracking([], CUSTOMER_TRACK_ORDERS_RPC);
+    expect(await dataSource.getOrdersByPhone("01712345678")).toEqual([]);
+    expect(fetchCalls.some((call) => call.url.includes(CUSTOMER_TRACK_ORDERS_RPC))).toBe(true);
+  });
+});
+
 describe("adapter: signed-in own order still works without a phone", () => {
   it("returns the own order with no phone and no tracking call", async () => {
     signedIn();
@@ -388,6 +494,17 @@ describe("track-order form pins (no disabled button, no unavailable copy)", () =
     expect(phoneLine).toContain("required");
     expect(form).toContain("isValidBdPhone");
     expect(form).toContain("getOrderByNumberAction(orderNumber, phone)");
+  });
+
+  it("treats the order number as optional and lists orders by phone alone", () => {
+    const orderLine = form.split("\n").find((line) => line.includes('id="track-orderNumber"'));
+    expect(orderLine).toBeDefined();
+    expect(orderLine).not.toContain("required");
+    expect(orderLine).toContain('hint="Optional');
+    expect(form).not.toContain("Enter your order number");
+    expect(form).toContain("getOrdersByPhoneAction(phone)");
+    expect(form).toContain("No orders found");
+    expect(form).toContain("Your orders");
   });
 });
 
@@ -468,5 +585,49 @@ describe("guest tracking rate-limit migration pins (authored-only SQL)", () => {
     expect(sql.match(/create or replace function/gi)).toHaveLength(1);
     expect(sql).not.toMatch(/create table/i);
     expect(sql).not.toMatch(/create policy/i);
+  });
+});
+
+describe("phone-only order-list migration pins (authored-only SQL)", () => {
+  const sql = readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "..",
+      "supabase",
+      "migrations",
+      "20261129000200_customer_track_orders_by_phone.sql",
+    ),
+    "utf8",
+  );
+
+  it("adds only the service-role-only phone-only list function", () => {
+    expect(sql).toContain("create function public.customer_track_orders_by_phone(p_phone text)");
+    expect(sql).toContain("security definer");
+    expect(sql).toContain("private.normalize_bd_phone");
+    expect(sql).toContain("revoke all on function public.customer_track_orders_by_phone(text) from public, anon, authenticated");
+    expect(sql).toContain("grant execute on function public.customer_track_orders_by_phone(text) to service_role");
+    expect(sql.match(/create function/gi)).toHaveLength(1);
+    expect(sql).not.toMatch(/create table/i);
+    expect(sql).not.toMatch(/alter table/i);
+    expect(sql).not.toMatch(/create policy/i);
+  });
+
+  it("returns the phone's orders newest first, capped, with no sensitive columns", () => {
+    expect(sql).toContain("order by o.placed_at desc, o.id desc");
+    expect(sql).toContain("limit 50");
+    expect(sql).toContain("'order', jsonb_build_object(");
+    expect(sql).toContain("'items', (");
+    expect(sql).not.toContain("'note',");
+    expect(sql).not.toContain("'user_id',");
+    expect(sql).not.toContain("'sku',");
+    expect(sql).not.toContain("'tracking_code',");
+    expect(sql).not.toContain("'consignment_id',");
+  });
+
+  it("reuses the 'track' rate ledger per phone and fails closed as an empty list", () => {
+    expect(sql).toContain("private.consume_checkout_rate('track', 'phone:' || v_phone, interval '1 hour', 30)");
+    expect(sql).toContain("return '[]'::jsonb");
   });
 });

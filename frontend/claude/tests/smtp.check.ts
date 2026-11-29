@@ -320,7 +320,7 @@ describe("smtp module removability (file organization)", () => {
     return files;
   }
 
-  it("is imported only by its own page, its own form, and its tests", () => {
+  it("is imported only by its own page, its own form, its tests, and the sanctioned contact send", () => {
     const importers: string[] = [];
     for (const file of walk("src")) {
       const source = readFileSync(join(root, file), "utf8");
@@ -332,6 +332,9 @@ describe("smtp module removability (file organization)", () => {
       [
         "src/app/admin/(workspace)/system/smtp/page.tsx",
         "src/components/admin/smtp/SmtpSettingsForm.tsx",
+        // Sanctioned: the contact form send (migration 20261129000100).
+        // Nothing else may import this module.
+        "src/lib/contact-messages.ts",
       ].sort(),
     );
   });
