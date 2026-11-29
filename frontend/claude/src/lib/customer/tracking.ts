@@ -34,10 +34,15 @@ import {
 /** PostgREST name of the guest-tracking function. */
 export const CUSTOMER_TRACK_ORDER_RPC = "customer_track_order_by_phone";
 
+/** PostgREST name of the phone-only order-list function. */
+export const CUSTOMER_TRACK_ORDERS_RPC = "customer_track_orders_by_phone";
+
 const trackedOrderPayloadSchema = z.object({
   order: customerOrderRowSchema,
   items: z.array(customerOrderItemRowSchema),
 });
+
+const trackedOrdersPayloadSchema = z.array(trackedOrderPayloadSchema);
 
 function logTrackingFailure(reason: string): void {
   console.error(`[attiresarena:customer-tracking] guest lookup failed: ${reason}`);
@@ -97,4 +102,77 @@ export async function trackGuestOrderByPhone(
     }
   }
   return projectCustomerOrder(parsed.data.order, parsed.data.items, mediaWithFallback);
+}
+
+/**
+ * List every order for one already-normalised phone, newest first.
+ * Same trust rules as the single lookup: the phone must already be
+ * the strict stored form (see normalizeTrackingPhone), the call goes
+ * through the server-only tracking function
+ * (public.customer_track_orders_by_phone, migration
+ * 20261129000200), and a miss, a wrong phone, and a failed call all
+ * yield [] — the page shows the same "No orders found" state for
+ * each. The payload entries are validated against the same row
+ * schemas as the signed-in order read, and projected through the
+ * same function, so listed orders carry exactly the same fields
+ * (no note, no user id, no SKU, no courier data). The list is
+ * capped at 50 by the database function.
+ */
+export async function trackGuestOrdersByPhone(
+  rpc: CheckoutRpc,
+  phone: string,
+  media: Map<string, CustomerOrderMedia>,
+) {
+  if (phone !== normalizeTrackingPhone(phone)) return [];
+  const result = await rpc<unknown>(CUSTOMER_TRACK_ORDERS_RPC, {
+    p_phone: phone,
+  });
+  if (!result.ok) {
+    logTrackingFailure(result.code);
+    return [];
+  }
+  if (result.data === null) return [];
+  const parsed = trackedOrdersPayloadSchema.safeParse(result.data);
+  if (!parsed.success) {
+    logTrackingFailure("invalid-payload");
+    return [];
+  }
+  // Same media fallback as the single lookup, once for the whole
+  // list: resolve the ordered products' actual photos even when
+  // they left the published feed, through the same
+  // customer_order_media RPC (migration 20261124000200). A failed
+  // media call keeps the feed map: the line falls back to the logo,
+  // as today.
+  const missing = [
+    ...new Set(
+      parsed.data.flatMap((entry) =>
+        entry.items.map((item) => item.product_id),
+      ),
+    ),
+  ].filter((id) => !media.has(id));
+  let mediaWithFallback = media;
+  if (missing.length > 0) {
+    const mediaResult = await rpc<unknown>(CUSTOMER_ORDER_MEDIA_RPC, {
+      p_order_ids: parsed.data.map((entry) => entry.order.id),
+    });
+    if (mediaResult.ok) {
+      const resolved = projectOrderMediaRows(mediaResult.data);
+      for (const id of [...resolved.keys()]) {
+        if (!missing.includes(id)) resolved.delete(id);
+      }
+      mediaWithFallback = mergeOrderMedia(media, resolved);
+    } else {
+      logTrackingFailure(`order-media:${mediaResult.code}`);
+    }
+  }
+  const orders = [];
+  for (const entry of parsed.data) {
+    const projected = projectCustomerOrder(
+      entry.order,
+      entry.items,
+      mediaWithFallback,
+    );
+    if (projected) orders.push(projected);
+  }
+  return orders;
 }
