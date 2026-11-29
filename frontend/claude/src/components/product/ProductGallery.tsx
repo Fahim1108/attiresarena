@@ -86,7 +86,7 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
               onClick={() => go(i)}
               aria-label={`Show image ${i + 1} of ${images.length}`}
               aria-current={i === index}
-              className={cn("relative block h-[84px] w-[68px] overflow-hidden rounded bg-[#F4F2F0] ring-offset-2 transition-[opacity,box-shadow] lg:h-[104px] lg:w-[84px]", i === index ? "opacity-100 ring-2 ring-ink/60" : "opacity-70 hover:opacity-100")}
+              className={cn("relative block h-[84px] w-[68px] overflow-hidden rounded bg-[#F4F2F0] transition-opacity lg:h-[104px] lg:w-[84px]", i === index ? "opacity-100" : "opacity-70 hover:opacity-100")}
             >
               <SmartImage src={img.src} alt="" fill sizes="84px" className="object-cover" />
             </button>
@@ -99,7 +99,7 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
               onClick={() => go(videoIndex)}
               aria-label="Show product video"
               aria-current={videoIndex === index}
-              className={cn("relative flex h-[84px] w-[68px] flex-col items-center justify-center gap-1 overflow-hidden rounded bg-[#F4F2F0] ring-offset-2 transition-[opacity,box-shadow] lg:h-[104px] lg:w-[84px]", videoIndex === index ? "opacity-100 ring-2 ring-ink/60" : "opacity-70 hover:opacity-100")}
+              className={cn("relative flex h-[84px] w-[68px] flex-col items-center justify-center gap-1 overflow-hidden rounded bg-[#F4F2F0] transition-opacity lg:h-[104px] lg:w-[84px]", videoIndex === index ? "opacity-100" : "opacity-70 hover:opacity-100")}
             >
               {videoThumbUrl && (
                 <>
