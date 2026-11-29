@@ -1766,18 +1766,10 @@ describe("D1 checkout transport (customer JWT vs guest service-role)", () => {
 });
 
 describe("regression pins (unavailable slices stay unavailable, no mock data)", () => {
-  it("keeps newsletter/contact/storefront-draft/media/upload not_connected", async () => {
+  it("keeps newsletter/storefront-draft/media/upload not_connected", async () => {
     const newsletter = await dataSource.subscribeNewsletter("customer@example.com");
     expect(newsletter.ok).toBe(false);
     if (!newsletter.ok) expect(newsletter.reason).toBe("not_connected");
-    const contact = await dataSource.submitContactForm({
-      name: "Fahim",
-      email: "customer@example.com",
-      subject: "Hello",
-      message: "Hello",
-    });
-    expect(contact.ok).toBe(false);
-    if (!contact.ok) expect(contact.reason).toBe("not_connected");
     const draft = await dataSource.saveStorefrontDraft({} as never);
     expect(draft.ok).toBe(false);
     if (!draft.ok) expect(draft.reason).toBe("not_connected");
@@ -1788,6 +1780,26 @@ describe("regression pins (unavailable slices stay unavailable, no mock data)", 
     expect(upload.ok).toBe(false);
     if (!upload.ok) expect(upload.reason).toBe("not_connected");
     // None of them touched the database.
+    expect(queryCalls).toHaveLength(0);
+  });
+
+  it("contact form is connected now: fails closed (not not_connected) without the server credential", async () => {
+    // Migration 20261129000100 connected the contact form (stored in
+    // contact_messages, emailed via SMTP). With no server credential in
+    // this test env there is no silent success and no not_connected
+    // stub: the failure names the direct email address instead.
+    const contact = await dataSource.submitContactForm({
+      name: "Fahim",
+      email: "customer@example.com",
+      subject: "Order support",
+      message: "Hello, I have a question.",
+    });
+    expect(contact.ok).toBe(false);
+    if (!contact.ok) {
+      expect(contact.reason).toBe("error");
+      expect(contact.message).toContain("@");
+    }
+    // Nothing was written anywhere.
     expect(queryCalls).toHaveLength(0);
   });
 
