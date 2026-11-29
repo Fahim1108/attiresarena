@@ -74,6 +74,25 @@ export function trackingRpcConfiguration(): CheckoutOrdersConfiguration | null {
   return { url, serviceKey };
 }
 
+/**
+ * Trusted server credential for the public contact form (submit +
+ * SMTP-secret read, migration 20261129000100). Same credential rules
+ * as trackingRpcConfiguration — server-only SUPABASE_SERVICE_ROLE_KEY,
+ * pinned project URL — and deliberately NOT gated by the checkout-orders
+ * flags: a customer asking a question must keep working when ordering
+ * is switched off, and switching ordering on must never silently enable
+ * it. Returns null when the credential is unavailable; callers fail
+ * honestly (the form says the message could not be sent and points at
+ * the direct email address), never crash.
+ */
+export function contactRpcConfiguration(): CheckoutOrdersConfiguration | null {
+  const url = (process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (serviceKey.length < 20 || serviceKey === process.env.SUPABASE_PUBLISHABLE_KEY) return null;
+  if (url !== `https://${isProductionStorefront() ? projects.production : projects.staging}.supabase.co`) return null;
+  return { url, serviceKey };
+}
+
 /** Never readable by browser JavaScript; sent only over HTTPS on deployments. */
 export function checkoutCookieOptions(expires?: Date) {
   return {
