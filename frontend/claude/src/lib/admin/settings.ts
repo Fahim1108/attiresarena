@@ -28,6 +28,7 @@ import type {
   SettingKey,
   StoreSettingsMap,
 } from "./settings-shared";
+import { invalidateStorefrontContentCache } from "../store-settings";
 
 // Re-exported so existing import sites (pages, tests) keep working; the
 // definitions live in ./settings-shared so client components can import
@@ -157,9 +158,13 @@ function formText(form: FormData, name: string): string {
  * Production (or vice versa) — each deployment serves its own cache.
  * Revalidation cannot wire an unwired surface: footer, announcement-bar
  * and hero overrides still need their storefront wiring to take effect.
+ * The content-cache invalidation is load-bearing now: stored settings
+ * are shared across requests for 60s (see src/lib/cached-loader), so
+ * without it a saved value would take up to a minute to appear.
  */
 function revalidateStorefrontLayout(): void {
   revalidatePath("/", "layout");
+  invalidateStorefrontContentCache();
 }
 
 export async function saveStoreSettings(

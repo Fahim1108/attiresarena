@@ -52,6 +52,7 @@ import {
   validateImageFileMeta,
   validateReorderOrder,
 } from "./catalog-variants";
+import { invalidatePublishedFeedCache } from "../../services/adapters/published-thrift";
 
 export interface CatalogMediaItem {
   id: string;
@@ -157,6 +158,9 @@ function revalidateProduct(productId: string): void {
   // Same-deployment only; no-op under today's force-dynamic rendering.
   revalidatePath("/");
   revalidatePath("/shop");
+  // The feed cache is load-bearing now (60s cross-request TTL): without
+  // this, new gallery images would take up to a minute to appear.
+  invalidatePublishedFeedCache();
 }
 
 async function countProductMedia(

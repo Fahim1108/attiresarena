@@ -18,6 +18,7 @@ import {
   parseLayoutSetting,
   type LayoutSettingKey,
 } from "./reference-adapt";
+import { invalidateStorefrontContentCache } from "../store-settings";
 import type { AdminActionResult } from "./authorization";
 
 type StaffClient = Awaited<ReturnType<typeof staffSession>>["client"];
@@ -33,6 +34,8 @@ function revalidateLayoutSurfaces(): void {
   revalidatePath("/admin/settings/theme");
   revalidatePath("/admin/system/redirects");
   revalidatePath("/");
+  // Layout settings ride on the cached storefront content (60s TTL).
+  invalidateStorefrontContentCache();
 }
 
 /**
