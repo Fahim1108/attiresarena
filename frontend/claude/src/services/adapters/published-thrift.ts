@@ -9,6 +9,7 @@ import { extractRowSeoFields } from "@/lib/seo";
 import { isProductionStorefront } from "@/lib/storefront-policy";
 import projects from "@/config/supabase-projects.json";
 import intake from "@/data/inventory/thrift-shirts.json";
+import { createCachedLoader, STOREFRONT_CACHE_TTL_MS } from "@/lib/cached-loader";
 import {
   FEED_DIAGNOSTIC_PREFIX,
   MAX_PUBLISHED_FEED_ROWS,
@@ -252,8 +253,15 @@ export async function readThriftFeed(
 /** Legacy entry point: same products as before, failures now logged by readThriftFeed.
  * Per-request memo (see readPublishedFeed below): getStorefrontSettings
  * calls this on top of every feed read, so without it the allowlist RPC
- * runs once more per page load for no new data. */
-const readThriftFeedCached = cache(async () => readThriftFeed());
+ * runs once more per page load for no new data. The TTL layer underneath
+ * (src/lib/cached-loader) shares one successful read across requests
+ * for 60s, so a warm instance does not re-fetch the RPC on every load. */
+const readThriftFeedTtl = createCachedLoader(
+  () => readThriftFeed(),
+  STOREFRONT_CACHE_TTL_MS,
+  { cacheable: (read) => read.ok },
+);
+const readThriftFeedCached = cache(() => readThriftFeedTtl.load());
 export async function publishedShirts(): Promise<Product[]> {
   return (await readThriftFeedCached()).products;
 }
@@ -323,15 +331,23 @@ export interface PublishedFeedRead extends StorefrontFeedHealth {
 }
 
 /** Both feed sources in parallel, with per-source health and the merged visible count. Never throws. */
+const readAdminFeedTtl = createCachedLoader(
+  () => readAdminFeed(),
+  STOREFRONT_CACHE_TTL_MS,
+  { cacheable: (read) => read.ok },
+);
 const readPublishedFeedUncached = async (): Promise<PublishedFeedRead> => {
   const configuration = publicSupabaseConfiguration();
   // SPEED (round 2): the allowlist RPC ran TWICE per request — once
   // here and once via publishedShirts() (getStorefrontSettings), which
   // uses its own readThriftFeedCached. Both now share that one cached
   // read, so the homepage pays for one allowlist RPC, not two.
+  // The admin feed goes through the same 60s TTL layer (readAdminFeed
+  // with the default config — identical to the configuration above), so
+  // the two RPCs together run at most once a minute per warm instance.
   const [allowlist, published] = await Promise.all([
     readThriftFeedCached(),
-    readAdminFeed(configuration),
+    readAdminFeedTtl.load(),
   ]);
   const health: StorefrontFeedHealth = {
     configured: configuration !== null,
@@ -356,15 +372,35 @@ const readPublishedFeedUncached = async (): Promise<PublishedFeedRead> => {
  * SPEED: per-request memo of the published feed. The homepage alone
  * reads the feed 5+ times per load (root layout + page + two
  * collections + categories + settings), each read being two Supabase
- * RPC round-trips. React cache() dedupes within ONE request only —
- * the next request re-fetches — so publish/unpublish still shows
- * immediately, and no cross-request stale data is possible. The feed
- * is anonymous public data (no cookies/user input), so sharing it
- * inside one request is safe.
+ * RPC round-trips. React cache() dedupes within ONE request only.
+ *
+ * SPEED (round 3 — page cache): the two RPCs underneath are now also
+ * shared across requests for 60s via src/lib/cached-loader, so a warm
+ * instance re-fetches the feed at most once a minute instead of on
+ * every page load. Public catalogue data may therefore be up to 60s
+ * stale on the storefront; checkout still validates stock live at
+ * order time, and admin catalogue/content saves call
+ * invalidatePublishedFeedCache() below. Failures are never cached.
+ * The feed is anonymous public data (no cookies/user input), so
+ * sharing it across requests is safe.
  */
 const readPublishedFeedCached = cache(readPublishedFeedUncached);
 export async function readPublishedFeed(): Promise<PublishedFeedRead> {
   return readPublishedFeedCached();
+}
+
+/**
+ * Drop the cached feed reads on this instance, so the next storefront
+ * load re-fetches. Called by admin catalogue writes alongside their
+ * revalidatePath() calls (which only clear Next's route cache, not
+ * this layer). Same-deployment only, like revalidatePath: a publish on
+ * Preview never clears Production's cache — each deployment serves its
+ * own copy, and any instance this call does not reach picks the change
+ * up within the 60s TTL at most.
+ */
+export function invalidatePublishedFeedCache(): void {
+  readThriftFeedTtl.invalidate();
+  readAdminFeedTtl.invalidate();
 }
 
 /**
