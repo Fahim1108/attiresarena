@@ -6,8 +6,9 @@ import { buildSeoHeaders, CONTENT_SECURITY_POLICY } from "../src/lib/seo";
  * Permissions-Policy on top of the existing nosniff / DENY / referrer
  * headers. The CSP allowlist must cover everything the site actually
  * loads — Next.js inline scripts, Meta Pixel, Google Analytics,
- * Supabase data/media, and the privacy-enhanced YouTube embed — or
- * the headers themselves break the storefront.
+ * Supabase data/media, the privacy-enhanced YouTube embed, and the
+  * YouTube video thumbnails (i.ytimg.com) — or the headers themselves
+ * break the storefront.
  */
 describe("security headers", () => {
   const globalHeaders = (env: { VERCEL_ENV?: string; NODE_ENV?: string }) => {
@@ -46,8 +47,12 @@ describe("security headers", () => {
     expect(CONTENT_SECURITY_POLICY).toContain("https://www.facebook.com");
   });
 
-  it("CSP allows the YouTube-nocookie product embed and nothing else framed", () => {
+  it("CSP allows the YouTube-nocookie product embed and its thumbnails", () => {
     expect(CONTENT_SECURITY_POLICY).toContain("frame-src 'self' https://www.youtube-nocookie.com");
+        // The video slide loads the real thumbnail as a plain <img> from
+        // i.ytimg.com — without this img-src entry the browser blocks it and
+        // the thumbnail renders as a broken image (2026-11-29).
+        expect(CONTENT_SECURITY_POLICY).toContain("https://i.ytimg.com");
     expect(CONTENT_SECURITY_POLICY).toContain("frame-ancestors 'none'");
     expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
     expect(CONTENT_SECURITY_POLICY).toContain("form-action 'self'");
