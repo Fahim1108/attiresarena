@@ -90,7 +90,7 @@ import {
   type VariantInput,
   type VariantStockRow,
 } from "./catalog-variants";
-import { readPublishedFeed } from "../../services/adapters/published-thrift";
+import { readPublishedFeed, invalidatePublishedFeedCache } from "../../services/adapters/published-thrift";
 import type {
   StorefrontFeedHealthWithCatalogueTotal,
 } from "../catalog-publication";
@@ -141,14 +141,17 @@ function rpcErrorCode(error: unknown): string | undefined {
 /**
  * Storefront revalidation for catalogue writes. Same-deployment only:
  * a publish on Preview revalidates Preview, never Production. The
- * storefront renders force-dynamic with no-store feed reads today, so
- * these calls are future-proofing; they become load-bearing if any
- * listing route gains caching. Never revalidates another deployment.
+ * revalidatePath() calls clear Next's route cache (load-bearing only
+ * if a listing route gains route caching); the feed-cache invalidation
+ * is load-bearing NOW — the storefront feed is shared across requests
+ * for 60s (see src/lib/cached-loader), so without it a publish would
+ * take up to a minute to appear. Never revalidates another deployment.
  */
 function revalidateStorefront(slug?: string | null): void {
   revalidatePath("/");
   revalidatePath("/shop");
   if (slug) revalidatePath(`/product/${slug}`);
+  invalidatePublishedFeedCache();
 }
 
 // --------------------------------------------------------------------- reads

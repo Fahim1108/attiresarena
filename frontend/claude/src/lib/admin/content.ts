@@ -10,6 +10,7 @@ import {
 } from "./authorization";
 import { areaRoles, PRODUCT_MEDIA_BUCKET } from "./constants";
 import { signedStorageUrl, uploadStorageImage } from "./settings";
+import { invalidateStorefrontContentCache } from "../store-settings";
 import type { AdminActionResult } from "./authorization";
 
 /** Slug rule shared with the content_blocks CHECK constraint. */
@@ -194,6 +195,9 @@ function revalidateBlockPage(slug: string): void {
 /** Banner changes surface on the homepage on the next page load; banners whose image cannot be served are skipped. */
 function revalidateBannerSurfaces(): void {
   revalidatePath("/");
+  // Banners ride on the cached storefront content (60s TTL): without
+  // this, a saved banner would take up to a minute to appear.
+  invalidateStorefrontContentCache();
 }
 
 export async function saveContentBlock(
