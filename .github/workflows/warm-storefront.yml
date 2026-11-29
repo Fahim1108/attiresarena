@@ -1,0 +1,35 @@
+# Warm the storefront so visitors don't pay Vercel Hobby cold starts.
+#
+# Why: the storefront runs on Vercel Hobby (no always-on). After a few
+# idle minutes the serverless function goes cold and the first visitor
+# pays a 2-4s boot on top of the page render. Pinging the busiest pages
+# every 5 minutes keeps an instance warm and keeps the 60s
+# cross-request data cache (src/lib/cached-loader) populated, so the
+# first real visitor after idle gets a warm render instead of a cold one.
+#
+# This only warms — it is not uptime monitoring. A failed page does not
+# fail the job (the curl exit code is swallowed); the status of each URL
+# is printed to the run log.
+name: Warm storefront
+
+on:
+  schedule:
+    # Every 5 minutes, all day. GitHub cron runs on UTC; the cadence is
+    # what matters here, not the timezone.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping storefront pages
+        run: |
+          for url in \
+            "https://www.attiresarena.com/" \
+            "https://www.attiresarena.com/shop" \
+            "https://www.attiresarena.com/category/shirts" \
+            "https://www.attiresarena.com/product/tezt-shirt"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$url" || echo "curl-failed")
+            echo "$url -> $code"
+          done
