@@ -210,11 +210,17 @@ export function isProductionBuildEnv(env: SeoEnv): boolean {
  * - img-src / connect-src: Supabase (*.supabase.co, https + wss) for data
  *   and media, plus GA (*.google-analytics.com) and Pixel (facebook.com)
  *   beacons. blob:/data: cover locally-generated images (QR / previews).
+  *   img-src allows i.ytimg.com: the product video slide loads the
+   *   real YouTube thumbnail (maxres, hq fallback) as a plain <img> — without
+    *   this entry the browser blocks the thumbnail and it renders broken
+     *   (found 2026-11-29: tags were live and the URLs returned 200, yet the
+      *   thumbnails never rendered). The embed itself stays frame-src-only
+       *   (youtube-nocookie.com).
  * - frame-src: the admin same-origin appearance-preview iframe + the
  *   privacy-enhanced YouTube embed (youtube-nocookie.com) on product
  *   pages. frame-ancestors 'none' matches the existing X-Frame-Options:
  *   DENY posture.
- * - Owner custom code (admin slots) still runs when it is inline;
+  * - Owner custom code (admin slots) still runs when it is inline;
  *   third-party hosts it pulls in are blocked unless allowlisted here —
  *   an owner pasting a chat widget or another tracker must ask for its
  *   host to be added.
@@ -223,7 +229,7 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://*.google-analytics.com https://www.facebook.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://*.google-analytics.com https://www.facebook.com https://i.ytimg.com",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://www.facebook.com https://connect.facebook.net",
   "font-src 'self' data:",
   "frame-src 'self' https://www.youtube-nocookie.com",
