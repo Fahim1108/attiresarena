@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 
+import { createCachedLoader, STOREFRONT_CACHE_TTL_MS } from "./cached-loader";
 import type { Metadata } from "next";
 import type { PolicyPage } from "@/content/policies";
 import {
@@ -263,11 +264,24 @@ const getStorefrontContentUncached = async (): Promise<StorefrontContent | null>
  * SPEED: per-request memo. The homepage reads store content 3 times
  * per load (root layout + page metadata + page), each read being four
  * parallel Supabase queries. React cache() dedupes within ONE request
- * only; the next request re-fetches, so admin setting changes still
- * show immediately. Anonymous public settings only (no cookies/user
- * input), so sharing inside one request is safe.
+ * only.
+ *
+ * SPEED (round 3 — page cache): the four queries underneath are now
+ * also shared across requests for 60s via src/lib/cached-loader, so a
+ * warm instance re-fetches them at most once a minute instead of on
+ * every page load. Stored settings/banners may therefore be up to 60s
+ * stale on the storefront; admin settings/content saves call
+ * invalidateStorefrontContentCache() below. A null (failed) read is
+ * never cached, so a transient Supabase blip retries immediately.
+ * Anonymous public settings only (no cookies/user input), so sharing
+ * across requests is safe.
  */
-const getStorefrontContentCached = cache(getStorefrontContentUncached);
+const storefrontContentTtl = createCachedLoader(
+  getStorefrontContentUncached,
+  STOREFRONT_CACHE_TTL_MS,
+  { cacheable: (value) => value !== null },
+);
+const getStorefrontContentCached = cache(() => storefrontContentTtl.load());
 export async function getStorefrontContent(): Promise<StorefrontContent | null> {
   return getStorefrontContentCached();
 }
@@ -434,6 +448,8 @@ export function parseCategoryRows(rows: unknown[]): CategoryRow[] {
  * page read categories twice (getCategories + getProducts, each via
  * liveCategories); without this the categories REST read ran twice.
  * React cache() dedupes within ONE request only.
+ * SPEED (round 3 — page cache): also shared across requests for 60s
+ * via src/lib/cached-loader; invalidated with the store content above.
  */
 const getPublishedCategoriesUncached = async (): Promise<CategoryRow[]> => {
   const rows = await readRows(
@@ -441,9 +457,25 @@ const getPublishedCategoriesUncached = async (): Promise<CategoryRow[]> => {
   );
   return parseCategoryRows(rows).filter((row) => row.published);
 };
-const getPublishedCategoriesCached = cache(getPublishedCategoriesUncached);
+const publishedCategoriesTtl = createCachedLoader(
+  getPublishedCategoriesUncached,
+  STOREFRONT_CACHE_TTL_MS,
+);
+const getPublishedCategoriesCached = cache(() => publishedCategoriesTtl.load());
 export async function getPublishedCategories(): Promise<CategoryRow[]> {
   return getPublishedCategoriesCached();
+}
+
+/**
+ * Drop the cached storefront content + published categories on this
+ * instance, so the next storefront load re-fetches. Called by admin
+ * settings/content/category saves alongside their revalidatePath()
+ * calls. Same-deployment only; any instance this call does not reach
+ * picks the change up within the 60s TTL at most.
+ */
+export function invalidateStorefrontContentCache(): void {
+  storefrontContentTtl.invalidate();
+  publishedCategoriesTtl.invalidate();
 }
 
 /**
