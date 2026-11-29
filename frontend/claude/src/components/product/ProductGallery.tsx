@@ -48,7 +48,7 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
   // with a video but no photos still shows its video slide.
   if (images.length === 0 && !hasVideo) {
     return (
-      <div className="flex aspect-[3/4] items-center justify-center rounded-card bg-[#F4F2F0]">
+      <div className="flex aspect-[3/5] items-center justify-center rounded-card bg-[#F4F2F0] sm:aspect-[3/4]">
         <p className="text-sm text-ink-muted">No photo available for this product.</p>
       </div>
     );
@@ -138,7 +138,7 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
           {images.map((img, i) => (
             <div
               key={img.src}
-              className="relative aspect-[3/4] w-full shrink-0 snap-center cursor-zoom-in"
+              className="relative aspect-[3/5] w-full shrink-0 snap-center cursor-zoom-in sm:aspect-[3/4]"
               onMouseMove={(e) => {
                 if (window.matchMedia("(hover: none)").matches) return;
                 const r = e.currentTarget.getBoundingClientRect();
@@ -159,7 +159,7 @@ export function ProductGallery({ images, productName, videoId }: { images: Produ
             </div>
           ))}
           {hasVideo && (
-            <div className="relative aspect-[3/4] w-full shrink-0 snap-center">
+            <div className="relative aspect-[3/5] w-full shrink-0 snap-center sm:aspect-[3/4]">
               <YoutubeVideoPlayer videoId={videoId ?? ""} title={productName} />
             </div>
           )}
