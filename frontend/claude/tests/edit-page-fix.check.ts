@@ -38,6 +38,7 @@ vi.mock("@/services/adapters/published-thrift", () => ({
   readPublishedFeed: async () => {
     throw new Error("feed reads are out of scope for edit-page-fix tests");
   },
+  invalidatePublishedFeedCache: () => {},
 }));
 vi.mock("@/lib/admin/supabase", () => {
   function resolveQuery(table: string, columns: string): QueryResult {
