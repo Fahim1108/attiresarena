@@ -11,9 +11,11 @@ import { areaRoles } from "./constants";
 /*                                                                     */
 /* KEEP-OR-DROP IS UNDECIDED by the owner. Removal, in full: (1) delete
    this file + FE/src/components/admin/smtp/ + the /admin/system/smtp
-   page + the test file FE/tests/smtp.check.ts; (2) remove the ONE nav
-   link in AdminShell.tsx AND its now-unused `Mail` icon import
-   (otherwise lint fails on the unused import); (3) remove the
+   page + the test file FE/tests/smtp.check.ts AND remove the contact
+   send in FE/src/lib/contact-messages.ts (it imports sendSmtpMail from
+   here — the form then only stores messages, it cannot email them);
+   (2) remove the ONE nav link in AdminShell.tsx AND its now-unused `Mail`
+   icon import (otherwise lint fails on the unused import); (3) remove the
    `nodemailer` + `@types/nodemailer` dependencies from
    FE/package.json and regenerate the lockfile; (4) drop the database
    objects in THIS ORDER — the four functions first, then the
@@ -24,8 +26,10 @@ import { areaRoles } from "./constants";
    is untouched). */
 /*                                                                     */
 /* NO TRIGGER WIRING: nothing sends email on checkout, order changes,  */
-/* or any other event. The ONLY send path is the explicit test action  */
-/* below, server-side only, to an owner-entered address. NO SMS        */
+/* or any other event. The only send paths are the explicit test action */
+/* below, server-side only, to an owner-entered address — and the      */
+/* sanctioned contact-form send (sendSmtpMail, called only from        */
+/* FE/src/lib/contact-messages.ts, migration 20261129000100). NO SMS   */
 /* anywhere in this module (the owner cancelled SMS).                  */
 /*                                                                     */
 /* The SMTP password is a SECRET: stored only in private.smtp_config   */
@@ -135,7 +139,7 @@ export const smtpStatusSchema = z.object({
 
 export type SmtpStatus = z.infer<typeof smtpStatusSchema>;
 
-const smtpSecretSchema = z.object({
+export const smtpSecretSchema = z.object({
   host: z.string().min(1),
   port: z.number().int(),
   secure: z.boolean(),
@@ -168,13 +172,17 @@ export function isValidTestRecipient(value: unknown): value is string {
 /* Sending (transport-factory injection so tests use stub transports)  */
 /* ------------------------------------------------------------------ */
 
+export interface SmtpMailMessage {
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  /** The customer's address, so Reply in the inbox answers them. */
+  replyTo?: string;
+}
+
 export interface SmtpTransport {
-  sendMail(message: {
-    from: string;
-    to: string;
-    subject: string;
-    text: string;
-  }): Promise<unknown>;
+  sendMail(message: SmtpMailMessage): Promise<unknown>;
   close?: () => void | Promise<void>;
 }
 
@@ -200,27 +208,27 @@ function defaultTransportFactory(secret: SmtpSecret): SmtpTransport {
 export type SmtpSendResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Send ONE test email with the stored credentials. Errors are generic
- * and never include credentials, the recipient address, or provider
+ * Send ONE email with the stored credentials. Errors are generic and
+ * never include credentials, the recipient address, or provider
  * internals. `transportFactory` exists so tests can substitute
  * nodemailer's stub transports (stream/json) without touching the
  * network; production always uses the default SMTP factory.
  */
-export async function sendSmtpTestMail(input: {
+export async function sendSmtpMail(input: {
   secret: SmtpSecret;
-  to: string;
+  message: SmtpMailMessage;
   transportFactory?: SmtpTransportFactory;
 }): Promise<SmtpSendResult> {
   const factory = input.transportFactory ?? defaultTransportFactory;
   const transport = factory(input.secret);
   try {
-    await transport.sendMail(buildSmtpTestMessage(input.to.trim(), input.secret.from_address));
+    await transport.sendMail(input.message);
     return { ok: true };
   } catch {
     return {
       ok: false,
       error:
-        "The test email could not be sent. Check the SMTP host, port, security setting and credentials, then try again.",
+        "The email could not be sent. Check the SMTP host, port, security setting and credentials, then try again.",
     };
   } finally {
     try {
@@ -229,6 +237,28 @@ export async function sendSmtpTestMail(input: {
       // Closing a failed transport must never mask the send result.
     }
   }
+}
+
+/**
+ * Send ONE test email with the stored credentials. Same send path as
+ * sendSmtpMail, with the fixed test message.
+ */
+export async function sendSmtpTestMail(input: {
+  secret: SmtpSecret;
+  to: string;
+  transportFactory?: SmtpTransportFactory;
+}): Promise<SmtpSendResult> {
+  const sent = await sendSmtpMail({
+    secret: input.secret,
+    message: buildSmtpTestMessage(input.to.trim(), input.secret.from_address),
+    transportFactory: input.transportFactory,
+  });
+  if (sent.ok) return sent;
+  return {
+    ok: false,
+    error:
+      "The test email could not be sent. Check the SMTP host, port, security setting and credentials, then try again.",
+  };
 }
 
 /* ------------------------------------------------------------------ */
