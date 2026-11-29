@@ -43,6 +43,7 @@ vi.mock("@/services/adapters/published-thrift", () => ({
   readPublishedFeed: async () => {
     throw new Error("feed reads are out of scope for cost-exposure tests");
   },
+  invalidatePublishedFeedCache: () => {},
 }));
 vi.mock("@/lib/admin/supabase", () => {
   function resolveQuery(table: string, columns: string): QueryResult {
