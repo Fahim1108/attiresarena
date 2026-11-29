@@ -24,7 +24,7 @@ import {
   readCustomerOrders,
   type CustomerOrderMedia,
 } from "@/lib/customer/orders";
-import { trackGuestOrderByPhone } from "@/lib/customer/tracking";
+import { trackGuestOrderByPhone, trackGuestOrdersByPhone } from "@/lib/customer/tracking";
 import type { Customer } from "@/types";
 import type { StorefrontDataSource } from "../types";
 import { rpcFor } from "../checkout";
@@ -33,8 +33,8 @@ import { publishedShirts } from "./published-thrift";
 /**
  * Connected customer slice: the replacement for the customer methods
  * of unavailableServices. Spread over unavailableServices in
- * owner-catalogue.ts; newsletter/contact/storefront-draft/media/upload
- * stay unavailable.
+ * owner-catalogue.ts; newsletter/storefront-draft/media/upload stay
+ * unavailable (contact messages moved to contactServices).
  *
  * Reads use the customer client (own-row RLS + explicit user_id
  * filters). The one exception is the guest order lookup in
@@ -118,6 +118,26 @@ export const customerServices = {
     );
   },
 
+  /**
+   * Phone-only order list for guest tracking: every order placed
+   * with this phone, newest first. The phone is normalised to the
+   * strict stored form first (same rule as getOrderByNumber) and
+   * the lookup goes through the server-only tracking function, so
+   * a bad phone or a missing credential yields [] without a
+   * database call — never a crash, never a leak.
+   */
+  async getOrdersByPhone(phone: string) {
+    const canonicalPhone = normalizeTrackingPhone(phone);
+    if (canonicalPhone === null) return [];
+    const config = trackingRpcConfiguration();
+    if (!config) return [];
+    return trackGuestOrdersByPhone(
+      rpcFor(config),
+      canonicalPhone,
+      await orderMedia(),
+    );
+  },
+
   async signIn(input: { email: string; password: string }) {
     return signInCustomer(input);
   },
@@ -152,6 +172,7 @@ export const customerServices = {
   | "getCurrentCustomer"
   | "getOrders"
   | "getOrderByNumber"
+  | "getOrdersByPhone"
   | "signIn"
   | "register"
   | "requestPasswordReset"
