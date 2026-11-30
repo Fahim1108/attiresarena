@@ -164,9 +164,6 @@ export const mockDataSource: StorefrontDataSource = {
   async subscribeNewsletter() {
     return notConnected("Newsletter signup");
   },
-  async submitContactForm() {
-    return notConnected("Contact form");
-  },
   async saveStorefrontDraft() {
     return notConnected("Saving appearance drafts");
   },

@@ -6,7 +6,6 @@ import { officialShirtSizeGuide } from "@/config/shirt-size-guide";
 import { previewPaymentConfiguration, productionPaymentConfiguration } from "@/config/payment-receiving";
 import { unavailableServices } from "./unavailable";
 import { customerServices } from "./customer";
-import { contactServices } from "./contact";
 import {campaignHero} from '@/config/campaign-banners';
 import {reviewShirts} from './review-thrift';
 import {publishedShirts,approvedReviews,readPublishedFeed} from './published-thrift';
@@ -87,7 +86,7 @@ export function curatedInventoryCollection(products:Product[],kind:'new-arrivals
  const flagged=real.filter(p=>p.isFeatured).sort(byRecency);
  return (flagged.length?flagged:fixtures.slice(8)).slice(0,capped);
 }
-export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...customerServices,...contactServices,
+export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...customerServices,
  // Real orders only when the checkout gate opens (staging or production path); otherwise this reports "not connected".
  async placeOrder(payload){return placeCheckoutOrder(payload);},
  async getHomepageProducts(){return toMerchandisingCandidates((await browsableShirtsWithStatus()).products);},

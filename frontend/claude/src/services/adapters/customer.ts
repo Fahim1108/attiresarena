@@ -34,7 +34,7 @@ import { publishedShirts } from "./published-thrift";
  * Connected customer slice: the replacement for the customer methods
  * of unavailableServices. Spread over unavailableServices in
  * owner-catalogue.ts; newsletter/storefront-draft/media/upload stay
- * unavailable (contact messages moved to contactServices).
+ * unavailable.
  *
  * Reads use the customer client (own-row RLS + explicit user_id
  * filters). The one exception is the guest order lookup in

@@ -10,6 +10,6 @@ export const unavailableServices = {
  async submitManualPayment(){return {ok:false as const,reason:'not_connected' as const,message:'Payment submission is unavailable. Do not send money.'};},
  placeOrder:unavailable, signIn:unavailable, register:unavailable, requestPasswordReset:unavailable,
  updateProfile:unavailable, saveAddress:unavailable, deleteAddress:unavailable, submitReview:unavailable,
- subscribeNewsletter:unavailable, submitContactForm:unavailable, saveStorefrontDraft:unavailable,
+ subscribeNewsletter:unavailable, saveStorefrontDraft:unavailable,
  publishStorefrontSettings:unavailable, uploadMedia:unavailable,
-} satisfies Pick<StorefrontDataSource,'getCurrentCustomer'|'getOrders'|'getOrderByNumber'|'getOrdersByPhone'|'submitManualPayment'|'placeOrder'|'signIn'|'register'|'requestPasswordReset'|'updateProfile'|'saveAddress'|'deleteAddress'|'submitReview'|'subscribeNewsletter'|'submitContactForm'|'saveStorefrontDraft'|'publishStorefrontSettings'|'uploadMedia'>;
+} satisfies Pick<StorefrontDataSource,'getCurrentCustomer'|'getOrders'|'getOrderByNumber'|'getOrdersByPhone'|'submitManualPayment'|'placeOrder'|'signIn'|'register'|'requestPasswordReset'|'updateProfile'|'saveAddress'|'deleteAddress'|'submitReview'|'subscribeNewsletter'|'saveStorefrontDraft'|'publishStorefrontSettings'|'uploadMedia'>;
