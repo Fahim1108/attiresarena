@@ -255,6 +255,97 @@ describe('checkout server flow', () => {
   });
 });
 
+describe('stale session whose contact changed', () => {
+  // Live failure (Nov 29, 23:58-23:59 Dhaka): a session created earlier
+  // with one contact, then Place with a different name/phone. The
+  // database guard refused update_checkout_contact with 22023
+  // ('Checkout session identity fields are immutable') and prepare()
+  // treated it as fatal, so place_checkout_order was never called.
+  // The order must instead start fresh with the contact just typed.
+  it('restarts fresh when the contact update is refused, and still places the order', async () => {
+    const db = fakeDatabase(); const cookies = jar();
+    const service = createCheckoutService(db.rpc, cookies, { clientKey: CLIENT });
+    await service.saveProgress({ customer: { fullName: 'Nasrin Akter', phone: '01712345678' }, items: [{ variantId: V1, quantity: 1 }] });
+    const oldToken = cookies.value()!;
+    let updateCalls = 0;
+    const rpc: CheckoutRpc = async (name, args) => {
+      if (name === 'update_checkout_contact') {
+        updateCalls += 1;
+        if (updateCalls === 1) return { ok: false, code: '22023' };
+      }
+      return db.rpc(name, args);
+    };
+    const result = await createCheckoutService(rpc, cookies, { clientKey: CLIENT })
+      .placeOrder(order({ customer: { fullName: 'Test Order', phone: '01800000000', email: '' } }));
+    expect(result).toEqual({ ok: true, data: { orderNumber: '10001', total: 2530 } });
+    expect(db.orderCount()).toBe(1);
+    expect(db.calls.filter((c) => c.name === 'start_checkout_session')).toHaveLength(2);
+    expect(updateCalls).toBe(1);
+    const place = db.calls.find((c) => c.name === 'place_checkout_order')!;
+    expect(place.args.raw_token).toMatch(/^[0-9a-f]{64}$/);
+    expect(place.args.raw_token).not.toBe(oldToken);
+    expect(cookies.value()).toBeUndefined(); // placed: the cookie is cleared
+  });
+  it('saving progress with a changed contact on a stale session restarts fresh', async () => {
+    const db = fakeDatabase(); const cookies = jar();
+    await createCheckoutService(db.rpc, cookies, { clientKey: CLIENT })
+      .saveProgress({ customer: { fullName: 'Nasrin Akter', phone: '01712345678' }, items: [{ variantId: V1, quantity: 1 }] });
+    const oldToken = cookies.value()!;
+    let updateCalls = 0;
+    const rpc: CheckoutRpc = async (name, args) => {
+      if (name === 'update_checkout_contact') {
+        updateCalls += 1;
+        if (updateCalls === 1) return { ok: false, code: '22023' };
+      }
+      return db.rpc(name, args);
+    };
+    const result = await createCheckoutService(rpc, cookies, { clientKey: CLIENT })
+      .saveProgress({ customer: { fullName: 'Test Order', phone: '01800000000' }, items: [{ variantId: V1, quantity: 1 }] });
+    expect(result).toEqual({ ok: true, data: { saved: true } });
+    expect(cookies.value()).not.toBe(oldToken);
+    expect(db.calls.filter((c) => c.name === 'start_checkout_session')).toHaveLength(2);
+  });
+  it('a failed contact update on a completed session replays the original order, never restarts', async () => {
+    const db = fakeDatabase(); const cookies = jar();
+    const service = createCheckoutService(db.rpc, cookies, { clientKey: CLIENT });
+    await service.saveProgress({ customer: { fullName: 'Nasrin Akter', phone: '01712345678' }, items: [{ variantId: V1, quantity: 1 }] });
+    const token = cookies.value()!;
+    const first = await createCheckoutService(db.rpc, jar(token), { clientKey: CLIENT }).placeOrder(order());
+    expect(first).toMatchObject({ ok: true });
+    // Race: the status read just before the update still says active,
+    // the update is refused, and by the re-check the session completed.
+    let statusCalls = 0;
+    const rpc: CheckoutRpc = async <T,>(name: string, args: Record<string, unknown>): Promise<RpcResult<T>> => {
+      if (name === 'checkout_session_status') {
+        statusCalls += 1;
+        return { ok: true, data: { lifecycle_status: statusCalls === 1 ? 'active' : 'completed' } as unknown as T };
+      }
+      if (name === 'update_checkout_contact') return { ok: false, code: '22023' };
+      return db.rpc(name, args);
+    };
+    const retry = await createCheckoutService(rpc, jar(token), { clientKey: CLIENT })
+      .placeOrder(order({ customer: { fullName: 'Test Order', phone: '01800000000', email: '' } }));
+    expect(retry).toEqual(first);
+    expect(db.orderCount()).toBe(1);
+    expect(db.calls.filter((c) => c.name === 'start_checkout_session')).toHaveLength(1);
+  });
+  it('a non-22023 contact-update failure fails honestly and never restarts', async () => {
+    const db = fakeDatabase(); const cookies = jar();
+    await createCheckoutService(db.rpc, cookies, { clientKey: CLIENT })
+      .saveProgress({ customer: { fullName: 'Nasrin Akter', phone: '01712345678' }, items: [{ variantId: V1, quantity: 1 }] });
+    const oldToken = cookies.value()!;
+    const rpc: CheckoutRpc = async (name, args) =>
+      (name === 'update_checkout_contact' ? { ok: false, code: 'network' } : db.rpc(name, args));
+    const result = await createCheckoutService(rpc, cookies, { clientKey: CLIENT })
+      .placeOrder(order({ customer: { fullName: 'Test Order', phone: '01800000000', email: '' } }));
+    expect(result).toMatchObject({ ok: false });
+    expect(db.orderCount()).toBe(0);
+    expect(cookies.value()).toBe(oldToken);
+    expect(db.calls.filter((c) => c.name === 'start_checkout_session')).toHaveLength(1);
+    expect(db.calls.some((c) => c.name === 'place_checkout_order')).toBe(false);
+  });
+});
+
 describe('blocked-customer enforcement', () => {
   it('refuses a new order from a blocked phone with the CK012 message and never places it', async () => {
     const db = fakeDatabase({ blockedPhones: ['01712345678'] });

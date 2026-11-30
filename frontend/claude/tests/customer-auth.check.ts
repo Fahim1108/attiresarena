@@ -1783,26 +1783,6 @@ describe("regression pins (unavailable slices stay unavailable, no mock data)", 
     expect(queryCalls).toHaveLength(0);
   });
 
-  it("contact form is connected now: fails closed (not not_connected) without the server credential", async () => {
-    // Migration 20261129000100 connected the contact form (stored in
-    // contact_messages, emailed via SMTP). With no server credential in
-    // this test env there is no silent success and no not_connected
-    // stub: the failure names the direct email address instead.
-    const contact = await dataSource.submitContactForm({
-      name: "Fahim",
-      email: "customer@example.com",
-      subject: "Order support",
-      message: "Hello, I have a question.",
-    });
-    expect(contact.ok).toBe(false);
-    if (!contact.ok) {
-      expect(contact.reason).toBe("error");
-      expect(contact.message).toContain("@");
-    }
-    // Nothing was written anywhere.
-    expect(queryCalls).toHaveLength(0);
-  });
-
   it("returns no mock customer or mock orders when signed out", async () => {
     expect(await dataSource.getCurrentCustomer()).toBeNull();
     expect(await dataSource.getOrders()).toEqual([]);

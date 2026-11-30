@@ -307,7 +307,15 @@ describe("robots/sitemap route wiring (SEO-2/3)", () => {
 describe("proxy 404-gate untouched (SEO-17)", () => {
   it("keeps the shared slug-universe gate and its noindex 404 page", () => {
     const proxy = read("../src/proxy.ts");
-    expect(proxy).toContain("browsableShirts({liveReview:false})");
+    // The gate reads the same slug universe browsableShirts() returns
+    // (allowlist UNION admin-published, plus review slugs) straight
+    // from the feed reader — the owner-catalogue import was removed
+    // for Cloudflare bundle size, the gate itself is unchanged.
+    expect(proxy).toContain("readPublishedFeed()");
+    expect(proxy).toContain("feed.allowlist");
+    expect(proxy).toContain("feed.published");
+    expect(proxy).toContain("reviewShirts()");
+    expect(proxy).toContain("slugs.has(slug)");
     expect(proxy).toContain('<meta name="robots" content="noindex">');
     expect(proxy).toContain("status: 404");
   });
