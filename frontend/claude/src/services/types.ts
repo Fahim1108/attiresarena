@@ -101,7 +101,6 @@ export interface StorefrontDataSource {
   /** Attach one optional, auto-compressed photo to the caller's own review (max 3). A photo failure never fails the review itself. */
   uploadReviewPhoto(reviewId: string, file: File, position: number): Promise<ActionResult<{ photoId: string }>>;
   subscribeNewsletter(email: string): Promise<ActionResult>;
-  submitContactForm(input: { name: string; email: string; phone?: string; subject: string; message: string }): Promise<ActionResult>;
   saveStorefrontDraft(settings: StorefrontSettings): Promise<ActionResult>;
   publishStorefrontSettings(settings: StorefrontSettings): Promise<ActionResult>;
   uploadMedia(file: { name: string; type: string; size: number }): Promise<ActionResult<{ url: string }>>;

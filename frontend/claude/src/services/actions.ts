@@ -3,8 +3,7 @@
 /**
  * Server Actions callable from client components. Each one delegates to the
  * active data source. The customer slice is connected (see
- * src/services/adapters/customer.ts) and so is the contact form (see
- * src/services/adapters/contact.ts): validation and session checks run
+ * src/services/adapters/customer.ts): validation and session checks run
  * inside the customer actions. Newsletter/media mutations still return
  * `{ ok: false, reason: "not_connected" }`.
  * (The old storefront draft/publish actions were removed with the
@@ -111,10 +110,6 @@ export async function uploadReviewPhotoAction(reviewId: string, file: File, posi
 
 export async function subscribeNewsletterAction(email: string) {
   return dataSource.subscribeNewsletter(email);
-}
-
-export async function submitContactFormAction(input: { name: string; email: string; phone?: string; subject: string; message: string }) {
-  return dataSource.submitContactForm(input);
 }
 
 export async function uploadMediaAction(file: { name: string; type: string; size: number }) {
