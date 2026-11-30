@@ -26,7 +26,6 @@ import {
   KeyRound,
   Bell,
   Menu,
-  Mail,
   ArrowUpRight,
   ImageIcon,
   Blocks,
@@ -300,7 +299,6 @@ export function AdminShell({
           ? [
               { href: "/admin/settings/general", label: "General Settings", Icon: Settings },
               { href: "/admin/system/redirects", label: "Redirects", Icon: ArrowLeftRight },
-              { href: "/admin/system/smtp", label: "Email (SMTP)", Icon: Mail },
             ]
           : []),
         ...(staffKnown
