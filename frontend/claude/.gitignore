@@ -9,3 +9,7 @@ next-env.d.ts
 .DS_Store
 npm-debug.log*
 *.zip
+
+# Cloudflare OpenNext adapter build output
+.open-next/
+.wrangler/
