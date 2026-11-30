@@ -7,7 +7,8 @@ import {
   resolveStorefrontRedirect,
 } from "@/lib/redirects";
 import { createServerClient } from "@supabase/ssr";
-import { browsableShirts } from "@/services/adapters/owner-catalogue";
+import { readPublishedFeed } from "@/services/adapters/published-thrift";
+import { reviewShirts } from "@/services/adapters/review-thrift";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -41,9 +42,23 @@ export async function proxy(request?: NextRequest) {
     }
   }
   // Resolve public product existence before streaming can commit a misleading HTTP 200.
+  // NOTE (bundle size): the slug set is read straight from the feed
+  // reader instead of browsableShirts() — the owner-catalogue adapter
+  // pulls the whole checkout/customer stack into the middleware bundle
+  // (it was the main size driver). The set is identical: allowlist
+  // UNION admin-published slugs (allowlist wins on collision, which
+  // does not change the set) plus review slugs when review inventory
+  // is enabled — exactly what browsableShirts({ liveReview: false })
+  // returns. A failed feed read yields an empty set, so unknown
+  // products 404 exactly as before.
   if (request?.nextUrl.pathname.startsWith("/product/")) {
     const slug = request.nextUrl.pathname.slice("/product/".length);
-    if (!(await browsableShirts({liveReview:false})).some((product) => product.slug === slug)) {
+    const feed = await readPublishedFeed();
+    const slugs = new Set<string>();
+    for (const product of feed.allowlist) slugs.add(product.slug);
+    for (const product of feed.published) slugs.add(product.slug);
+    for (const product of reviewShirts()) slugs.add(product.slug);
+    if (!slugs.has(slug)) {
       return new NextResponse(
         '<!doctype html><html lang="en"><head><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | Attires Arena</title></head><body style="margin:0;background:#fff;color:#171717;font-family:system-ui"><main style="min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px"><a href="/" aria-label="Attires Arena home"><img src="/brand/logo-maroon.png" alt="Attires Arena" width="96" height="92" style="object-fit:contain"></a><h1 style="color:#6B0202">Page not found</h1><p>This item is not currently available.</p><a href="/category/shirts" style="color:#6B0202">Back to Shirts</a></main></body></html>',
         {
