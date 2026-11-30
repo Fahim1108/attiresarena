@@ -87,7 +87,7 @@ export function createCheckoutService(
   const itemArgs = (items: CheckoutProgressInput["items"]) => items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity }));
 
   /** Returns a usable token with contact and items stored, or says the session is completed. */
-  async function prepare(input: CheckoutProgressInput): Promise<{ token: string } | { completed: string } | Failure> {
+  async function prepare(input: CheckoutProgressInput, restarted = false): Promise<{ token: string } | { completed: string } | Failure> {
     let token = currentToken();
     if (token) {
       const completed = await isCompleted(token);
@@ -99,7 +99,22 @@ export function createCheckoutService(
     }
     if (token) {
       const updated = await rpc("update_checkout_contact", { raw_token: token, ...contactArgs(input.customer) });
-      if (!updated.ok) return (await isCompleted(token)) ? { completed: token } : failure(updated.code);
+      if (!updated.ok) {
+        // A stale session whose stored contact differs from the contact
+        // the customer just typed: the database guard refuses the change
+        // (22023 'Checkout session identity fields are immutable') and
+        // the order would otherwise die here, before place is ever
+        // called — even though place only needs the session itself.
+        // Start fresh once with the new contact instead; the old session
+        // has no order and is left abandoned. A completed session is
+        // never restarted: it replays the original order above.
+        if (updated.code === "22023" && !restarted) {
+          if (await isCompleted(token)) return { completed: token };
+          jar.clear();
+          return prepare(input, true);
+        }
+        return (await isCompleted(token)) ? { completed: token } : failure(updated.code);
+      }
     } else {
       const started = await rpc<{ token: string; expires_at: string }>("start_checkout_session", contactArgs(input.customer));
       if (!started.ok) return failure(started.code);
