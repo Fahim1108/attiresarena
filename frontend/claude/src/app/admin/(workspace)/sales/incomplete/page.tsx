@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Banknote, CheckCircle2, ClipboardList, Hourglass } from "lucide-react";
 import { RECOVERY_STATUSES, RECOVERY_STATUS_LABELS } from "@/lib/admin/constants";
 import { formatCount, formatDateTime, formatMoney } from "@/lib/admin/format";
-import { incompleteFilters, incompleteStats, readIncompleteSessions } from "@/lib/admin/incomplete";
+import { incompleteFilters, incompleteStats, readIncompleteSessions, setRecoveryStatus } from "@/lib/admin/incomplete";
 import { resolveDisplayData } from "@/lib/admin/sample-data";
 import { SAMPLE_INCOMPLETE_SESSIONS } from "@/lib/admin/sample-sales";
 import { Pagination, Notice, StatusBadge, hrefWithParams, type BadgeTone } from "@/components/admin/ui";
 import { SampleBadge } from "@/components/admin/SampleBadge";
+import { RecoveryCell } from "@/components/admin/sales/RecoveryCell";
 import { SalesNav } from "@/components/admin/sales/SalesNav";
 import { Card, CardContent } from "@/components/design-system/Card";
 import { PageHeader } from "@/components/design-system/PageHeader";
@@ -14,6 +15,8 @@ import { StatCard } from "@/components/design-system/StatCard";
 
 export const metadata = { title: "Incomplete orders" };
 
+// Sample rows only: live rows render <RecoveryCell /> instead, which
+// never shows a "Pending" badge.
 const RECOVERY_TONES: Record<string, BadgeTone> = {
   pending: "warning",
   contacted: "info",
@@ -208,7 +211,7 @@ export default async function IncompletePage({
                     </tr>
                   </thead>
                   <tbody>
-                    {sessions.map(({ session, items, valueMinor, itemCount, progressLabel }) => {
+                    {sessions.map(({ session, items, valueMinor, itemCount, progressLabel, wasRevived }) => {
                       const names = items
                         .map((item) => item.products?.name ?? "Product")
                         .slice(0, 2);
@@ -233,9 +236,20 @@ export default async function IncompletePage({
                           <td data-label="Last activity">{formatDateTime(session.last_activity_at)}</td>
                           <td data-label="Abandoned">{formatDateTime(session.abandoned_at)}</td>
                           <td data-label="Recovery">
-                            <StatusBadge tone={RECOVERY_TONES[session.recovery_status] ?? "neutral"}>
-                              {RECOVERY_STATUS_LABELS[session.recovery_status]}
-                            </StatusBadge>
+                            {isSample ? (
+                              <StatusBadge tone={RECOVERY_TONES[session.recovery_status] ?? "neutral"}>
+                                {RECOVERY_STATUS_LABELS[session.recovery_status]}
+                              </StatusBadge>
+                            ) : (
+                              <RecoveryCell
+                                sessionId={session.id}
+                                expectedUpdatedAt={session.updated_at}
+                                currentRecovery={session.recovery_status}
+                                wasRevived={wasRevived}
+                                customerName={session.customer_name}
+                                action={setRecoveryStatus}
+                              />
+                            )}
                           </td>
                           <td data-label="Details" className="aa-cell-actions">
                             {isSample ? (
