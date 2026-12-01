@@ -85,6 +85,37 @@ export default async function OrdersPage({
         </PageHeader>
         <SalesNav current="orders" />
 
+        {!isSample ? (
+          <nav aria-label="Filter orders by status" className="flex flex-wrap gap-2">
+            {[
+              { value: "", label: "All" },
+              ...ORDER_STATUSES.map((status) => ({
+                value: status,
+                label: ORDER_STATUS_LABELS[status],
+              })),
+            ].map((option) => {
+              const active = filters.status === option.value;
+              return (
+                <Link
+                  key={option.value || "all"}
+                  href={hrefWithParams("/admin/sales/orders", params, {
+                    status: option.value,
+                    page: "1",
+                  })}
+                  aria-current={active ? "true" : undefined}
+                  className={`inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-primary ${
+                    active
+                      ? "border-admin-primary bg-admin-primary text-white"
+                      : "border-admin-border bg-admin-card text-admin-primary hover:bg-admin-soft-bg"
+                  }`}
+                >
+                  {option.label}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
+
         {isSample ? (
           <div
             className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-admin-card border border-admin-border border-l-4 border-l-admin-primary bg-admin-soft-bg px-4 py-3 text-sm leading-6 text-admin-text"
