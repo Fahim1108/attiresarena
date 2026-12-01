@@ -229,6 +229,7 @@ export const SAMPLE_INCOMPLETE_SESSIONS: IncompleteSessionView[] = [
     valueMinor: 135000,
     itemCount: 1,
     progressLabel: "Reached checkout — delivery details saved",
+    wasRevived: false,
   },
   {
     session: {
@@ -253,6 +254,7 @@ export const SAMPLE_INCOMPLETE_SESSIONS: IncompleteSessionView[] = [
     valueMinor: 300000,
     itemCount: 2,
     progressLabel: "Reached checkout — delivery details saved",
+    wasRevived: false,
   },
 ];
 

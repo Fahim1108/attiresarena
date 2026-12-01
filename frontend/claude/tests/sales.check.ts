@@ -15,6 +15,7 @@ import {
   checkoutProgressLabel,
   checkoutSessionRowSchema,
   manualRecoveryOptions,
+  revivedSessionIds,
   sessionValue,
 } from "../src/lib/admin/incomplete";
 import {
@@ -32,7 +33,7 @@ import {
   toDatetimeLocal,
   type CouponTerms,
 } from "../src/lib/admin/coupons";
-import { ORDER_STATUSES, type OrderStatus } from "../src/lib/admin/constants";
+import { ORDER_STATUSES, type OrderStatus, type RecoveryStatus } from "../src/lib/admin/constants";
 import { resolveDisplayData, resolveDisplayRecord } from "../src/lib/admin/sample-data";
 import {
   SAMPLE_COUPON_DETAIL,
@@ -361,6 +362,35 @@ describe("incomplete checkout helpers", () => {
     // Lost may return to pending (Revived — back in the follow-up queue).
     expect(manualRecoveryOptions("lost")).toEqual(["pending"]);
     expect(manualRecoveryOptions("recovered")).toEqual([]);
+  });
+
+  it("marks a session Revived only when its latest manual entry is a revive", () => {
+    const log = (sessionId: string, previous: RecoveryStatus, next: RecoveryStatus) => ({
+      checkout_session_id: sessionId,
+      previous_recovery_status: previous,
+      new_recovery_status: next,
+    });
+    // Newest-first: revive first, then an older Lost — still Revived.
+    expect(
+      revivedSessionIds([
+        log("a", "lost", "pending"),
+        log("a", "pending", "lost"),
+      ]),
+    ).toEqual(new Set(["a"]));
+    // Newest-first: Lost after the revive — not Revived anymore.
+    expect(
+      revivedSessionIds([
+        log("b", "pending", "lost"),
+        log("b", "lost", "pending"),
+      ]),
+    ).toEqual(new Set());
+    // Contacted is not a revive, and a lost row is not pending-revived.
+    expect(
+      revivedSessionIds([
+        log("c", "pending", "contacted"),
+        log("d", "pending", "lost"),
+      ]),
+    ).toEqual(new Set());
   });
 });
 

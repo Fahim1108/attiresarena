@@ -170,6 +170,34 @@ export const recoveryLogRowSchema = z.object({
 
 export type RecoveryLogRow = z.infer<typeof recoveryLogRowSchema>;
 
+/**
+ * Sessions whose latest MANUAL recovery-log entry is a revive
+ * (lost -> pending). The caller filters to manual entries ordered
+ * newest-first, so the first entry per session decides it: a later
+ * manual Lost/Contacted entry means the row was NOT most recently
+ * revived. Pure, covered by tests/sales.check.ts.
+ */
+export function revivedSessionIds(
+  log: readonly Pick<
+    RecoveryLogRow,
+    "checkout_session_id" | "previous_recovery_status" | "new_recovery_status"
+  >[],
+): Set<string> {
+  const seen = new Set<string>();
+  const revived = new Set<string>();
+  for (const entry of log) {
+    if (seen.has(entry.checkout_session_id)) continue;
+    seen.add(entry.checkout_session_id);
+    if (
+      entry.previous_recovery_status === "lost" &&
+      entry.new_recovery_status === "pending"
+    ) {
+      revived.add(entry.checkout_session_id);
+    }
+  }
+  return revived;
+}
+
 const SESSION_COLUMNS =
   "id,user_id,customer_name,phone,email,lifecycle_status,recovery_status,started_at,last_activity_at,abandoned_at,contacted_at,recovered_at,expires_at,order_id,created_at,updated_at";
 const ITEM_COLUMNS =
@@ -247,6 +275,16 @@ export interface IncompleteSessionView {
   valueMinor: number;
   itemCount: number;
   progressLabel: string;
+  /**
+   * True when the session is pending AND its latest manual recovery-log
+   * entry is a revive (lost -> pending): the list shows "Revived"
+   * instead of "Pending" (owner's order 2026-12-01). Derived from
+   * abandoned_recovery_log — no new status value, no schema change.
+   * Only a real lost -> pending revive can ever set this: the RPC
+   * returns early on an unchanged status (migration 20261127000100),
+   * so a Revive click on an already-pending row writes no log entry.
+   */
+  wasRevived: boolean;
 }
 
 /**
@@ -290,6 +328,29 @@ export async function readIncompleteSessions(
   });
   const parsed = rowSchema.array().safeParse(result.data);
   if (!parsed.success) return null;
+  // "Revived" display (see IncompleteSessionView): the latest manual log
+  // entry per loaded session. The log is display-only — a failed log read
+  // degrades to wasRevived false for every row instead of dropping the
+  // whole list to sample mode.
+  let revived: Set<string> = new Set();
+  if (parsed.data.length > 0) {
+    const logResult = await session.client
+      .from("abandoned_recovery_log")
+      .select(
+        "id,checkout_session_id,previous_recovery_status,new_recovery_status,changed_by,change_source,note,created_at",
+      )
+      .in(
+        "checkout_session_id",
+        parsed.data.map((row) => row.id),
+      )
+      .eq("change_source", "manual")
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (!logResult.error) {
+      const logParsed = recoveryLogRowSchema.array().safeParse(logResult.data);
+      if (logParsed.success) revived = revivedSessionIds(logParsed.data);
+    }
+  }
   const sessions: IncompleteSessionView[] = parsed.data.map((row) => {
     const { checkout_items, ...sessionRow } = row;
     return {
@@ -298,6 +359,7 @@ export async function readIncompleteSessions(
       valueMinor: sessionValue(checkout_items),
       itemCount: checkout_items.reduce((sum, item) => sum + item.quantity, 0),
       progressLabel: checkoutProgressLabel(sessionRow, checkout_items.length),
+      wasRevived: sessionRow.recovery_status === "pending" && revived.has(sessionRow.id),
     };
   });
   return { sessions, count: result.count ?? 0, filters, narrowed: scope?.narrowed ?? false };
