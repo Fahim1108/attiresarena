@@ -116,11 +116,42 @@ export default async function OrderDetailPage({
         />
 
         <div className="aa-no-print space-y-6">
-          <PaymentVerificationCard
-            submission={payment}
-            isSample={isSample}
-            verifyAction={verifyPaymentSubmission}
-          />
+          {isSample ? (
+            <Card>
+              <CardHeader>
+                <CardTitle headingLevel="h2">Payment status</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PaymentVerificationCard
+                  submission={payment}
+                  isSample={isSample}
+                  verifyAction={verifyPaymentSubmission}
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle headingLevel="h2">Payment status</CardTitle>
+                <CardDescription>Advance delivery charge is collected before the order is placed. Only the payment moves allowed by the payment workflow are offered.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  <PaymentVerificationCard
+                    submission={payment}
+                    isSample={isSample}
+                    verifyAction={verifyPaymentSubmission}
+                  />
+                  <PaymentStatusForm
+                    orderId={order.id}
+                    currentPaymentStatus={order.payment_status}
+                    expectedUpdatedAt={order.updated_at}
+                    action={setPaymentStatus}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {isSample ? (
             <Card>
@@ -146,35 +177,6 @@ export default async function OrderDetailPage({
                   currentStatus={order.status}
                   expectedUpdatedAt={order.updated_at}
                   action={transitionOrder}
-                />
-              </CardContent>
-            </Card>
-          )}
-
-          {isSample ? (
-            <Card>
-              <CardHeader>
-                <CardTitle headingLevel="h2">Payment status</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Notice kind="warning">
-                  Payment changes are unavailable while live order data cannot
-                  be loaded. This sample record cannot be changed.
-                </Notice>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle headingLevel="h2">Payment status</CardTitle>
-                <CardDescription>Advance delivery charge is collected before the order is placed. Only the payment moves allowed by the payment workflow are offered.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <PaymentStatusForm
-                  orderId={order.id}
-                  currentPaymentStatus={order.payment_status}
-                  expectedUpdatedAt={order.updated_at}
-                  action={setPaymentStatus}
                 />
               </CardContent>
             </Card>
