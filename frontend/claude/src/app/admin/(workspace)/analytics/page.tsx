@@ -1,3 +1,4 @@
+import { Eye, Users } from "lucide-react";
 import { Suspense } from "react";
 import { Notice, EmptyState, hrefWithParams } from "@/components/admin/ui";
 import { CsvDownloadButton } from "@/components/admin/analytics/csv-download";
@@ -6,6 +7,7 @@ import { SeriesChart } from "@/components/admin/charts/SeriesChart";
 import { PeriodToggle } from "@/components/admin/PeriodToggle";
 import { PageHeader } from "@/components/design-system/PageHeader";
 import { ChartCard } from "@/components/design-system/ChartCard";
+import { StatCard } from "@/components/design-system/StatCard";
 import {
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
@@ -25,20 +27,28 @@ import {
   type VisitorPeriod,
   type VisitorReport,
 } from "./visitors";
+import {
+  getInbuiltVisitorReport,
+  type InbuiltVisitorReport,
+} from "@/lib/admin/inbuilt-visitors";
 
 /**
- * Analytics shows exactly three things, each distinct from the
+ * Analytics shows exactly four things, each distinct from the
  * Dashboard: the daily gross-sales (revenue) graph, the orders-by-
- * status donut (the delivery-status pie chart), and total visitors.
- * The totals cards, profit panel, best sellers, sales by category,
- * coupon performance, inventory report and customer trends were
- * removed — they duplicated the Dashboard (revenue, orders,
- * customers, best sellers, stock) or were not one of the three.
- * Every figure here still comes from the same real-data loaders;
- * nothing is estimated or filled in. Total Visitors follows the
- * same pattern as before: SeriesChart fed by the co-located
- * visitors.ts seam, which reads the GA Data API when configured
- * and returns an honest unavailable state otherwise.
+ * status donut (the delivery-status pie chart), total visitors (GA),
+ * and the inbuilt site visitors below it (total visitors + most
+ * viewed pages from the site's own page_views table — the fallback
+ * that needs no Google account). The totals cards, profit panel,
+ * best sellers, sales by category, coupon performance, inventory
+ * report and customer trends were removed — they duplicated the
+ * Dashboard (revenue, orders, customers, best sellers, stock) or
+ * were not one of the four. Every figure here still comes from the
+ * same real-data loaders; nothing is estimated or filled in. Total
+ * Visitors follows the same pattern as before: SeriesChart fed by the
+ * co-located visitors.ts seam, which reads the GA Data API when
+ * configured and returns an honest unavailable state otherwise.
+ * The inbuilt panel follows the same honesty rule through
+ * src/lib/admin/inbuilt-visitors.ts.
  *
  * Streaming: the shell (header, presets, date form) renders
  * immediately; the report and the visitor chart stream in behind
@@ -93,6 +103,14 @@ function ReportBottomSkeleton() {
 }
 
 function VisitorSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="aa-skeleton-row" style={{ height: "19rem" }} />
+    </div>
+  );
+}
+
+function InbuiltVisitorSkeleton() {
   return (
     <div aria-hidden="true">
       <div className="aa-skeleton-row" style={{ height: "19rem" }} />
@@ -239,6 +257,98 @@ async function VisitorSection({
   );
 }
 
+// --- Inbuilt visitors (no Google account needed) ----------------------
+//
+// Total visitors + most viewed pages from the site's own page_views
+// table (proxy logs each real page view server-side). Sits below the
+// GA Total Visitors graph on purpose: the GA graph stays exactly as
+// it was, and this panel is the fallback that works without the GA
+// secrets. Only real logged visits ever show — no estimates, no seed
+// data, and the empty states say so.
+
+async function InbuiltVisitorSection({
+  inbuiltPromise,
+}: {
+  inbuiltPromise: Promise<InbuiltVisitorReport>;
+}) {
+  const report = await inbuiltPromise;
+  return (
+    <ChartCard
+      title="Site visitors (inbuilt)"
+      description="Counted on this site — total visitors and most viewed pages. No Google account needed."
+      headingLevel="h2"
+    >
+      {report.status === "not-configured" ? (
+        <EmptyState
+          title="Visitor logging is not connected yet"
+          description="Apply migration 20261201000100 in Supabase — visits will appear here once it is applied."
+        />
+      ) : report.status === "unavailable" ? (
+        <EmptyState
+          title="Visitor data is unavailable"
+          description="The inbuilt visitor counts could not be loaded. Try again later."
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <StatCard
+              label="Total visitors (all time)"
+              value={formatCount(report.totalVisitors)}
+              description="Distinct visitors since logging started."
+              icon={<Users size={18} strokeWidth={1.5} aria-hidden="true" />}
+            />
+            <StatCard
+              label="Visitors — last 30 days"
+              value={formatCount(report.visitorsLast30Days)}
+              description="Distinct visitors in the trailing 30 days."
+              icon={<Eye size={18} strokeWidth={1.5} aria-hidden="true" />}
+            />
+          </div>
+
+          <h3 className="mt-6 text-base font-semibold text-admin-text">
+            Most viewed pages
+          </h3>
+          {report.topPages.length === 0 ? (
+            <EmptyState
+              title="No visits recorded yet"
+              description="Visits appear here once customers browse the site."
+            />
+          ) : (
+            <div className="mt-3 overflow-x-auto rounded-admin-card border border-admin-border bg-admin-card">
+              <table className="w-full min-w-80 text-left text-sm">
+                <thead>
+                  <tr className="border-b border-admin-border text-xs text-admin-text-secondary">
+                    <th className="px-4 py-3">Page</th>
+                    <th className="px-4 py-3">Visits</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.topPages.map((row) => (
+                    <tr
+                      key={row.path}
+                      className="border-b border-admin-border last:border-0"
+                    >
+                      <td
+                        data-label="Page"
+                        className="px-4 py-3 font-semibold text-admin-text"
+                      >
+                        {row.path}
+                      </td>
+                      <td data-label="Visits" className="px-4 py-3 text-admin-text">
+                        {formatCount(row.views)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </ChartCard>
+  );
+}
+
 export default async function AnalyticsPage({
   searchParams,
 }: {
@@ -262,13 +372,14 @@ export default async function AnalyticsPage({
   // report. Each section streams in as its own read resolves.
   const reportPromise = getAnalyticsReport(params);
   const visitorPromise = getVisitorReport(visitorPeriod);
+  const inbuiltPromise = getInbuiltVisitorReport();
 
   return (
     <main id="main" tabIndex={-1} className="aa-main aa-main--ds">
       <div className="space-y-6">
         <PageHeader
           title="Reports"
-          description={`Daily gross sales, orders by status and total visitors, ${formatDate(range.from)} to ${formatDate(range.to)}. Gross sales exclude cancelled and returned orders.`}
+          description={`Daily gross sales, orders by status, total visitors and inbuilt site visitors, ${formatDate(range.from)} to ${formatDate(range.to)}. Gross sales exclude cancelled and returned orders.`}
           actions={
             <CsvDownloadButton action={exportDailySalesCsv} from={range.from} to={range.to} />
           }
@@ -343,6 +454,10 @@ export default async function AnalyticsPage({
             params={params}
             visitorPeriod={visitorPeriod}
           />
+        </Suspense>
+
+        <Suspense fallback={<InbuiltVisitorSkeleton />}>
+          <InbuiltVisitorSection inbuiltPromise={inbuiltPromise} />
         </Suspense>
 
         <Suspense fallback={<ReportBottomSkeleton />}>

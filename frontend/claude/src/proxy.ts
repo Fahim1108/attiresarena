@@ -9,7 +9,17 @@ import {
 import { createServerClient } from "@supabase/ssr";
 import { readPublishedFeed } from "@/services/adapters/published-thrift";
 import { reviewShirts } from "@/services/adapters/review-thrift";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
+import {
+  buildVisitorHash,
+  clientIp,
+  dhakaDateKey,
+  isBotUserAgent,
+  isPageViewRequest,
+  logPageView,
+  normalizePageViewPath,
+  pageViewLogConfiguration,
+} from "@/lib/page-views";
 
 /**
  * Saved url_redirects, cached for 60s. The config comes from
@@ -23,6 +33,40 @@ const loadRedirectConfig = createCachedRedirectConfig(async () => {
   return fetchRedirectConfig(config.url, config.key);
 });
 // Never publish sample inventory or sample customer accounts as a live store.
+/**
+ * Inbuilt analytics (Fahim 2026-12-01): schedule one server-side page
+ * view for this request, after the response is sent. Only real
+ * storefront page views qualify — bots, prefetches, /admin, /api,
+ * redirects and 404s never reach this call (see isPageViewRequest).
+ * The caller picks the return points that serve a page (the
+ * customer-account branch and the default fall-through below); the
+ * admin branch deliberately never calls it. Logging can never slow
+ * the response or break it: after() runs afterwards, and logPageView
+ * never throws.
+ */
+function schedulePageViewLog(request: NextRequest): void {
+  const pathname = request.nextUrl.pathname;
+  const headers = request.headers;
+  const userAgent = headers.get("user-agent");
+  const path = normalizePageViewPath(pathname);
+  if (
+    path === null ||
+    !isPageViewRequest(pathname, headers) ||
+    isBotUserAgent(userAgent)
+  ) {
+    return;
+  }
+  const config = pageViewLogConfiguration();
+  if (config === null) return;
+  const ip = clientIp(headers);
+  const dateKey = dhakaDateKey();
+  const agent = userAgent ?? "";
+  after(async () => {
+    const visitorHash = await buildVisitorHash(ip, agent, dateKey);
+    await logPageView(config, path, visitorHash);
+  });
+}
+
 export async function proxy(request?: NextRequest) {
   if (
     !storefrontEnabled() ||
@@ -130,9 +174,12 @@ export async function proxy(request?: NextRequest) {
       // Never runs for /admin paths (handled above) or other storefront paths.
       await client.auth.getUser();
     }
+    // A signed-in customer page is a real page view: count it.
+    schedulePageViewLog(request);
     return response;
   }
   const response=NextResponse.next();
+  if (request) schedulePageViewLog(request);
   if(reviewInventoryEnabled()){
     response.headers.set('Cache-Control','private, no-store');
     response.headers.append('Vary','Cookie');
