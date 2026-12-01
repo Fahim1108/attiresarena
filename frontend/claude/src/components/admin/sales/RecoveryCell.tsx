@@ -12,14 +12,15 @@ import type { SalesAction } from "./types";
  * detail page — "এত ভিতরে কেন, এত জটিল কেন"). Two options only, Lost
  * or Revive; after choosing, the cell shows the chosen word.
  *
- * - Pending: [Revive] [Lost]. A pending row
- *   whose latest manual log entry is a revive shows a "Revived" badge
- *   above the buttons (wasRevived, derived in the loader) — never a
- *   "Pending" badge. Revive on a pending row is a silent no-op: the
- *   RPC returns early when the status is unchanged (migration
- *   20261127000100), so no log entry is written and the cell cannot
- *   show "Revived" from it — only a real lost -> pending revive ever
- *   earns the badge. Both buttons stay, exactly as the owner ordered.
+ * - Pending: [Lost] only. Revive is NOT shown: Revive on a pending
+ *   row is a silent no-op by design — the RPC returns early when the
+ *   status is unchanged (migration 20261127000100), so no log entry
+ *   is written and nothing changes. A pending row whose latest manual
+ *   log entry is a revive shows a "Revived" badge above the button
+ *   (wasRevived, derived in the loader) — never a "Pending" badge;
+ *   only a real lost -> pending revive ever earns the badge.
+ *   (Owner's order 2026-12-01: drop the dead Revive button from
+ *   pending rows; it only ever misled staff into thinking it worked.)
  * - Contacted: [Lost] only. Revive is never shown: the DB trigger
  *   refuses contacted -> pending, so it could only ever error.
  * - Lost: "Lost" badge + [Revive] (undo path).
@@ -54,7 +55,10 @@ export function RecoveryCell({
     );
   }
 
-  const showRevived = currentRecovery === "lost" || currentRecovery === "pending";
+  // Revive only on Lost rows (the undo path). Pending rows show Lost
+  // only — a pending Revive is a silent no-op by design, so offering
+  // the button there only misleads.
+  const showRevived = currentRecovery === "lost";
   const showLost = currentRecovery === "pending" || currentRecovery === "contacted";
 
   return (
