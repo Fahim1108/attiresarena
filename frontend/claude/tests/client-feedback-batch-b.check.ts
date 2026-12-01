@@ -162,11 +162,19 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("object-cover sm:object-contain");
   });
 
-  it("size badge sits a bit higher on phones, unchanged from sm up", () => {
+  it("badge stack keeps its position on phones, unchanged from sm up", () => {
     const card = src("components/product/ProductCard.tsx");
     expect(card).toContain("left-3 top-2");
     expect(card).toContain("sm:left-2.5 sm:top-2.5");
     expect(card).toContain("ProductSizeBadge");
+  });
+
+  it("size badge is a diagonal corner ribbon on phones, back in the stack from sm up", () => {
+    const card = src("components/product/ProductCard.tsx");
+    expect(card).toContain("-rotate-45");
+    expect(card).toContain("sm:hidden");
+    expect(card).toContain("hidden flex-col");
+    expect(card).toContain("sm:flex");
   });
 
   it("size badge is bigger on phones, same size from sm up", () => {
