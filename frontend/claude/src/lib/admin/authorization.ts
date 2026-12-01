@@ -81,7 +81,7 @@ export function toActionError(error: unknown, fallback: string): string {
     if (typeof message === "string" && message.trim()) {
       // Database exceptions raised by the admin RPCs carry safe messages.
       if (
-        /reload|not available|not authorized|permission|MFA|Invalid|not found|insufficient|duplicate|already exists|required/i.test(
+        /reload|not available|not authorized|permission|MFA|Invalid|not found|insufficient|duplicate|already exists|already decided|required/i.test(
           message,
         )
       ) {
