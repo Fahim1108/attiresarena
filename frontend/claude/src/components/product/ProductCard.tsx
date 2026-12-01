@@ -51,17 +51,17 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
 
   return (
     <article className={cn("aa-product-card group relative", className)}>
-      <div className={cn("relative overflow-hidden rounded-card", cfg.imageAspect === "portrait" ? "aspect-[3/5] sm:aspect-[3/4]" : cfg.imageAspect === "landscape" ? "aspect-[4/3]" : "aspect-square")} style={{ backgroundColor: cfg.imageBackground }}>
+      <div className={cn("relative overflow-hidden rounded-card", cfg.imageAspect === "portrait" ? "aspect-[4/5] sm:aspect-[3/4]" : cfg.imageAspect === "landscape" ? "aspect-[4/3]" : "aspect-square")} style={{ backgroundColor: cfg.imageBackground }}>
         {/* The image link duplicates the product-name link below; hide it from keyboard and assistive tech so each card has a single tab stop. */}
-        {/* Photos use object-contain (not cover): tall phone photos were cropped top/bottom and shirt collars got cut off. The whole photo shows inside the frame (3:5 on phones, 3:4 from sm up) on the configured background. */}
+        {/* Phones: the photo fills the frame with object-cover (no letterbox bars) in a 4:5 frame — shorter than the 3:5 frame, which left tall empty bars above/below near-square photos. 4:5 sits between the real photo ratios (near-square ~1.06 and portrait 3:4), so cover crops least on both. From sm up the frame is 3:4 with object-contain, unchanged. */}
         <Link href={href} tabIndex={-1} aria-hidden className="aa-press absolute inset-0">
           {/* Hover (pointer devices only): gentle 1.05 zoom + cross-fade to the secondary image. */}
           <span className="aa-product-photo absolute inset-0">
-            {main && <SmartImage src={main.src} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-contain", product.reviewOnly && "bg-white", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
-            {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-contain opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />}
+            {main && <SmartImage src={main.src} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-cover sm:object-contain", product.reviewOnly && "bg-white", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
+            {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
           </span>
         </Link>
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1 sm:left-2.5 sm:top-2.5">
+        <div className="pointer-events-none absolute left-3 top-2 flex flex-col items-start gap-1 sm:left-2.5 sm:top-2.5">
           <ProductSizeBadge product={product} />
           {soldOut ? (
             <Badge tone="primary">Sold out</Badge>

@@ -18,8 +18,11 @@ import { developerContact } from "@/config/contact";
  *    (pb-4) so the categories don't touch it.
  * 4. Product photos used object-cover in a 3:4 frame, so tall phone
  *    photos were cropped top/bottom and shirt collars got cut off. The
- *    card and gallery main images now use object-contain, so the whole
- *    photo shows inside the same frame.
+ *    card and gallery main images used object-contain, so the whole
+ *    photo showed inside the same frame. That left tall empty bars on
+ *    phones (Fahim 2026-11-29: too tall, looks bad), so phones now use
+ *    a shorter 4:5 frame with object-cover (photo fills the frame, no
+ *    letterbox) while sm and up keep 3:4 with object-contain.
  */
 
 function read(path: string): string {
@@ -97,13 +100,12 @@ describe("banner side arrows, no controls below", () => {
   });
 });
 
-describe("product photos show the whole shirt", () => {
-  it("uses object-contain for the card main and hover images", () => {
-    expect(card).toContain("object-contain");
-    expect(card).not.toContain("object-cover");
+describe("product photos fill the frame on phones, whole photo from sm up", () => {
+  it("uses object-cover on phones and object-contain from sm up for the card main and hover images", () => {
+    expect(card).toContain("object-cover sm:object-contain");
   });
 
-  it("uses object-contain for the gallery main slides", () => {
-    expect(gallery).toContain("object-contain");
+  it("uses object-cover on phones and object-contain from sm up for the gallery main slides", () => {
+    expect(gallery).toContain("object-cover transition-transform duration-200 sm:object-contain");
   });
 });

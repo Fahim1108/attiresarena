@@ -134,33 +134,37 @@ describe("item 10 (corrected 2026-11-25): measurements beside the Size line", ()
 });
 
 describe("item 7: taller 3/4 photo frame", () => {
-  it("product cards use 3/4, not 4/5", () => {
+  it("product cards keep 3/4 from sm up", () => {
     const card = src("components/product/ProductCard.tsx");
-    expect(card).toContain("aspect-[3/4]");
-    expect(card).not.toContain("aspect-[4/5]");
+    expect(card).toContain("sm:aspect-[3/4]");
   });
 
-  it("detail gallery uses 3/4, not 4/5", () => {
+  it("detail gallery keeps 3/4 from sm up", () => {
     const gallery = src("components/product/ProductGallery.tsx");
-    expect(gallery).toContain("aspect-[3/4]");
-    expect(gallery).not.toContain("aspect-[4/5]");
+    expect(gallery).toContain("sm:aspect-[3/4]");
   });
 
-  it("loading skeletons match the 3/4 frame", () => {
+  it("loading skeletons match the 3/4 frame from sm up", () => {
     const skeleton = src("components/ui/LoadingSkeleton.tsx");
-    expect(skeleton).toContain("aspect-[3/4]");
+    expect(skeleton).toContain("sm:aspect-[3/4]");
   });
 });
 
-describe("mobile: taller frame, size badge clear of the collar", () => {
-  it("product cards use a taller 3/5 frame on phones, 3/4 from sm up", () => {
+describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the collar", () => {
+  it("product cards use a 4/5 frame on phones, 3/4 from sm up", () => {
     const card = src("components/product/ProductCard.tsx");
-    expect(card).toContain("aspect-[3/5] sm:aspect-[3/4]");
+    expect(card).toContain("aspect-[4/5] sm:aspect-[3/4]");
+    expect(card).not.toContain("aspect-[3/5]");
   });
 
-  it("size badge sits further inside the frame on phones, unchanged from sm up", () => {
+  it("card photos fill the frame on phones (object-cover), whole photo from sm up", () => {
     const card = src("components/product/ProductCard.tsx");
-    expect(card).toContain("left-3 top-3");
+    expect(card).toContain("object-cover sm:object-contain");
+  });
+
+  it("size badge sits a bit higher on phones, unchanged from sm up", () => {
+    const card = src("components/product/ProductCard.tsx");
+    expect(card).toContain("left-3 top-2");
     expect(card).toContain("sm:left-2.5 sm:top-2.5");
     expect(card).toContain("ProductSizeBadge");
   });
@@ -171,9 +175,15 @@ describe("mobile: taller frame, size badge clear of the collar", () => {
     expect(badge).toContain("sm:min-h-8 sm:min-w-8");
   });
 
-  it("detail gallery uses the taller mobile frame too", () => {
+  it("detail gallery uses the shorter mobile frame too", () => {
     const gallery = src("components/product/ProductGallery.tsx");
-    expect(gallery).toContain("aspect-[3/5] w-full shrink-0 snap-center cursor-zoom-in sm:aspect-[3/4]");
+    expect(gallery).toContain("aspect-[4/5] w-full shrink-0 snap-center cursor-zoom-in sm:aspect-[3/4]");
+    expect(gallery).not.toContain("aspect-[3/5]");
+  });
+
+  it("gallery photos fill the frame on phones, whole photo from sm up", () => {
+    const gallery = src("components/product/ProductGallery.tsx");
+    expect(gallery).toContain("object-cover transition-transform duration-200 sm:object-contain");
   });
 });
 
