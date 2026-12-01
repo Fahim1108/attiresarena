@@ -61,7 +61,11 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
             {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
           </span>
         </Link>
-        <div className="pointer-events-none absolute left-3 top-2 flex flex-col items-start gap-1 sm:left-2.5 sm:top-2.5">
+        {/* Phones: the size sticker is a diagonal ribbon in the top-left corner — rotated -45° and centred on the corner so it hugs the corner and leaves the shirt collar/shoulder visible. From sm up it sits in the badge stack as before. */}
+        <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-45 sm:hidden">
+          <ProductSizeBadge product={product} />
+        </span>
+        <div className="pointer-events-none absolute left-3 top-2 hidden flex-col items-start gap-1 sm:left-2.5 sm:top-2.5 sm:flex">
           <ProductSizeBadge product={product} />
           {soldOut ? (
             <Badge tone="primary">Sold out</Badge>
