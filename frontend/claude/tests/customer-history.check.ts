@@ -254,20 +254,28 @@ describe("history panel wiring (source pins)", () => {
     expect(panel).toContain("formatMoney(order.total_minor)");
   });
 
-  it("both detail views use the one shared helper + panel", () => {
-    for (const page of [
-      "src/app/admin/(workspace)/sales/orders/[id]/page.tsx",
-      "src/app/admin/(workspace)/sales/incomplete/[id]/page.tsx",
-    ]) {
-      const source = read(page);
-      expect(source).toContain("readCustomerOrderHistory");
-      expect(source).toContain("CustomerOrderHistoryPanel");
-    }
+  it("the order detail view uses the shared helper + panel directly", () => {
     const orderPage = read("src/app/admin/(workspace)/sales/orders/[id]/page.tsx");
+    expect(orderPage).toContain("readCustomerOrderHistory");
+    expect(orderPage).toContain("CustomerOrderHistoryPanel");
     expect(orderPage).toContain('area: areaRoles("orders")');
     expect(orderPage).toContain("excludeOrderId: order.id");
+  });
+
+  it("the incomplete detail view loads previous orders through its route handler, not the server render", () => {
+    // The history read in the server render 1102'd the detail page on
+    // the Workers Free CPU budget; it now runs in the route handler's
+    // own invocation, fetched client-side by PreviousOrdersLoader.
     const incompletePage = read("src/app/admin/(workspace)/sales/incomplete/[id]/page.tsx");
-    expect(incompletePage).toContain('area: areaRoles("recovery")');
+    expect(incompletePage).not.toContain("readCustomerOrderHistory");
+    expect(incompletePage).not.toContain("CustomerOrderHistoryPanel");
+    expect(incompletePage).toContain("PreviousOrdersLoader");
+    const route = read("src/app/api/admin/incomplete/[id]/previous-orders/route.ts");
+    expect(route).toContain("readCustomerOrderHistoryForSession");
+    expect(route).toContain('areaRoles("recovery")');
+    const loader = read("src/components/admin/sales/PreviousOrdersLoader.tsx");
+    expect(loader).toContain("CustomerOrderHistoryPanel");
+    expect(loader).toContain("/api/admin/incomplete/");
   });
 
   it("the helper reuses the customer-profile query shape (orders by phone, newest first, bounded)", () => {
@@ -275,14 +283,28 @@ describe("history panel wiring (source pins)", () => {
     expect(customers).toContain("readCustomerOrderHistory");
     expect(customers).toContain('.eq("phone", phone)');
     expect(customers).toContain('.order("placed_at", { ascending: false })');
-    expect(customers).toContain("CUSTOMER_HISTORY_LIMIT + (options.excludeOrderId ? 2 : 1)");
+    expect(customers).toContain("CUSTOMER_HISTORY_LIMIT + (excludeOrderId ? 2 : 1)");
+  });
+
+  it("the helper selects only the columns the panel renders", () => {
+    // Full ORDER_COLUMNS (21 columns x 11 rows, zod-parsed) cost the
+    // incomplete detail page its render on the Workers Free budget.
+    const rows = read("src/lib/admin/history-rows.ts");
+    expect(rows).toContain('HISTORY_PANEL_COLUMNS = "id,order_number,status,total_minor,placed_at"');
+    expect(rows).toContain("previousOrderRowSchema");
+    const customers = read("src/lib/admin/customers.ts");
+    expect(customers).toContain(".select(HISTORY_PANEL_COLUMNS)");
+    expect(customers).toContain("previousOrderRowSchema.array().safeParse");
   });
 
   it("no page renders history links for sample records", () => {
     const orderPage = read("src/app/admin/(workspace)/sales/orders/[id]/page.tsx");
     expect(orderPage).toContain("!isSample && historyResult");
     const incompletePage = read("src/app/admin/(workspace)/sales/incomplete/[id]/page.tsx");
-    expect(incompletePage).toContain("!isSample && historyResult");
+    // The Previous orders card (loader) renders only for live records;
+    // samples get no card and no history read.
+    expect(incompletePage).toContain("!isSample");
+    expect(incompletePage).not.toContain("historyResult");
   });
 
   it("unused helper files stay out of the picture: no second history query exists", () => {

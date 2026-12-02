@@ -1,9 +1,8 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireStaff, actionOk, actionError, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
+import { requireStaff, actionOk, actionError, runAdminAction, safeRevalidatePath, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
 import {
   RECOVERY_STATUSES,
   DEFAULT_PAGE_SIZE,
@@ -12,7 +11,10 @@ import {
   type RecoveryStatus,
 } from "./constants";
 import { parsePage, parsePageSize } from "./format";
-import { escapeLikePattern, productCoverUrls } from "./orders";
+import { escapeLikePattern } from "./orders";
+
+/** Recovery-history rows shown on the detail page (newest first). */
+export const RECOVERY_LOG_LIMIT = 20;
 
 /* ------------------------------------------------------------------ */
 /* Pure helpers (covered by tests/sales.check.ts)                      */
@@ -151,11 +153,6 @@ export const checkoutItemRowSchema = z.object({
 });
 
 export type CheckoutItemRow = z.infer<typeof checkoutItemRowSchema>;
-
-export interface CheckoutItemView extends CheckoutItemRow {
-  imageUrl: string | null;
-  imageAlt: string;
-}
 
 export const recoveryLogRowSchema = z.object({
   id: z.uuid(),
@@ -368,43 +365,42 @@ export async function readIncompleteSessions(
 export async function readIncompleteDetail(id: string) {
   const session = await requireStaff(areaRoles("recovery"));
   if (!z.uuid().safeParse(id).success) notFound();
-  const sessionResult = await session.client
-    .from("checkout_sessions")
-    .select(SESSION_COLUMNS)
-    .eq("id", id)
-    .maybeSingle();
+  // The three reads are independent (items and log key off the URL id,
+  // not the session row), so they run together: on the Workers Free
+  // 10 ms CPU budget the sequential version 1102'd deterministically.
+  // Thumbnails are deliberately NOT loaded here: productCoverUrls makes
+  // a signed-URL Storage call per product, and the product media bucket
+  // is private (no public URLs exist). The items table shows names only.
+  const [sessionResult, itemsResult, logResult] = await Promise.all([
+    session.client
+      .from("checkout_sessions")
+      .select(SESSION_COLUMNS)
+      .eq("id", id)
+      .maybeSingle(),
+    session.client
+      .from("checkout_items")
+      .select(ITEM_COLUMNS)
+      .eq("checkout_session_id", id)
+      .order("created_at", { ascending: true })
+      .limit(50),
+    session.client
+      .from("abandoned_recovery_log")
+      .select("id,checkout_session_id,previous_recovery_status,new_recovery_status,changed_by,change_source,note,created_at")
+      .eq("checkout_session_id", id)
+      .order("created_at", { ascending: false })
+      .limit(RECOVERY_LOG_LIMIT),
+  ]);
   if (sessionResult.error) return null;
   if (!sessionResult.data) notFound();
   const checkoutParsed = checkoutSessionRowSchema.safeParse(sessionResult.data);
   if (!checkoutParsed.success) return null;
   const checkout = checkoutParsed.data;
 
-  const itemsResult = await session.client
-    .from("checkout_items")
-    .select(ITEM_COLUMNS)
-    .eq("checkout_session_id", id)
-    .order("created_at", { ascending: true })
-    .limit(50);
   if (itemsResult.error) return null;
   const itemsParsed = checkoutItemRowSchema.array().safeParse(itemsResult.data);
   if (!itemsParsed.success) return null;
   const items = itemsParsed.data;
-  const covers = await productCoverUrls(
-    session.client,
-    items.map((item) => item.product_id),
-  );
-  const itemsWithImages: CheckoutItemView[] = items.map((item) => {
-    const cover = covers.get(item.product_id);
-    const name = item.products?.name ?? "Product";
-    return { ...item, imageUrl: cover?.url ?? null, imageAlt: cover?.alt || name };
-  });
 
-  const logResult = await session.client
-    .from("abandoned_recovery_log")
-    .select("id,checkout_session_id,previous_recovery_status,new_recovery_status,changed_by,change_source,note,created_at")
-    .eq("checkout_session_id", id)
-    .order("created_at", { ascending: false })
-    .limit(100);
   if (logResult.error) return null;
   const logParsed = recoveryLogRowSchema.array().safeParse(logResult.data);
   if (!logParsed.success) return null;
@@ -412,7 +408,7 @@ export async function readIncompleteDetail(id: string) {
 
   return {
     session: checkout,
-    items: itemsWithImages,
+    items,
     valueMinor: sessionValue(items),
     log,
     progressLabel: checkoutProgressLabel(checkout, items.length),
@@ -460,6 +456,13 @@ export async function setRecoveryStatus(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => setRecoveryStatusInner(formData),
+    actionError("Recovery status could not be changed. Check your access and try again."),
+  );
+}
+
+async function setRecoveryStatusInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = recoverySchema.safeParse({
     id: formData.get("id"),
     expected_updated_at: formData.get("expected_updated_at"),
@@ -492,8 +495,8 @@ export async function setRecoveryStatus(
       toActionError(result.error, "Recovery status could not be changed. Check your access and try again."),
     );
   }
-  revalidatePath("/admin/sales/incomplete");
-  revalidatePath(`/admin/sales/incomplete/${parsed.data.id}`);
+  safeRevalidatePath("/admin/sales/incomplete");
+  safeRevalidatePath(`/admin/sales/incomplete/${parsed.data.id}`);
   return actionOk(
     parsed.data.new_status === "pending"
       ? "Marked as Revived — back in the follow-up queue."
