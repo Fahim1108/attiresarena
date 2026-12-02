@@ -218,7 +218,8 @@ export function isProductionBuildEnv(env: SeoEnv): boolean {
        *   (youtube-nocookie.com).
  * - frame-src: the admin same-origin appearance-preview iframe + the
  *   privacy-enhanced YouTube embed (youtube-nocookie.com) on product
- *   pages. frame-ancestors 'none' matches the existing X-Frame-Options:
+ *   pages + the Cloudflare Turnstile checkout widget
+ *   (challenges.cloudflare.com, also script-src/connect-src). frame-ancestors 'none' matches the existing X-Frame-Options:
  *   DENY posture.
   * - Owner custom code (admin slots) still runs when it is inline;
  *   third-party hosts it pulls in are blocked unless allowlisted here —
@@ -227,12 +228,12 @@ export function isProductionBuildEnv(env: SeoEnv): boolean {
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com",
+  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.supabase.co https://*.google-analytics.com https://www.facebook.com https://i.ytimg.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://www.facebook.com https://connect.facebook.net",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://www.facebook.com https://connect.facebook.net https://challenges.cloudflare.com",
   "font-src 'self' data:",
-  "frame-src 'self' https://www.youtube-nocookie.com",
+  "frame-src 'self' https://www.youtube-nocookie.com https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "form-action 'self'",
   "object-src 'none'",
