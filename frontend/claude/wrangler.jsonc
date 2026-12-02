@@ -19,5 +19,9 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "attires-arena-frontend"
     }
-  ]
+  ],
+  "vars": {
+    "PRODUCTION_CHECKOUT_ORDERS": "1",
+    "SUPABASE_URL": "https://euoannuvovsbwxjqnriw.supabase.co"
+  }
 }
