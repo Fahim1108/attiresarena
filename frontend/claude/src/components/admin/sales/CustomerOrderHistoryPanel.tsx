@@ -1,14 +1,16 @@
 import Link from "next/link";
+import type { PreviousOrderRow } from "@/lib/admin/customers";
 import { formatDateTime, formatMoney, formatOrderNumber } from "@/lib/admin/format";
-import type { OrderRow } from "@/lib/admin/orders";
 import { Notice } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/design-system/StatusBadge";
 
 /**
  * Previous-order history panel shared by the order detail page and the
- * incomplete-order detail page. Mirrors the customer profile's Order
- * history table: order number + date + status + total + a link to each
- * order detail page. Server-rendered (no client JavaScript).
+ * incomplete-order detail page (there via PreviousOrdersLoader, which
+ * fetches the rows client-side — the panel itself renders no client
+ * JavaScript). Mirrors the customer profile's Order history table:
+ * order number + date + status + total + a link to each order detail
+ * page. Takes only the five columns it renders (PreviousOrderRow).
  */
 export function CustomerOrderHistoryPanel({
   orders,
@@ -16,7 +18,7 @@ export function CustomerOrderHistoryPanel({
   truncated,
   unavailable,
 }: {
-  orders: readonly OrderRow[];
+  orders: readonly PreviousOrderRow[];
   phone: string | null;
   truncated: boolean;
   unavailable: boolean;
