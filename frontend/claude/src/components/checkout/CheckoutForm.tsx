@@ -18,6 +18,7 @@ import type { CheckoutPayload, PaymentMethod } from "@/types";
 import { CheckoutSteps } from "./CheckoutSteps";
 import { PaymentMethodSelector } from "./PaymentMethodSelector";
 import { ManualAdvancePayment } from "./ManualAdvancePayment";
+import { TurnstileWidget } from "./TurnstileWidget";
 import { advanceBreakdown, formatPaymentAmount, validatePaymentDetails } from "@/lib/manual-payment";
 import type { AdvanceProvider, ManualPaymentConfiguration, PaymentSubmissionInput } from "@/types/manual-payment";
 
@@ -25,7 +26,7 @@ type Field = "fullName" | "phone" | "email" | "division" | "district" | "area" |
 
 const STEPS = ["Delivery", "Payment", "Review"];
 
-export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = false, isProduction = false }: { manualPaymentConfiguration: ManualPaymentConfiguration; orderingEnabled?: boolean; isProduction?: boolean }) {
+export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = false, isProduction = false, turnstileSiteKey = "" }: { manualPaymentConfiguration: ManualPaymentConfiguration; orderingEnabled?: boolean; isProduction?: boolean; turnstileSiteKey?: string }) {
   const { items, hydrated, getSummary, clear } = useCart();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Record<Field, string>>({ fullName: "", phone: "", email: "", division: "", district: "", area: "", addressLine: "" });
@@ -36,6 +37,9 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
   // placed without them (client convenience only; the server re-validates).
   const [paymentDetails, setPaymentDetails] = useState<{ provider: AdvanceProvider; transactionId: string; senderNumber: string } | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const paymentKeyRef = useRef<string | null>(null);
   if (paymentKeyRef.current == null) paymentKeyRef.current = crypto.randomUUID();
   const [errors, setErrors] = useState<FieldErrors<Field>>({});
@@ -141,6 +145,10 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
       setStep(1);
       return;
     }
+    if (turnstileSiteKey && !turnstileToken) {
+      setTurnstileError("নিরাপত্তা যাচাই সম্পন্ন হয়নি। অনুগ্রহ করে যাচাইটি আবার করে অর্ডার করুন। (Security check incomplete — please complete it again and place your order.)");
+      return;
+    }
     const payload: CheckoutPayload = {
       customer: { fullName: form.fullName.trim(), phone: normalizePhone(form.phone), email: form.email.trim() || undefined },
       address: { fullName: form.fullName.trim(), phone: normalizePhone(form.phone), division: form.division, district: form.district, area: form.area.trim(), addressLine: form.addressLine.trim() },
@@ -148,6 +156,7 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
       payment: { provider: details.provider, transactionId: details.transactionId, senderNumber: details.senderNumber, idempotencyKey: details.idempotencyKey },
       items: items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
       couponCode: summary.coupon?.code,
+      turnstileToken: turnstileToken ?? undefined,
       note: note.trim() || undefined,
       saveAddress,
     };
@@ -159,8 +168,18 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
         clear();
         return;
       }
+      // Turnstile tokens are single-use: any failed attempt needs a fresh
+      // verification before retrying.
+      setTurnstileToken(null);
+      setTurnstileReset((n) => n + 1);
+      if (res.message.startsWith("নিরাপত্তা যাচাই")) {
+        setTurnstileError(res.message);
+        return;
+      }
       setResult({ title: res.reason === "not_connected" ? "Order not placed" : "Could not place order", message: res.message, payload });
       } catch {
+        setTurnstileToken(null);
+        setTurnstileReset((n) => n + 1);
         setResult({ title: "Order not confirmed", message: "We could not confirm your order. Your cart has been kept. Please try again.", payload });
       }
     });
@@ -279,6 +298,12 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
               <PaymentMethodSelector value={payment} onChange={setPayment} onlineEnabled={manualPaymentConfiguration.available} previewEnabled isProduction={isProduction} />
               <ManualAdvancePayment mode={payment} configuration={manualPaymentConfiguration} totalMinor={toMinorUnits(summary.total)} division={form.division} district={form.district} area={form.area} onDetailsChange={handlePaymentDetailsChange} onSubmitPayment={(data) => placeOrder(data)} submitting={pending} isProduction={isProduction} />
               {paymentError && <p role="alert" className="text-sm leading-relaxed text-primary">{paymentError}</p>}
+              {turnstileSiteKey && (
+                <>
+                  <TurnstileWidget siteKey={turnstileSiteKey} resetSignal={turnstileReset} onToken={(token) => { setTurnstileToken(token); if (token) setTurnstileError(null); }} onError={() => setTurnstileError("নিরাপত্তা যাচাই লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন। (Security check could not load — please refresh and try again.)")} />
+                  {turnstileError && <p role="alert" lang="bn" className="text-sm leading-relaxed text-primary">{turnstileError}</p>}
+                </>
+              )}
               <Textarea label="Order note (optional)" placeholder="Anything we should know? e.g. preferred delivery time" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[80px]" />
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
                 <Button variant="ghost" onClick={() => setStep(0)} leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden />}>
@@ -339,6 +364,12 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
                   </li>
                 ))}
               </ul>
+              {turnstileSiteKey && (
+                <>
+                  <TurnstileWidget siteKey={turnstileSiteKey} resetSignal={turnstileReset} onToken={(token) => { setTurnstileToken(token); if (token) setTurnstileError(null); }} onError={() => setTurnstileError("নিরাপত্তা যাচাই লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন। (Security check could not load — please refresh and try again.)")} />
+                  {turnstileError && <p role="alert" lang="bn" className="text-sm leading-relaxed text-primary">{turnstileError}</p>}
+                </>
+              )}
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
                 <Button variant="ghost" onClick={() => setStep(1)} leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden />}>
                   Back

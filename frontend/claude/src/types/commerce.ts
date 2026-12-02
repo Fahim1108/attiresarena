@@ -55,6 +55,8 @@ export interface CheckoutPayload {
   payment?: { provider: "bkash" | "nagad"; transactionId: string; senderNumber: string; idempotencyKey: string };
   items: { productId: ID; variantId: ID; quantity: number }[];
   couponCode?: string;
+  /** Cloudflare Turnstile token, verified server-side before order creation. */
+  turnstileToken?: string;
   note?: string;
   saveAddress: boolean;
 }
