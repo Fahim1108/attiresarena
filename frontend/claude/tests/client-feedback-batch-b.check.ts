@@ -175,12 +175,17 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("sm:hidden");
     expect(card).toContain("hidden flex-col");
     expect(card).toContain("sm:flex");
+    // Centred 24px in from the corner so the whole badge is visible (on the corner it was half-clipped).
+    expect(card).toContain("left-6 top-6");
   });
 
-  it("size badge is bigger on phones, same size from sm up", () => {
+  it("size badge is smaller on phones, same size from sm up, and stays round", () => {
     const badge = src("components/product/ProductSizeBadge.tsx");
-    expect(badge).toContain("min-h-8 min-w-8");
+    expect(badge).toContain("min-h-6 min-w-6");
+    expect(badge).toContain("text-[10px]");
+    expect(badge).toContain("rounded-full");
     expect(badge).toContain("sm:min-h-8 sm:min-w-8");
+    expect(badge).toContain("sm:text-xs");
   });
 
   it("detail gallery uses the shorter mobile frame too", () => {
