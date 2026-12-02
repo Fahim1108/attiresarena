@@ -1,10 +1,10 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireStaff, actionOk, actionError, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
+import { requireStaff, actionOk, actionError, runAdminAction, safeRevalidatePath, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, areaRoles, type StaffRole } from "./constants";
+import { HISTORY_PANEL_COLUMNS, previousOrderRowSchema, type PreviousOrderRow } from "./history-rows";
 import { formatDateTime, parsePage, parsePageSize, toCsv } from "./format";
 import { escapeLikePattern, orderRowSchema, type OrderRow } from "./orders";
 
@@ -42,16 +42,19 @@ export function normalizeBdPhoneForHistory(value: string): string | null {
 /** How many previous orders the order/incomplete history panels show. */
 export const CUSTOMER_HISTORY_LIMIT = 10;
 
+// Re-exported so existing importers (panel, tests) keep one import path.
+export { HISTORY_PANEL_COLUMNS, previousOrderRowSchema, type PreviousOrderRow };
+
 /**
  * Previous orders for display: newest first, excluding the current
  * order, capped at the limit. Pure, so the ordering/exclusion/limit
  * rules are unit-testable without a database.
  */
 export function previousOrdersForDisplay(
-  rows: readonly OrderRow[],
+  rows: readonly PreviousOrderRow[],
   excludeOrderId: string | null | undefined,
   limit: number = CUSTOMER_HISTORY_LIMIT,
-): OrderRow[] {
+): PreviousOrderRow[] {
   return rows
     .filter((row) => row.id !== excludeOrderId)
     .toSorted((a, b) =>
@@ -371,8 +374,58 @@ export async function readCustomerProfile(rawPhone: string) {
 /* ------------------------------------------------------------------ */
 
 /**
- * ONE shared previous-orders helper for the order detail page and the
- * incomplete-order detail page. Reuses the readCustomerProfile query
+ * Query core shared by readCustomerOrderHistory and the incomplete
+ * detail page's previous-orders route handler. Takes an already
+ * authorized session and a normalized phone, so the route handler does
+ * one staff check for both its session-phone lookup and the history
+ * read (a second staffSession call costs CPU the Workers Free budget
+ * cannot spare). Selects only HISTORY_PANEL_COLUMNS — the five columns
+ * the panel renders — not full ORDER_COLUMNS.
+ */
+export async function readCustomerOrderHistoryForSession(
+  session: StaffSession,
+  phone: string,
+  excludeOrderId: string | null | undefined = null,
+): Promise<{
+  phone: string;
+  orders: PreviousOrderRow[];
+  truncated: boolean;
+  unavailable: boolean;
+}> {
+  // Fetch one row past the display limit so `truncated` stays true
+  // when more orders exist than shown — plus one MORE when the current
+  // order is excluded, because the exclusion removes a fetched row
+  // before the comparison below (fetching only LIMIT+1 would report
+  // "complete" for a customer with LIMIT+1 previous orders or more
+  // whenever the current order is among the newest fetched rows).
+  const limit = CUSTOMER_HISTORY_LIMIT + (excludeOrderId ? 2 : 1);
+  const result = await session.client
+    .from("orders")
+    .select(HISTORY_PANEL_COLUMNS)
+    .eq("phone", phone)
+    .order("placed_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (result.error) {
+    return { phone, orders: [], truncated: false, unavailable: true };
+  }
+  const parsed = previousOrderRowSchema.array().safeParse(result.data);
+  if (!parsed.success) {
+    return { phone, orders: [], truncated: false, unavailable: true };
+  }
+  const withoutCurrent = parsed.data.filter((row) => row.id !== excludeOrderId);
+  return {
+    phone,
+    orders: previousOrdersForDisplay(parsed.data, excludeOrderId),
+    truncated: withoutCurrent.length > CUSTOMER_HISTORY_LIMIT,
+    unavailable: false,
+  };
+}
+
+/**
+ * ONE shared previous-orders helper for the order detail page (and,
+ * through readCustomerOrderHistoryForSession, the incomplete-order
+ * detail page's route handler). Reuses the readCustomerProfile query
  * shape (orders by phone, newest first, bounded). Permission is
  * page-area-only: the caller passes its own page area (orders / recovery)
  * and no new area is introduced.
@@ -387,7 +440,7 @@ export async function readCustomerOrderHistory(
   options: { excludeOrderId?: string | null; area: readonly StaffRole[] },
 ): Promise<{
   phone: string | null;
-  orders: OrderRow[];
+  orders: PreviousOrderRow[];
   truncated: boolean;
   unavailable: boolean;
 }> {
@@ -396,34 +449,7 @@ export async function readCustomerOrderHistory(
   if (!phone) {
     return { phone: null, orders: [], truncated: false, unavailable: false };
   }
-  // Fetch one row past the display limit so `truncated` stays true
-  // when more orders exist than shown — plus one MORE when the current
-  // order is excluded, because the exclusion removes a fetched row
-  // before the comparison below (fetching only LIMIT+1 would report
-  // "complete" for a customer with LIMIT+1 previous orders or more
-  // whenever the current order is among the newest fetched rows).
-  const limit = CUSTOMER_HISTORY_LIMIT + (options.excludeOrderId ? 2 : 1);
-  const result = await session.client
-    .from("orders")
-    .select(ORDER_COLUMNS)
-    .eq("phone", phone)
-    .order("placed_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(limit);
-  if (result.error) {
-    return { phone, orders: [], truncated: false, unavailable: true };
-  }
-  const parsed = orderRowSchema.array().safeParse(result.data);
-  if (!parsed.success) {
-    return { phone, orders: [], truncated: false, unavailable: true };
-  }
-  const withoutCurrent = parsed.data.filter((row) => row.id !== options.excludeOrderId);
-  return {
-    phone,
-    orders: previousOrdersForDisplay(parsed.data, options.excludeOrderId),
-    truncated: withoutCurrent.length > CUSTOMER_HISTORY_LIMIT,
-    unavailable: false,
-  };
+  return readCustomerOrderHistoryForSession(session, phone, options.excludeOrderId ?? null);
 }
 
 const blockSchema = z.object({
@@ -436,6 +462,13 @@ export async function blockCustomer(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => blockCustomerInner(formData),
+    actionError("Customer could not be blocked. Check your access and try again."),
+  );
+}
+
+async function blockCustomerInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = blockSchema.safeParse({
     phone: formData.get("phone"),
     reason: formData.get("reason"),
@@ -453,8 +486,8 @@ export async function blockCustomer(
       toActionError(result.error, "Customer could not be blocked. Check your access and try again."),
     );
   }
-  revalidatePath("/admin/sales/customers");
-  revalidatePath(`/admin/sales/customers/${encodeURIComponent(parsed.data.phone)}`);
+  safeRevalidatePath("/admin/sales/customers");
+  safeRevalidatePath(`/admin/sales/customers/${encodeURIComponent(parsed.data.phone)}`);
   return actionOk(
     "Customer blocked. This number can no longer place new orders.",
   );
@@ -470,6 +503,13 @@ export async function unblockCustomer(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => unblockCustomerInner(formData),
+    actionError("Customer could not be unblocked. Check your access and try again."),
+  );
+}
+
+async function unblockCustomerInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = unblockSchema.safeParse({
     phone: formData.get("phone"),
     note: formData.get("note") ?? "",
@@ -487,8 +527,8 @@ export async function unblockCustomer(
       toActionError(result.error, "Customer could not be unblocked. Check your access and try again."),
     );
   }
-  revalidatePath("/admin/sales/customers");
-  revalidatePath(`/admin/sales/customers/${encodeURIComponent(parsed.data.phone)}`);
+  safeRevalidatePath("/admin/sales/customers");
+  safeRevalidatePath(`/admin/sales/customers/${encodeURIComponent(parsed.data.phone)}`);
   return actionOk("Customer unblocked.");
 }
 
@@ -498,6 +538,13 @@ export type CustomersCsvExport =
 
 export async function exportCustomersCsv(input: { q: string; sort: string }): Promise<CustomersCsvExport> {
   "use server";
+  return runAdminAction(
+    () => exportCustomersCsvInner(input),
+    { ok: false, error: "Customers could not be exported. Try again." },
+  );
+}
+
+async function exportCustomersCsvInner(input: { q: string; sort: string }): Promise<CustomersCsvExport> {
   const session = await requireStaff(areaRoles("customers"));
   const filters = customerFilters({ ...input, page: "1", pageSize: String(MAX_PAGE_SIZE) });
   const scope = filters.q ? await searchOrderIdsForCustomers(session.client, filters.q) : null;

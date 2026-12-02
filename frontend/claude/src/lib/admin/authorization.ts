@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { staffSession } from "./access";
 import { COST_VIEWING_ROLES } from "./constants";
@@ -90,4 +91,52 @@ export function toActionError(error: unknown, fallback: string): string {
     }
   }
   return fallback;
+}
+
+/**
+ * Next.js control-flow throws: redirect() throws with digest
+ * NEXT_REDIRECT, notFound() with NEXT_NOT_FOUND. They are not errors:
+ * auth redirects and 404s must propagate untouched, or sign-in flows
+ * break. Only these two digests count — any other NEXT_* throw is an
+ * unexpected error and becomes the fallback instead.
+ */
+export function isNextControlFlowError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const digest = (error as { digest?: unknown }).digest;
+  return digest === "NEXT_REDIRECT" || digest === "NEXT_NOT_FOUND";
+}
+
+/**
+ * Safety net for admin Server Actions (Workers Free gives 10 ms CPU per
+ * request; a cold-isolate action POST can be killed at the edge, and a
+ * transient Supabase Auth assurance failure throws in staffSession).
+ * An unexpected throw becomes the caller's fallback value instead of
+ * the admin error boundary. Control-flow throws still propagate.
+ * The fallback must describe the failure honestly: for a single-RPC
+ * action it can say the change could not be made (a throw can only
+ * happen before the write, once revalidation is best-effort — see
+ * safeRevalidatePath); for multi-step actions use a fallback that
+ * admits partial progress may have happened.
+ */
+export async function runAdminAction<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (isNextControlFlowError(error)) throw error;
+    return fallback;
+  }
+}
+
+/**
+ * Best-effort revalidation after a mutation already committed: a
+ * failure here must not report the change as failed (and must not
+ * throw into the error boundary). The page refreshes on the next
+ * navigation instead.
+ */
+export function safeRevalidatePath(path: string): void {
+  try {
+    revalidatePath(path);
+  } catch {
+    // Mutation already committed; stale list refreshes on next navigation.
+  }
 }

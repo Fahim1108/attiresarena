@@ -1,8 +1,7 @@
 import "server-only";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireStaff, actionOk, actionError, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
+import { requireStaff, actionOk, actionError, runAdminAction, safeRevalidatePath, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
 import { ORDER_STATUS_LABELS, areaRoles, canBookCourier } from "./constants";
 import { stripPaymentNoteLine } from "@/lib/manual-payment";
 import { ORDER_COLUMNS, ORDER_ITEM_COLUMNS, orderItemRowSchema, orderRowSchema, type OrderItemRow, type OrderRow } from "./orders";
@@ -552,6 +551,13 @@ export async function sendOrderToCourier(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => sendOrderToCourierInner(formData),
+    actionError("The courier booking could not be confirmed. Check the Steadfast portal before trying again — booking again could create a second parcel."),
+  );
+}
+
+async function sendOrderToCourierInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = courierSchema.safeParse({ id: formData.get("id") });
   if (!parsed.success) {
     return actionError("Enter a valid order. Reload and try again.");
@@ -660,8 +666,8 @@ export async function sendOrderToCourier(
   // Booked and recorded: release the claim. (The shipment record now
   // guards re-booking, so a failed release here is harmless.)
   await releaseCourierBookingClaim(session.client, orderId);
-  revalidatePath("/admin/sales/orders");
-  revalidatePath(`/admin/sales/orders/${orderId}`);
+  safeRevalidatePath("/admin/sales/orders");
+  safeRevalidatePath(`/admin/sales/orders/${orderId}`);
   return actionOk(
     `Sent to Steadfast. Tracking code ${sent.consignment.trackingCode} (consignment ${sent.consignment.consignmentId}).`,
   );

@@ -24,7 +24,6 @@ import type {
 } from "./orders";
 import type {
   CheckoutItemRow,
-  CheckoutItemView,
   IncompleteSessionView,
   readIncompleteDetail,
 } from "./incomplete";
@@ -258,8 +257,8 @@ export const SAMPLE_INCOMPLETE_SESSIONS: IncompleteSessionView[] = [
   },
 ];
 
-const SAMPLE_INCOMPLETE_ITEMS: CheckoutItemView[] = [
-  { ...SAMPLE_CHECKOUT_ITEM_FIRST, imageUrl: null, imageAlt: "Sample Cotton Shirt" },
+const SAMPLE_INCOMPLETE_ITEMS: CheckoutItemRow[] = [
+  SAMPLE_CHECKOUT_ITEM_FIRST,
 ];
 
 const SAMPLE_INCOMPLETE_VIEW_FIRST = SAMPLE_INCOMPLETE_SESSIONS[0]!;

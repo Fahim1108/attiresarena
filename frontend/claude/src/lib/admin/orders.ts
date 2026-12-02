@@ -1,9 +1,8 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireStaff, actionOk, actionError, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
+import { requireStaff, actionOk, actionError, runAdminAction, safeRevalidatePath, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
 import { adminConfiguration } from "./supabase";
 import {
   ORDER_STATUSES,
@@ -827,6 +826,13 @@ export async function transitionOrder(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => transitionOrderInner(formData),
+    actionError("Order status could not be changed. Check your access and try again."),
+  );
+}
+
+async function transitionOrderInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = transitionSchema.safeParse({
     id: formData.get("id"),
     expected_updated_at: formData.get("expected_updated_at"),
@@ -842,8 +848,8 @@ export async function transitionOrder(
     new_status: parsed.data.new_status,
   });
   if (result.error) return actionError(mapTransitionError(result.error));
-  revalidatePath("/admin/sales/orders");
-  revalidatePath(`/admin/sales/orders/${parsed.data.id}`);
+  safeRevalidatePath("/admin/sales/orders");
+  safeRevalidatePath(`/admin/sales/orders/${parsed.data.id}`);
   return actionOk(`Order status changed to ${ORDER_STATUS_LABELS[parsed.data.new_status]}.`);
 }
 
@@ -878,6 +884,13 @@ export async function setPaymentStatus(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => setPaymentStatusInner(formData),
+    actionError("Payment status could not be changed. Check your access and try again."),
+  );
+}
+
+async function setPaymentStatusInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = paymentStatusSchema.safeParse({
     id: formData.get("id"),
     expected_updated_at: formData.get("expected_updated_at"),
@@ -893,8 +906,8 @@ export async function setPaymentStatus(
     new_payment_status: parsed.data.new_payment_status,
   });
   if (result.error) return actionError(mapPaymentError(result.error));
-  revalidatePath("/admin/sales/orders");
-  revalidatePath(`/admin/sales/orders/${parsed.data.id}`);
+  safeRevalidatePath("/admin/sales/orders");
+  safeRevalidatePath(`/admin/sales/orders/${parsed.data.id}`);
   return actionOk(
     `Payment status changed to ${PAYMENT_STATUS_LABELS[parsed.data.new_payment_status]}.`,
   );
@@ -917,6 +930,13 @@ export async function verifyPaymentSubmission(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => verifyPaymentSubmissionInner(formData),
+    actionError("The advance payment could not be verified. Check your access and try again."),
+  );
+}
+
+async function verifyPaymentSubmissionInner(formData: FormData): Promise<AdminActionResult> {
   const parsed = verifyPaymentSchema.safeParse({
     submission_id: formData.get("submission_id"),
     verdict: formData.get("verdict"),
@@ -944,9 +964,9 @@ export async function verifyPaymentSubmission(
       payment_status: z.enum(PAYMENT_STATUSES),
     })
     .safeParse(result.data);
-  revalidatePath("/admin/sales/orders");
+  safeRevalidatePath("/admin/sales/orders");
   if (data.success) {
-    revalidatePath(`/admin/sales/orders/${data.data.order_id}`);
+    safeRevalidatePath(`/admin/sales/orders/${data.data.order_id}`);
   }
   return parsed.data.verdict === "verified"
     ? actionOk(
@@ -960,6 +980,13 @@ export async function bulkTransitionOrders(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => bulkTransitionOrdersInner(formData),
+    actionError("The bulk update could not be finished. Some orders may already have changed — reload the orders list to see the current statuses."),
+  );
+}
+
+async function bulkTransitionOrdersInner(formData: FormData): Promise<AdminActionResult> {
   const newStatus = formData.get("new_status");
   if (!isOrderStatus(newStatus)) {
     return actionError("Choose a valid status for the selected orders.");
@@ -1047,7 +1074,7 @@ export async function bulkTransitionOrders(
     }
     changed += 1;
   }
-  revalidatePath("/admin/sales/orders");
+  safeRevalidatePath("/admin/sales/orders");
   return actionOk(
     `${changed} order${changed === 1 ? "" : "s"} changed to ${ORDER_STATUS_LABELS[newStatus]}.`,
   );
@@ -1069,6 +1096,21 @@ export async function exportOrdersCsv(input: {
   sort: string;
 }): Promise<OrdersCsvExport> {
   "use server";
+  return runAdminAction(
+    () => exportOrdersCsvInner(input),
+    { ok: false, error: "Orders could not be exported. Try again." },
+  );
+}
+
+async function exportOrdersCsvInner(input: {
+  q: string;
+  status: string;
+  payment: string;
+  verify?: string;
+  from: string;
+  to: string;
+  sort: string;
+}): Promise<OrdersCsvExport> {
   const session = await requireStaff(areaRoles("orders"));
   const filters = orderFilters({ ...input, page: "1", pageSize: String(EXPORT_LIMIT) });
   const scope = filters.q ? await searchOrderIds(session.client, filters.q) : null;
@@ -1161,6 +1203,16 @@ export async function previewStaleOrderSweep(): Promise<
   | { ok: false; error: string }
 > {
   "use server";
+  return runAdminAction(
+    () => previewStaleOrderSweepInner(),
+    { ok: false, error: "The unverified-order count could not be read. Try again." },
+  );
+}
+
+async function previewStaleOrderSweepInner(): Promise<
+  | { ok: true; preview: SweepPreview }
+  | { ok: false; error: string }
+> {
   const session = await requireStaff(areaRoles("orders"));
   const result = await session.client.rpc("admin_preview_unverified_order_sweep");
   if (result.error) {
@@ -1186,6 +1238,13 @@ export async function runStaleOrderSweep(
   formData: FormData,
 ): Promise<AdminActionResult> {
   "use server";
+  return runAdminAction(
+    () => runStaleOrderSweepInner(formData),
+    actionError("The sweep could not be confirmed. Reload the orders list to see the current statuses."),
+  );
+}
+
+async function runStaleOrderSweepInner(formData: FormData): Promise<AdminActionResult> {
   // The confirmation dialog posts confirm=1; anything else is refused so
   // the sweep can never run from a stray or forged submission.
   if (formData.get("confirm") !== "1") {
@@ -1205,7 +1264,7 @@ export async function runStaleOrderSweep(
   if (!parsed.success) {
     return actionError("The sweep result could not be read. Reload the orders list to see the current statuses.");
   }
-  revalidatePath("/admin/sales/orders");
+  safeRevalidatePath("/admin/sales/orders");
   const { cancelled, skipped } = parsed.data;
   if (cancelled === 0 && skipped === 0) {
     return actionOk("No unverified orders are older than 3 hours. Nothing was changed.");
