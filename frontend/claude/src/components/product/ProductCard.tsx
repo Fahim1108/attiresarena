@@ -65,6 +65,11 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
         <span className="pointer-events-none absolute left-6 top-6 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-45 sm:hidden">
           <ProductSizeBadge product={product} />
         </span>
+        {soldOut && (
+          <span className="pointer-events-none absolute right-2 top-2 z-10 sm:hidden">
+            <Badge tone="primary">Sold out</Badge>
+          </span>
+        )}
         <div className="pointer-events-none absolute left-3 top-2 hidden flex-col items-start gap-1 sm:left-2.5 sm:top-2.5 sm:flex">
           <ProductSizeBadge product={product} />
           {soldOut ? (

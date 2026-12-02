@@ -7,6 +7,7 @@ import {
   legalTransitions,
   orderItemRowSchema,
   orderRowSchema,
+  parseOrderSearchNumber,
   ordersToCsv,
   type OrderRow,
 } from "../src/lib/admin/orders";
@@ -395,6 +396,15 @@ describe("incomplete checkout helpers", () => {
 });
 
 describe("search and CSV helpers", () => {
+  it("parses the displayed AA order label for admin search", () => {
+    expect(parseOrderSearchNumber("AA-10018")).toBe(10018);
+    expect(parseOrderSearchNumber("aa10018")).toBe(10018);
+    expect(parseOrderSearchNumber(" #AA 10018 ")).toBe(10018);
+    expect(parseOrderSearchNumber("10018")).toBe(10018);
+    expect(parseOrderSearchNumber("AA-10018x")).toBeNull();
+    expect(parseOrderSearchNumber("customer")).toBeNull();
+  });
+
   it("escapes LIKE wildcards literally", () => {
     expect(escapeLikePattern("50%_off\\")).toBe("%50\\%\\_off\\\\%");
   });
