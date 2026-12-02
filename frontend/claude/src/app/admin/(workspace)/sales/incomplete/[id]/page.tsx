@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { RECOVERY_STATUS_LABELS, areaRoles } from "@/lib/admin/constants";
-import { readCustomerOrderHistory } from "@/lib/admin/customers";
+import { RECOVERY_STATUS_LABELS } from "@/lib/admin/constants";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
-import { readIncompleteDetail, setRecoveryStatus } from "@/lib/admin/incomplete";
+import { RECOVERY_LOG_LIMIT, readIncompleteDetail, setRecoveryStatus } from "@/lib/admin/incomplete";
 import { resolveDisplayRecord } from "@/lib/admin/sample-data";
 import { SAMPLE_INCOMPLETE_DETAIL } from "@/lib/admin/sample-sales";
 import { Notice, StatusBadge, type BadgeTone } from "@/components/admin/ui";
 import { SampleBadge } from "@/components/admin/SampleBadge";
-import { ProductThumbnail } from "@/components/admin/access/ProductThumbnail";
-import { CustomerOrderHistoryPanel } from "@/components/admin/sales/CustomerOrderHistoryPanel";
+import { PreviousOrdersLoader } from "@/components/admin/sales/PreviousOrdersLoader";
 import { RecoveryActions } from "@/components/admin/sales/RecoveryActions";
 import { SalesNav } from "@/components/admin/sales/SalesNav";
 import {
@@ -42,12 +40,6 @@ export default async function IncompleteDetailPage({
     SAMPLE_INCOMPLETE_DETAIL,
   );
   const { session, items, valueMinor, log, progressLabel, recoveryEditable } = record;
-  // Previous orders are live-only (samples carry no detail links). The
-  // read runs under this page's own recovery area; no order is excluded,
-  // so a linked placed order shows here too.
-  const historyResult = isSample
-    ? null
-    : await readCustomerOrderHistory(session.phone, { area: areaRoles("recovery") });
 
   return (
     <main id="main" tabIndex={-1} className="aa-main aa-main--ds">
@@ -144,19 +136,19 @@ export default async function IncompleteDetailPage({
           </CardContent>
         </Card>
 
-        {!isSample && historyResult ? (
+        {/* Previous orders are live-only (samples carry no detail links).
+            They load after the page renders, through the route handler's
+            own Worker invocation: the history read in the server render
+            1102'd this page on the Workers Free CPU budget. No order is
+            excluded, so a linked placed order shows here too. */}
+        {!isSample ? (
           <Card>
             <CardHeader>
               <CardTitle headingLevel="h2">Previous orders</CardTitle>
               <CardDescription>Other orders placed with this phone number, newest first.</CardDescription>
             </CardHeader>
             <CardContent>
-              <CustomerOrderHistoryPanel
-                orders={historyResult.orders}
-                phone={historyResult.phone}
-                truncated={historyResult.truncated}
-                unavailable={historyResult.unavailable}
-              />
+              <PreviousOrdersLoader sessionId={session.id} />
             </CardContent>
           </Card>
         ) : null}
@@ -184,13 +176,7 @@ export default async function IncompleteDetailPage({
                     {items.map((item) => (
                       <tr key={item.id}>
                         <th scope="row">
-                          <span style={{ display: "inline-flex", gap: "0.6rem", alignItems: "center" }}>
-                            <ProductThumbnail
-                              url={item.imageUrl}
-                              alt={item.imageAlt}
-                            />
-                            <span className="aa-cell-main">{item.products?.name ?? "Product"}</span>
-                          </span>
+                          <span className="aa-cell-main">{item.products?.name ?? "Product"}</span>
                         </th>
                         <td data-label="Variant">
                           {item.product_variants
@@ -241,7 +227,11 @@ export default async function IncompleteDetailPage({
         <Card>
           <CardHeader>
             <CardTitle headingLevel="h2">Recovery history</CardTitle>
-            <CardDescription>Follow-up notes and automatic recovery events, newest first.</CardDescription>
+            <CardDescription>
+              {log.length >= RECOVERY_LOG_LIMIT
+                ? `Showing the latest ${RECOVERY_LOG_LIMIT} entries, newest first.`
+                : "Follow-up notes and automatic recovery events, newest first."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {log.length === 0 ? (
