@@ -116,6 +116,16 @@ export function escapeLikePattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 }
 
+/**
+ * Order number typed into admin search. Staff copy the displayed label
+ * ("AA-10018"), so accept that exact shape as well as the bare number;
+ * searching only bare digits made AA-10018 return no rows.
+ */
+export function parseOrderSearchNumber(text: string): number | null {
+  const match = /^(?:#\s*)?(?:aa[-\s]?)?(\d{1,5})$/i.exec(text.trim());
+  return match?.[1] ? Number(match[1]) : null;
+}
+
 export interface OrderCsvRow {
   order_number: number | null;
   placed_at: string;
@@ -431,7 +441,7 @@ async function searchOrderIds(
   q: string,
 ): Promise<{ ids: string[]; narrowed: boolean } | null> {
   const pattern = escapeLikePattern(q);
-  const numeric = /^\d{1,5}$/.test(q) ? Number(q) : null;
+  const numeric = parseOrderSearchNumber(q);
   const [byName, byPhone, byEmail, byNumber, byTxId] = await Promise.all([
     client.from("orders").select("id").ilike("customer_name", pattern).limit(SEARCH_LIMIT),
     client.from("orders").select("id").ilike("phone", pattern).limit(SEARCH_LIMIT),
