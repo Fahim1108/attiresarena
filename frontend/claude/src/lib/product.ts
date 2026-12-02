@@ -62,6 +62,24 @@ export function selectableStock(product: Product, colorId?: string): number {
   );
 }
 
+/**
+ * Colour shown on the product page. Colour switching is unavailable, so
+ * defaulting to a sold-out first colour would strand stock that the shop
+ * card correctly counts in another colour (live H&M case: black 3XL stock
+ * 0, black-2 3XL stock 1). A valid explicitly requested colour is kept;
+ * otherwise the first colour with selectable stock wins.
+ */
+export function displayColorId(product: Product, initialColorId?: string): string {
+  if (initialColorId && product.colors.some((c) => c.id === initialColorId)) {
+    return initialColorId;
+  }
+  return (
+    product.colors.find((c) => selectableStock(product, c.id) > 0)?.id ??
+    product.colors[0]?.id ??
+    ""
+  );
+}
+
 export function firstAvailableSize(product: Product, colorId: string): string | undefined {
   return product.sizes.find((s) => isSizeAvailable(product, colorId, s));
 }
