@@ -10,7 +10,10 @@
  * orphaned Appearance Editor, which could never save anything.)
  */
 import type { Address, CheckoutPayload, Customer } from "@/types";
+import { headers } from "next/headers";
 import { buildOrderNote, validatePaymentDetails } from "@/lib/manual-payment";
+import { checkTurnstile, resolveTurnstileConfig, TURNSTILE_ERROR_MESSAGE } from "@/lib/checkout/turnstile";
+import { isProductionStorefront } from "@/lib/storefront-policy";
 import { dataSource } from "./adapters";
 import { saveCheckoutProgress } from "./checkout";
 
@@ -52,6 +55,18 @@ export async function placeOrderAction(payload: CheckoutPayload) {
   }
   if (!configuration.destinations.some((d) => d.provider === parsed.data.provider)) {
     return { ok: false as const, reason: "not_connected" as const, message: "Payment submission is unavailable. No order was placed. Do not send money." };
+  }
+  // Turnstile gate before any order/payment submission is created.
+  // Production always requires a verified token (fail closed if the
+  // Worker secret is missing); local/Preview without full config is
+  // unchanged. The secret never leaves the server.
+  const turnstile = await checkTurnstile({
+    config: resolveTurnstileConfig(process.env, isProductionStorefront()),
+    token: payload.turnstileToken,
+    remoteIp: (await headers()).get("cf-connecting-ip"),
+  });
+  if (!turnstile.ok) {
+    return { ok: false as const, reason: "validation" as const, message: TURNSTILE_ERROR_MESSAGE };
   }
   // The TxID + sender number travel twice: as the structured p_payment
   // argument (migration 20261121000100 records a payment_submissions
