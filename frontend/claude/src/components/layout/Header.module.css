@@ -17,10 +17,12 @@
   .navigation > ul {
     height: auto;
     justify-content: flex-start;
-    gap: clamp(6px, 0.8vw, 18px);
+    /* Every primary category is a nav item now (2026-12-04), so the
+       row is tighter than the old Shirts-only menu. */
+    gap: clamp(4px, 0.7vw, 14px);
   }
   .navigation > ul > li > a {
-    font-size: 15px;
+    font-size: clamp(12px, 1vw, 14px);
     letter-spacing: 0;
     white-space: nowrap;
   }
@@ -66,7 +68,7 @@
 }
 @media(min-width:1024px){.navigation>ul>li>div{left:0;transform:none}}
 
-@media (min-width:1024px) and (max-width:1199px){.row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:8px}.navigation>ul{gap:6px}.navigation>ul>li>a{font-size:14px}.controls{gap:6px}.search{min-width:100px}.row>a img{height:62px}}
+@media (min-width:1024px) and (max-width:1199px){.row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:8px}.navigation>ul{gap:5px}.navigation>ul>li>a{font-size:12px}.controls{gap:6px}.search{min-width:100px}.row>a img{height:62px}}
 
 .compactRow { height: 72px; }
 @media (min-width: 1024px) {
