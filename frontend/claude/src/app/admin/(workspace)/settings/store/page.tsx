@@ -12,16 +12,14 @@ export default async function StoreSettingsPage() {
       <div className="space-y-6">
         <PageHeader
           title="Store settings"
-          description="Contact details, social links and footer text. Only owners can change settings."
+          description="Contact and footer."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Settings
           </p>
         </PageHeader>
         <Notice kind="info">
-          Saved values apply on the next page load — the storefront footer
-          and contact details read these settings live. Nothing here changes
-          products, prices or checkout.
+          Changes show on the site.
         </Notice>
         {settings === null ? (
           <Notice kind="warning">
