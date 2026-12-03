@@ -21,7 +21,7 @@ export default async function BannersPage({
       <div className="space-y-6">
         <PageHeader
           title="Banners"
-          description="Hero and promotional banners. Images are stored privately and shown here via signed URLs."
+          description="Homepage banners."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Content
@@ -29,10 +29,7 @@ export default async function BannersPage({
         </PageHeader>
         <LayoutTabs current="hero-slider" />
         <Notice kind="info">
-          Saved banners apply on the next page load. Hero banners replace
-          the built-in slides and promotional banners replace the built-in
-          promotions; a banner whose image cannot be served is skipped and
-          the built-in content stays.
+          Changes show on the site.
         </Notice>
         {editing ? (
           <Card>
@@ -64,7 +61,7 @@ export default async function BannersPage({
               <BannerList
                 banners={banners}
                 emptyTitle="No banners yet"
-                emptyDescription="Add a banner above. Until then the storefront shows its built-in slides."
+                emptyDescription="Add a banner."
                 editHref={(id) => `/admin/content/banners?edit=${id}`}
               />
             )}
