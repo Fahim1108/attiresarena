@@ -217,8 +217,10 @@ describe("visibility wiring", () => {
     expect(slice).toContain("RadioOptionGroup");
     expect(slice).toContain("category_level_choice_");
     expect(slice).toContain('name="category_level"');
-    expect(slice).toContain('value: "sub"');
-    expect(slice).toContain("isCreate");
+    // Two levels only (2026-12-04): no sub-category option anywhere.
+    expect(slice).not.toContain('value: "sub"');
+    expect(slice).toContain('value: "primary"');
+    expect(slice).toContain('value: "secondary"');
     expect(slice).not.toContain("aa-check-row");
     expect(slice).not.toContain('type="radio"');
     expect(form).toContain('from "./radio-option-cards"');

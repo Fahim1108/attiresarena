@@ -345,7 +345,7 @@ describe("category hierarchy levels", () => {
     category("other", null, "Other"),
     category("orphan", "missing", "Orphan"),
   ];
-  it("derives primary/secondary/sub-category levels from the parent chain", () => {
+  it("derives primary/secondary levels from the parent chain (no third level shown)", () => {
     expect(categoryLevel(flat, "root")).toBe(1);
     expect(categoryLevel(flat, "child")).toBe(2);
     expect(categoryLevel(flat, "grand")).toBe(3);
@@ -353,8 +353,9 @@ describe("category hierarchy levels", () => {
     expect(categoryLevel(flat, "orphan")).toBe(2);
     expect(categoryLevelName(1)).toBe("Primary category");
     expect(categoryLevelName(2)).toBe("Secondary category");
-    expect(categoryLevelName(3)).toBe("Sub-category");
-    expect(categoryLevelName(9)).toBe("Sub-category");
+    // Legacy depth-3 rows are not displayed; no third level name.
+    expect(categoryLevelName(3)).toBe("Secondary category");
+    expect(categoryLevelName(9)).toBe("Secondary category");
   });
   it("returns null for a cyclic parent chain", () => {
     const cyclic: CategoryFlat[] = [
@@ -404,7 +405,7 @@ describe("category hierarchy levels", () => {
       /no longer exists/,
     );
   });
-  it("validates primary/secondary/sub level choices against parents", () => {
+  it("validates primary/secondary level choices against parents", () => {
     expect(validateCategoryLevelChoice("primary", null, flat)).toBe(null);
     expect(validateCategoryLevelChoice("primary", "root", flat)).toMatch(
       /no parent/,
@@ -416,11 +417,10 @@ describe("category hierarchy levels", () => {
     expect(validateCategoryLevelChoice("secondary", "child", flat)).toMatch(
       /must be a primary/,
     );
-    expect(validateCategoryLevelChoice("sub", null, flat)).toBe(null);
-    expect(validateCategoryLevelChoice("sub", "root", flat)).toBe(null);
-    expect(validateCategoryLevelChoice("sub", "child", flat)).toBe(null);
-    expect(validateCategoryLevelChoice("sub", "grand", flat)).toMatch(
-      /another sub-category/,
+    // A secondary can never sit under another secondary (that would
+    // be the removed third level).
+    expect(validateCategoryLevelChoice("secondary", "grand", flat)).toMatch(
+      /must be a primary/,
     );
   });
   it("derives the form pair from a stored assignment", () => {

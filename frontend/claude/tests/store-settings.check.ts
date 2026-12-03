@@ -655,6 +655,44 @@ describe("navigation merge", () => {
     expect(merged.announcement).toBe(header.announcement);
     expect(merged.searchPlaceholder).toBe(header.searchPlaceholder);
   });
+
+  it("keeps every primary category in navigation even with saved custom links", () => {
+    const categoryNav = [
+      {
+        label: "Shirts",
+        href: "/category/shirts",
+        children: [{ label: "Casual shirt", href: "/category/casual-shirt" }],
+      },
+      { label: "Sneakers", href: "/category/sneakers" },
+      {
+        label: "Wallet",
+        href: "/category/wallets",
+        children: [{ label: "denim pants", href: "/category/denim-pants" }],
+      },
+    ];
+    const merged = applyNavigationOverride(
+      header,
+      {
+        navigation_links: [
+          { label: "Home", href: "/", children: [] },
+          { label: "Shirts", href: "/category/shirts", children: [] },
+          { label: "About", href: "/about", children: [] },
+        ],
+      },
+      categoryNav,
+    );
+    expect(merged.navigation.map((n) => n.label)).toEqual([
+      "Home",
+      "Sneakers",
+      "Wallet",
+      "Shirts",
+      "About",
+    ]);
+    // Saved Shirts link gains its secondary children.
+    expect(
+      merged.navigation.find((n) => n.href === "/category/shirts")?.children,
+    ).toEqual([{ label: "Casual shirt", href: "/category/casual-shirt" }]);
+  });
 });
 
 describe("footer links merge", () => {
