@@ -37,7 +37,7 @@ export default async function CustomersPage({
       <div className="space-y-6">
         <PageHeader
           title="Customers"
-          description="Customers are derived from order records grouped by phone. There is no separate customer registry."
+          description="Customers from orders."
           actions={
             isSample ? undefined : (
               <CustomersExportButton
@@ -60,9 +60,7 @@ export default async function CustomersPage({
           >
             <SampleBadge />
             <span>
-              Live customer data is unavailable — the order records could not be
-              read. These sample rows are for testing the layout only. No
-              changes can be made, and no sample data is saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
@@ -109,8 +107,7 @@ export default async function CustomersPage({
         ) : null}
         {narrowed ? (
           <Notice kind="warning">
-            Search matched more than 150 orders. Only the first 150 were used — narrow the search
-            to see the rest.
+            Showing first 150. Narrow search.
           </Notice>
         ) : null}
         <p role="status">
