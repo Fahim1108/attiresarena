@@ -1,4 +1,4 @@
-# AttiresArena — weekly backup (database + photos) to Google Drive.
+# AttiresArena — weekly backup (database + photos), manual download from Actions artifact.
 # Runs every Sunday at 02:00 Dhaka (Saturday 20:00 UTC).
 # IMPORTANT: scheduled workflows only run from the repository's DEFAULT branch.
 # For AttiresArena the default branch is preview/customer-auth — this file
@@ -9,9 +9,7 @@
 #   SUPABASE_DB_URL              — Supabase pooler connection string (port 6543)
 #   SUPABASE_URL                 — Supabase project URL, https://<ref>.supabase.co
 #   SUPABASE_SERVICE_ROLE_KEY    — service_role key (reads every Storage bucket)
-#   GOOGLE_SERVICE_ACCOUNT_JSON  — service-account key JSON
-#   GOOGLE_DRIVE_FOLDER_ID       — Drive folder ID for AttiresArena Backups
-name: Weekly backup to Google Drive
+name: Weekly backup (manual download)
 
 on:
   schedule:
@@ -37,9 +35,6 @@ jobs:
       - name: Install PostgreSQL client
         run: sudo apt-get update -y && sudo apt-get install -y postgresql-client
 
-      - name: Install Python Drive client
-        run: pip install google-api-python-client google-auth
-
       - name: Dump database
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -56,26 +51,10 @@ jobs:
           python3 scripts/download-photos.py --site attiresarena \
             --known-buckets attires-product-drafts
 
-      - name: Upload backup to Google Drive
-        env:
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
-        run: |
-          DATE="$(TZ=Asia/Dhaka date +%F)"
-          python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.sql.gz" --site attiresarena
-          python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.manifest.json" --site attiresarena --no-prune
-          python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.storage-objects.csv" --site attiresarena --no-prune
-          if [ -f "backup-out/attiresarena-${DATE}.photos.zip" ]; then
-            python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.photos.zip" --site attiresarena
-            python3 scripts/upload-drive.py --file "backup-out/attiresarena-${DATE}.photos-manifest.csv" --site attiresarena --no-prune
-          else
-            echo "WARNING: photos zip missing — DB backup uploaded without photos."
-          fi
-
-      - name: Keep a fallback copy in Actions
+      - name: Keep backup for manual download
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: backup-attiresarena
           path: backup-out/
-          retention-days: 7
+          retention-days: 90
