@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/design-system/PageHeader";
 import { getAnnouncementBarValue, getBanners } from "@/lib/admin/content";
 import { saveAnnouncementBar } from "@/lib/admin/settings";
 import { header, homepageSections } from "@/config";
+import { isLegacyFreeShippingAnnouncement } from "@/lib/store-settings";
 
 export default async function HomepageContentPage() {
   const [announcement, banners] = await Promise.all([
@@ -45,7 +46,7 @@ export default async function HomepageContentPage() {
           <CardContent>
             <AnnouncementForm
               action={saveAnnouncementBar}
-              initialText={announcement?.text ?? fallbackText}
+              initialText={announcement && !isLegacyFreeShippingAnnouncement(announcement.text) ? announcement.text : fallbackText}
               initialVisible={announcement?.visible ?? header.announcement.enabled}
             />
           </CardContent>
