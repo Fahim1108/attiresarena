@@ -71,7 +71,7 @@ export default async function StaffResetPasswordPage() {
         sub="Choose a new password for store administration."
       >
         <p role="alert">
-          Development Supabase configuration is missing. Contact the project
+          Setup is missing. Contact the project
           operator.
         </p>
       </ResetShell>
@@ -87,7 +87,7 @@ export default async function StaffResetPasswordPage() {
         sub="Choose a new password for store administration."
       >
         <p role="alert">
-          Development Supabase configuration is missing. Contact the project
+          Setup is missing. Contact the project
           operator.
         </p>
       </ResetShell>
