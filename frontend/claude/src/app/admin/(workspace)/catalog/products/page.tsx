@@ -51,7 +51,7 @@ export default async function CatalogProductsPage({
       <div className="space-y-6">
         <PageHeader
           title="Products"
-          description="Search, filter and manage catalogue products. Publish a product to show it on the storefront; published products can be ordered by customers."
+          description="Manage products."
           actions={
             !isSample && canManage ? (
               <Link href="/admin/catalog/products/new" className="aa-button">
@@ -72,9 +72,7 @@ export default async function CatalogProductsPage({
           >
             <SampleBadge />
             <span>
-              The catalogue could not be loaded, so sample products are shown
-              for layout testing only. Sample rows cannot be edited, published
-              or deleted, and no changes are saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
@@ -183,9 +181,7 @@ export default async function CatalogProductsPage({
 
         {result?.truncated ? (
           <Notice kind="warning">
-            More than 500 products match the name/category search. Only the
-            newest 500 were considered for the stock and price filters — narrow
-            your search to see the rest.
+            Showing newest 500. Narrow search.
           </Notice>
         ) : null}
 
