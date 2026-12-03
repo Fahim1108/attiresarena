@@ -345,10 +345,27 @@ const readPublishedFeedUncached = async (): Promise<PublishedFeedRead> => {
   // The admin feed goes through the same 60s TTL layer (readAdminFeed
   // with the default config — identical to the configuration above), so
   // the two RPCs together run at most once a minute per warm instance.
-  const [allowlist, published] = await Promise.all([
+  let [allowlist, published] = await Promise.all([
     readThriftFeedCached(),
     readAdminFeedTtl.load(),
   ]);
+  // Transient-failure retry: when a source failed AND nothing is
+  // visible, re-read once before declaring the shop empty. Failures
+  // are never TTL-cached, so the retry re-fetches only the failed
+  // source (a successful read returns its cached value); the
+  // allowlist retry goes through the TTL loader directly because
+  // readThriftFeedCached is React-cache()d per request and would
+  // replay the same failed promise. This is the first-load shape
+  // seen live 2026-12-03: /shop showed 0 products, reload showed 24.
+  if (
+    (!allowlist.ok || !published.ok) &&
+    mergeStorefrontFeed(allowlist.products, published.products).length === 0
+  ) {
+    [allowlist, published] = await Promise.all([
+      allowlist.ok ? allowlist : readThriftFeedTtl.load(),
+      published.ok ? published : readAdminFeedTtl.load(),
+    ]);
+  }
   const health: StorefrontFeedHealth = {
     configured: configuration !== null,
     allowlistOk: allowlist.ok,
