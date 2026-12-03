@@ -208,8 +208,8 @@ describe("orders verify filter", () => {
   });
 });
 
-describe("invoice item rows carry the product photo", () => {
-  it("preserves imageUrl and imageAlt through the row, with a name fallback", () => {
+describe("invoice item rows carry no product photo", () => {
+  it("receipt rows have no image fields (Fahim, 2026-12-04)", () => {
     const rows = invoiceItemRows([
       {
         product_name: "Casual shirt",
@@ -218,17 +218,6 @@ describe("invoice item rows carry the product photo", () => {
         quantity: 1,
         unit_price_minor: 45000,
         line_total_minor: 45000,
-        imageUrl: "https://example.invalid/cover.jpg",
-        imageAlt: "Casual shirt front",
-      },
-      {
-        product_name: "Check shirt",
-        size: "L",
-        color: "",
-        quantity: 1,
-        unit_price_minor: 49900,
-        line_total_minor: 49900,
-        imageUrl: null,
       },
     ]);
     expect(rows[0]).toEqual({
@@ -239,10 +228,8 @@ describe("invoice item rows carry the product photo", () => {
       quantity: 1,
       unitPriceMinor: 45000,
       lineTotalMinor: 45000,
-      imageUrl: "https://example.invalid/cover.jpg",
-      imageAlt: "Casual shirt front",
     });
-    expect(rows[1]?.imageUrl).toBeNull();
-    expect(rows[1]?.imageAlt).toBe("Check shirt");
+    expect(Object.keys(rows[0] ?? {})).not.toContain("imageUrl");
+    expect(Object.keys(rows[0] ?? {})).not.toContain("imageAlt");
   });
 });
