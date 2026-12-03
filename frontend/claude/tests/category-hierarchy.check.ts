@@ -664,8 +664,10 @@ describe("primary/secondary navigation (owner request 2026-12-04)", () => {
     const formal = cats.find((c) => c.slug === "formal-shirt")!;
     expect(secondaryCategories(cats, formal)).toEqual([]);
     // Nav: primaries are items, secondaries are hover/tap children.
+    // isCategory flags them for the hamburger "Category" grouping.
     const nav = categoryNavItems(cats);
     expect(nav.map((n) => n.label)).toEqual(["Shirts", "Sneakers", "Wallet", "Watches"]);
+    expect(nav.every((n) => n.isCategory)).toBe(true);
     expect(nav[0]?.children?.map((c) => c.href)).toEqual([
       "/category/casual-shirt",
       "/category/formal-shirt",
@@ -690,29 +692,41 @@ describe("primary/secondary navigation (owner request 2026-12-04)", () => {
 });
 
 describe("category navigation UI wiring (2026-12-04)", () => {
-  it("tile overlay reveals secondaries on hover and keyboard focus", async () => {
+  it("no tile hover overlay; tile links to the primary page with photo fallback", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(
       new URL("../src/components/home/HomeBrowse.module.css", import.meta.url),
       "utf8",
     );
-    expect(css).toContain(".categoryItem:hover .secondaries");
-    expect(css).toContain(".categoryItem:focus-within .secondaries");
+    // Owner removed the Shop by Categories hover overlay 2026-12-04.
+    expect(css).not.toContain(".secondaries");
+    expect(css).not.toContain(".secondaryLink");
+    expect(css).not.toContain("focus-within");
     const browse = readFileSync(
       new URL("../src/components/home/HomeBrowse.tsx", import.meta.url),
       "utf8",
     );
-    expect(browse).toContain("secondaries.map");
+    expect(browse).not.toContain("secondaries.map");
+    expect(browse).not.toContain("styles.secondaries");
+    expect(browse).toContain("/category/${category.slug}");
     expect(browse).toContain("/images/categories/shirts.svg");
   });
 
-  it("hamburger primaries expand with aria-expanded; no sub option in admin form", async () => {
+  it("hamburger: Category item holds primaries, each expands; no sub option in admin form", async () => {
     const { readFileSync } = await import("node:fs");
     const menu = readFileSync(
       new URL("../src/components/layout/MobileMenu.tsx", import.meta.url),
       "utf8",
     );
     expect(menu).toContain("aria-expanded");
+    // Primaries collapse into one "Category" entry (after Home).
+    expect(menu).toContain("item.isCategory");
+    expect(menu).toContain("Category");
+    expect(menu).toContain("categories.map");
+    // Light horizontal dividers between hamburger items (owner 2026-12-04):
+    // top-level rows and nested primary rows.
+    expect(menu).toContain("border-b border-line/70");
+    expect(menu).toContain("border-b border-line/60 last:border-0");
     const form = readFileSync(
       new URL("../src/components/admin/catalog/category-form.tsx", import.meta.url),
       "utf8",

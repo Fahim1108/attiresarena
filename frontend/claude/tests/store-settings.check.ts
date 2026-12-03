@@ -661,12 +661,14 @@ describe("navigation merge", () => {
       {
         label: "Shirts",
         href: "/category/shirts",
+        isCategory: true,
         children: [{ label: "Casual shirt", href: "/category/casual-shirt" }],
       },
-      { label: "Sneakers", href: "/category/sneakers" },
+      { label: "Sneakers", href: "/category/sneakers", isCategory: true },
       {
         label: "Wallet",
         href: "/category/wallets",
+        isCategory: true,
         children: [{ label: "denim pants", href: "/category/denim-pants" }],
       },
     ];
@@ -688,10 +690,16 @@ describe("navigation merge", () => {
       "Shirts",
       "About",
     ]);
-    // Saved Shirts link gains its secondary children.
+    // Saved Shirts link gains its secondary children and the
+    // isCategory flag, so the hamburger groups it under Category.
     expect(
       merged.navigation.find((n) => n.href === "/category/shirts")?.children,
     ).toEqual([{ label: "Casual shirt", href: "/category/casual-shirt" }]);
+    expect(
+      merged.navigation
+        .filter((n) => n.href.startsWith("/category/"))
+        .every((n) => n.isCategory),
+    ).toBe(true);
   });
 });
 
