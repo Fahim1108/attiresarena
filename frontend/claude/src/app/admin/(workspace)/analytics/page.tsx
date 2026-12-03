@@ -135,8 +135,7 @@ async function ReportTopSection({
     <>
       {!report.ordersAvailable ? (
         <Notice kind="warning">
-          Order data is unavailable. Reports will appear once order records
-          and the analytics permission are in place.
+          Order data could not be loaded.
         </Notice>
       ) : null}
 
@@ -275,18 +274,18 @@ async function InbuiltVisitorSection({
   return (
     <ChartCard
       title="Site visitors (inbuilt)"
-      description="Counted on this site — total visitors and most viewed pages. No Google account needed."
+      description="Visitors and most viewed pages."
       headingLevel="h2"
     >
       {report.status === "not-configured" ? (
         <EmptyState
           title="Visitor logging is not connected yet"
-          description="Apply migration 20261201000100 in Supabase — visits will appear here once it is applied."
+          description="Visitor data is not ready yet."
         />
       ) : report.status === "unavailable" ? (
         <EmptyState
           title="Visitor data is unavailable"
-          description="The inbuilt visitor counts could not be loaded. Try again later."
+          description="Could not load visitor data."
         />
       ) : (
         <>
@@ -294,13 +293,13 @@ async function InbuiltVisitorSection({
             <StatCard
               label="Total visitors (all time)"
               value={formatCount(report.totalVisitors)}
-              description="Distinct visitors since logging started."
+              description="Total visitors."
               icon={<Users size={18} strokeWidth={1.5} aria-hidden="true" />}
             />
             <StatCard
               label="Visitors — last 30 days"
               value={formatCount(report.visitorsLast30Days)}
-              description="Distinct visitors in the trailing 30 days."
+              description="Last 30 days."
               icon={<Eye size={18} strokeWidth={1.5} aria-hidden="true" />}
             />
           </div>
@@ -379,7 +378,7 @@ export default async function AnalyticsPage({
       <div className="space-y-6">
         <PageHeader
           title="Reports"
-          description={`Daily gross sales, orders by status, total visitors and inbuilt site visitors, ${formatDate(range.from)} to ${formatDate(range.to)}. Gross sales exclude cancelled and returned orders.`}
+          description={`${formatDate(range.from)} to ${formatDate(range.to)}.`}
           actions={
             <CsvDownloadButton action={exportDailySalesCsv} from={range.from} to={range.to} />
           }
