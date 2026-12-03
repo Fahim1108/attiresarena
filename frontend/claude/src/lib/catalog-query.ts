@@ -1,4 +1,5 @@
 import { canonicalSize, publishedAvailable, SHIRT_CLASSIFICATIONS } from "./catalogue-dimensions";
+import { selectableStock } from "./product";
 import { isShirtSubcategory, shirtSubKey } from "./category-hierarchy";
 import type { Brand, CatalogFacets, Category, Paginated, Product, ProductQuery, SortOption } from "@/types";
 
@@ -138,7 +139,7 @@ export function queryProducts(
       matchesCategories(p, catIds, categories) &&
       (!brandIds?.length || brandIds.includes(p.brandId)) &&
       (!query.sizes?.length || p.variants.some(v => v.stock > 0 && query.sizes!.some(size => canonicalSize(size) ? p.apparelSizing && canonicalSize(v.size) === canonicalSize(size) : v.size === size))) &&
-      (!query.inStock || publishedAvailable(p) || (p.reviewOnly && (p.physicalStock ?? 0) > 0)) &&
+      (!query.inStock || (p.status === "published" && selectableStock(p) > 0) || (p.reviewOnly && (p.physicalStock ?? 0) > 0)) &&
       (!query.collection || (publishedAvailable(p) && p.collectionSlugs?.includes(query.collection))) &&
       (!query.shirtType || (SHIRT_CLASSIFICATIONS.some(([d,value]) => value === query.shirtType && p.shirtAttributes?.[d]?.includes(value)))) &&
       (query.minPrice === undefined || p.price >= query.minPrice) &&
