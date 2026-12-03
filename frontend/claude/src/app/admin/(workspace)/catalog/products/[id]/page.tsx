@@ -61,11 +61,7 @@ export default async function EditCatalogProductPage({
             </CardHeader>
             <CardContent>
               <p className="aa-muted">
-                This product could not be loaded. It may have been deleted or
-                changed, or the database could not be reached. If you just
-                saved this product, check the products list before saving
-                again — the save may have gone through even though this page
-                did not load.
+                Product could not be loaded. Check product list.
               </p>
               <p>
                 <Link
@@ -177,28 +173,22 @@ export default async function EditCatalogProductPage({
         ) : null}
         {saved === "duplicated" ? (
           <Notice kind="success">
-            Product duplicated as Inactive, with no stock and no images. Set
-            stock in Inventory and add images below.
+            Copied as Inactive. Add stock and images.
           </Notice>
         ) : null}
         {isLegacyDraft ? (
           <Notice kind="warning">
-            This product is in Draft status from an older workflow. This panel
-            only offers Active and Inactive: saving here will set one of those
-            two. Draft is not available in this panel.
+            Old Draft. Save as Active or Inactive.
           </Notice>
         ) : null}
         {categoriesFailed ? (
           <Notice kind="warning">
-            Product saved, but the category assignment could not be saved.
-            Check the categories below and save again.
+            Saved. Category not saved — try again.
           </Notice>
         ) : null}
         {categoriesUnverified ? (
           <Notice kind="warning">
-            Product saved, but the category assignment could not be
-            verified. Check the categories below before saving again — the
-            assignment may already be saved.
+            Saved. Check category before saving again.
           </Notice>
         ) : null}
         {query.images === "partial" && imagesFailed > 0 ? (
@@ -210,9 +200,7 @@ export default async function EditCatalogProductPage({
         ) : null}
         {categoryRead.unavailable ? (
           <Notice kind="warning">
-            Category options could not be read, so this form is read-only.
-            Reload to try again — saving without the full category list
-            could remove this product&apos;s category assignment.
+            Categories could not load. Reload.
           </Notice>
         ) : null}
         {!categoryRead.unavailable && categoryRead.skipped > 0 ? (
@@ -239,8 +227,7 @@ export default async function EditCatalogProductPage({
         ) : null}
         {detail.inventoryUnavailable ? (
           <Notice kind="warning">
-            Stock figures could not be read, so stock fields below show
-            defaults. Check Inventory for the real stock.
+            Stock could not load. Check Inventory.
           </Notice>
         ) : null}
         {!detail.inventoryUnavailable && detail.inventorySkipped > 0 ? (
@@ -255,8 +242,7 @@ export default async function EditCatalogProductPage({
         ) : null}
         {mediaRead.unavailable ? (
           <Notice kind="warning">
-            Product images could not be read. You can still add new images
-            below, or reload to try again.
+            Images could not load.
           </Notice>
         ) : null}
         {!mediaRead.unavailable && mediaRead.skipped > 0 ? (
@@ -281,9 +267,7 @@ export default async function EditCatalogProductPage({
                 : ""}
             </p>
             <p className="aa-muted">
-              To publish, a product needs a name, a description, a visible
-              category, at least one image, and an active variant with a price
-              and stock.
+              Needs name, category, image, price and stock.
             </p>
             <PublicationActions
               productId={product.id}
