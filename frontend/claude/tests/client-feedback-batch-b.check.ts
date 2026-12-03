@@ -175,9 +175,9 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("sm:hidden");
     expect(card).toContain("hidden flex-col");
     expect(card).toContain("sm:flex");
-    // Centred 16px in from the left (Fahim, 2026-12-03: a bit more to the side):
-    // size text stays fully inside the frame and clear of the collar.
-    expect(card).toContain("left-4 top-6");
+    // Centred 8px in from the left (Fahim, 2026-12-03: noticeably more left):
+    // size text stays as visible as possible and clear of the collar.
+    expect(card).toContain("left-2 top-6");
     // Sold out covers the whole photo: light blur overlay + STOCK OUT across the middle.
     expect(card).toContain("backdrop-blur-[2px]");
     expect(card).toContain("Stock out");
