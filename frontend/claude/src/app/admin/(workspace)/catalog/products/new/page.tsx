@@ -24,7 +24,7 @@ export default async function NewCatalogProductPage() {
       <div className="space-y-6">
         <PageHeader
           title="Add product"
-          description="Create a product with pricing, variants, badges and SEO. Photos can be staged below and are attached when you save."
+          description="Add a new product."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Catalog / Products
@@ -32,9 +32,7 @@ export default async function NewCatalogProductPage() {
         </PageHeader>
         {categoryRead.unavailable ? (
           <Notice kind="warning">
-            Category options could not be read. You can still create the
-            product and assign its categories afterwards from the edit
-            page.
+            Categories could not load. Add later.
           </Notice>
         ) : null}
         {!categoryRead.unavailable && categoryRead.skipped > 0 ? (
