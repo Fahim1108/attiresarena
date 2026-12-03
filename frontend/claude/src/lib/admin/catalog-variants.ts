@@ -791,8 +791,9 @@ export function parseTagsInput(input: string): string[] {
 // depth-≤3 hierarchy (migration 20261115000200, admin_save_category):
 //   Primary category   = depth 1 (parent_id is null)
 //   Secondary category = depth 2 (parent is a primary category)
-//   Sub-category       = depth 3 (legacy; the UI never creates new ones,
-//                        but existing depth-3 rows keep working)
+// Two levels only (owner decision 2026-12-04: sub-category removed).
+// Legacy depth-3 rows are not displayed or used anywhere in admin or
+// storefront UI; the DB rows themselves are left untouched.
 // Level is DERIVED from the parent chain, never stored: a stored level
 // column could drift from parent_id, while the chain is the truth the
 // database already enforces (cycle rejection + max depth 3).
@@ -832,11 +833,12 @@ export function categoryLevel(
   return depth;
 }
 
-/** Owner-facing level name for a depth (depths beyond 3 read as sub-category). */
+/** Owner-facing level name for a depth. Depths beyond 2 are legacy
+ * rows that are not displayed; they read as secondary here only so a
+ * stray render never invents a third level. */
 export function categoryLevelName(depth: number): string {
   if (depth <= 1) return "Primary category";
-  if (depth === 2) return "Secondary category";
-  return "Sub-category";
+  return "Secondary category";
 }
 
 /** Depth-1 categories, in list order. */
@@ -887,7 +889,7 @@ export function validateCategoryAssignment(
   return null;
 }
 
-export type CategoryLevelChoice = "primary" | "secondary" | "sub";
+export type CategoryLevelChoice = "primary" | "secondary";
 
 /**
  * Derive the primary + secondary pair a product form should show for a
@@ -958,10 +960,9 @@ export function deriveCategoryPair(
 
 /**
  * Validate the level a category form assigns against its chosen parent.
- * "sub" covers existing depth-3 rows being edited: they may move up (to a
- * primary parent, or to no parent) but never deeper. Returns an error
- * message or null. Self/descendant exclusion and the depth-3 database
- * rule are enforced separately (UI options + admin_save_category).
+ * Two levels only: primary (no parent) or secondary (parent must be a
+ * primary). Returns an error message or null. Self/descendant
+ * exclusion stays with the database (admin_save_category).
  */
 export function validateCategoryLevelChoice(
   level: CategoryLevelChoice,
@@ -974,24 +975,11 @@ export function validateCategoryLevelChoice(
     }
     return null;
   }
-  if (level === "secondary") {
-    if (parentId === null) {
-      return "A secondary category needs a primary category as its parent.";
-    }
-    if (categoryLevel(flat, parentId) !== 1) {
-      return "A secondary category's parent must be a primary category.";
-    }
-    return null;
+  if (parentId === null) {
+    return "A secondary category needs a primary category as its parent.";
   }
-  // level === "sub": keep the row at depth ≤ 3; moving under a depth-2
-  // parent keeps depth 3, moving under a primary (or none) promotes it.
-  if (parentId === null) return null;
-  const parentDepth = categoryLevel(flat, parentId);
-  if (parentDepth === null) {
-    return "The chosen parent category no longer exists.";
-  }
-  if (parentDepth > 2) {
-    return "A sub-category cannot be moved under another sub-category.";
+  if (categoryLevel(flat, parentId) !== 1) {
+    return "A secondary category's parent must be a primary category.";
   }
   return null;
 }
