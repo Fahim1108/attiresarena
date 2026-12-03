@@ -37,7 +37,7 @@ describe("security headers", () => {
   });
 
   it("CSP allows the scripts the site actually runs (Next, Pixel, GA)", () => {
-    expect(CONTENT_SECURITY_POLICY).toContain("script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com https://challenges.cloudflare.com");
+    expect(CONTENT_SECURITY_POLICY).toContain("script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com");
     expect(CONTENT_SECURITY_POLICY).toContain("style-src 'self' 'unsafe-inline'");
   });
 
@@ -48,7 +48,7 @@ describe("security headers", () => {
   });
 
   it("CSP allows the YouTube-nocookie product embed and its thumbnails", () => {
-    expect(CONTENT_SECURITY_POLICY).toContain("frame-src 'self' https://www.youtube-nocookie.com https://challenges.cloudflare.com");
+    expect(CONTENT_SECURITY_POLICY).toContain("frame-src 'self' https://www.youtube-nocookie.com");
         // The video slide loads the real thumbnail as a plain <img> from
         // i.ytimg.com — without this img-src entry the browser blocks it and
         // the thumbnail renders as a broken image (2026-11-29).
