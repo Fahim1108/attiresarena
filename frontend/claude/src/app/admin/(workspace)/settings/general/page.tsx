@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Download } from "lucide-react";
 import { Notice } from "@/components/admin/ui";
+import { Button } from "@/components/ui/Button";
 import {
   ContactDetailsForm,
   GeneralDisplayForm,
@@ -70,6 +72,28 @@ export default async function GeneralSettingsPage() {
             </Card>
           </>
         )}
+        <Card>
+          <CardHeader>
+            <CardTitle headingLevel="h2">Manual backup</CardTitle>
+            <CardDescription>
+              Download one JSON file with products, orders, customers and
+              settings to this device. Photo files are not included.
+              Keep the file private — it contains customer details.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form method="post" action="/api/admin/backup">
+              <Button
+                type="submit"
+                fullWidth
+                className="sm:w-auto"
+                leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+              >
+                Download backup
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </main>
   );
