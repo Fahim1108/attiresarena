@@ -47,7 +47,7 @@ export default async function CouponsPage() {
       <div className="space-y-6">
         <PageHeader
           title="Coupons"
-          description="Coupons are validated server-side. Usage counts come from recorded redemptions."
+          description="Manage coupons."
           actions={
             isSample ? undefined : (
               <Link className="aa-button" href="/admin/sales/coupons/new">
@@ -69,16 +69,13 @@ export default async function CouponsPage() {
           >
             <SampleBadge />
             <span>
-              Live coupon data is unavailable — the coupon data could not be
-              read. These sample rows are for testing the layout only. No
-              changes can be made, and no sample data is saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
 
         <Notice kind="info">
-          Coupons can be applied at checkout. Live redemption has not been
-          verified yet. The test panel below checks eligibility only.
+          Test before sharing. The test panel below checks eligibility only.
         </Notice>
         {usageTruncated ? (
           <Notice kind="warning">
@@ -171,7 +168,7 @@ export default async function CouponsPage() {
         <Card>
           <CardHeader>
             <CardTitle headingLevel="h2">Test coupon eligibility</CardTitle>
-            <CardDescription>Checks a code against the same server-side rules checkout will use. Nothing is applied or recorded.</CardDescription>
+            <CardDescription>Test a coupon code.</CardDescription>
           </CardHeader>
           <CardContent>
             <CouponTestPanel testAction={testCouponEligibility} />
