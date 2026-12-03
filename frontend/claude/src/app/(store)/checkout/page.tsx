@@ -7,7 +7,6 @@ import { Breadcrumbs } from "@/components/ui";
 import { getManualPaymentConfiguration } from "@/services";
 import { checkoutOrdersEnabled } from "@/lib/checkout/config";
 import { isProductionStorefront } from "@/lib/storefront-policy";
-import { resolveTurnstileConfig } from "@/lib/checkout/turnstile";
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getStorefrontContent();
@@ -20,7 +19,7 @@ export default async function CheckoutPage() {
     <div className="container py-6 sm:py-8">
       <Breadcrumbs items={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]} />
       <h1 className="mb-6 mt-4 text-balance font-serif text-4xl text-ink sm:text-5xl">Checkout</h1>
-      <CheckoutForm manualPaymentConfiguration={configuration} orderingEnabled={checkoutOrdersEnabled()} isProduction={isProductionStorefront()} turnstileSiteKey={resolveTurnstileConfig(process.env, isProductionStorefront()).clientSiteKey} />
+      <CheckoutForm manualPaymentConfiguration={configuration} orderingEnabled={checkoutOrdersEnabled()} isProduction={isProductionStorefront()} />
     </div>
   );
 }

@@ -23,7 +23,6 @@
   "vars": {
     "PRODUCTION_CHECKOUT_ORDERS": "1",
     "SUPABASE_URL": "https://euoannuvovsbwxjqnriw.supabase.co",
-    "SITE_URL": "https://attiresarena.com",
-    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGacObC-B38UUTvz"
+    "SITE_URL": "https://attiresarena.com"
   }
 }
