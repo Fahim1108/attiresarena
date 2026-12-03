@@ -122,7 +122,7 @@ export function SeoSettingsForm({
                 />
               </div>
             </div>
-            <p className="aa-hint">Leave empty to use the default title and description.</p>
+            <p className="aa-hint">Empty = default.</p>
           </div>
         ))}
       </div>
@@ -176,7 +176,7 @@ export function SeoExtendedForm({
             maxLength={500}
             placeholder="thrift shirts, menswear, Dhaka…"
           />
-          <p className="aa-hint">Comma-separated. Leave empty for no keywords tag.</p>
+          <p className="aa-hint">Separate with commas.</p>
         </div>
         <div className="aa-field">
           <label htmlFor="seo-og-title">Sharing title (Open Graph)</label>
@@ -211,8 +211,7 @@ export function SeoExtendedForm({
             placeholder="https://…"
           />
           <p className="aa-hint">
-            A full public image URL. The private social sharing image below
-            cannot be used here — sharing previews need a public URL.
+            Use a public image link.
           </p>
         </div>
         <div className="aa-field">
@@ -228,8 +227,7 @@ export function SeoExtendedForm({
             <option value="summary">Summary</option>
           </select>
           <p className="aa-hint">
-            Choosing a card type adds Twitter card tags using the sharing
-            title and description.
+            Twitter preview size.
           </p>
         </div>
         <div className="aa-field">
@@ -245,7 +243,7 @@ export function SeoExtendedForm({
             placeholder="https://attiresarena.com…"
           />
           <p className="aa-hint">
-            Leave empty to use the store&apos;s own address.
+            Empty = store address.
           </p>
         </div>
       </div>
@@ -279,8 +277,7 @@ export function SeoExtendedForm({
           </label>
         </div>
         <p className={styles.groupNote}>
-          Both off means search engines are asked not to index or follow.
-          The store stays hidden from search until you turn indexing on.
+          Off = hidden from Google.
         </p>
         <div className={styles.groupNote} aria-label="Robots preview">
           <p>
@@ -290,11 +287,7 @@ export function SeoExtendedForm({
             {preview.robotsTxt}
           </pre>
           <p style={{ marginTop: "0.25rem" }}>
-            Simplified preview. The live robots.txt follows the index
-            choice on the production store — it also disallows private
-            pages and links the sitemap when indexing is on — and always
-            refuses crawling on preview deployments. The follow choice is
-            a page-level directive, not a robots.txt rule.
+            Preview only.
           </p>
         </div>
       </fieldset>
@@ -335,10 +328,7 @@ export function SeoExtendedForm({
           </label>
         </div>
         <p className={styles.groupNote}>
-          The live sitemap follows these choices on the production store
-          when indexing is on; it returns empty while indexing is off or
-          on preview deployments. The home, about, contact, and FAQ pages
-          are always included.
+          Choose sitemap pages.
         </p>
       </fieldset>
       <fieldset className={styles.group} style={{ marginTop: "0.75rem" }}>
@@ -355,9 +345,7 @@ export function SeoExtendedForm({
             placeholder="Paste the token from Google Search Console…"
           />
           <p className="aa-hint">
-            From Search Console&apos;s HTML-tag method. It renders as a
-            google-site-verification meta tag on the store homepage so
-            Google can verify ownership. Leave empty to remove it.
+            Paste the Google code.
           </p>
         </div>
       </fieldset>
@@ -412,8 +400,8 @@ export function MarketingSettingsForm({
         </div>
         <p className={styles.panelNote}>
           {pixelId
-            ? "Configured — the Pixel loads on every store page."
-            : "Not configured — no Pixel code loads on the store."}
+            ? "Pixel is on."
+            : "Pixel is off."}
         </p>
         <div className="aa-form-grid">
           <div className="aa-field">
@@ -429,9 +417,7 @@ export function MarketingSettingsForm({
               placeholder="123456789012345…"
             />
             <p className="aa-hint">
-              Numbers only. Find it in Meta Events Manager → Data sources
-              → your Pixel — the number shown under its name. Clear the
-              field to stop loading the Pixel.
+              Numbers only.
             </p>
           </div>
         </div>
@@ -452,8 +438,8 @@ export function MarketingSettingsForm({
                     <span className={styles.eventDesc}>
                       {info.description}{" "}
                       {info.live
-                        ? "Fires today when the Pixel loads."
-                        : "Not wired yet — does not fire."}
+                        ? "Working."
+                        : "Not working yet."}
                     </span>
                   </span>
                 </label>
@@ -461,8 +447,7 @@ export function MarketingSettingsForm({
             })}
           </div>
           <p className={styles.groupNote}>
-            Only PageView fires today. The other events are stored here and
-            will fire once their pages are wired to send them.
+            Only PageView works now.
           </p>
         </fieldset>
       </section>
@@ -482,8 +467,8 @@ export function MarketingSettingsForm({
         </div>
         <p className={styles.panelNote}>
           {gaId
-            ? "Configured — Analytics loads on every store page."
-            : "Not configured — no Analytics code loads on the store."}
+            ? "Analytics is on."
+            : "Analytics is off."}
         </p>
         <div className="aa-form-grid">
           <div className="aa-field">
@@ -498,21 +483,16 @@ export function MarketingSettingsForm({
               placeholder="G-XXXXXXXXXX…"
             />
             <p className="aa-hint">
-              Starts with G-. Find it in Google Analytics → Admin → Data
-              Streams → Web — the Measurement ID. Clear the field to stop
-              loading Google Analytics.
+              Starts with G-.
             </p>
           </div>
         </div>
       </section>
       <p className="aa-hint" role="note">
-        SMS is not connected: no provider is set up and no message is
-        sent from this panel. SMS settings will return when a provider
-        is added.
+        SMS is not set up.
       </p>
       <p className="aa-hint" style={{ marginTop: "0.25rem" }}>
-        Saving applies on the next page load — tracking code starts or stops
-        loading then.
+        Changes apply after save.
       </p>
       <div className="aa-form-actions">
         <SubmitButton>Save marketing settings</SubmitButton>
@@ -537,13 +517,7 @@ export function CustomCodeForm({
     <form action={formAction}>
       <FormMessage state={state} />
       <div className={styles.riskNote} role="note">
-        <strong>Read this before saving.</strong> Custom code runs on every
-        page of the store. Wrong code can break the site for every visitor,
-        slow pages down, or send visitor data somewhere you did not intend.
-        Only the owner can save or remove it. Never paste code you do not
-        understand, and never put passwords, API keys or secrets in here —
-        this code is visible to anyone who views the page. To stop the code
-        running, clear the box and save.
+        <strong>Careful.</strong> Wrong code can break the site. Never paste passwords or secret keys.
       </div>
       <div className="aa-form-grid">
         <div className="aa-field aa-field--full">
