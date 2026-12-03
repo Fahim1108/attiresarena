@@ -68,8 +68,10 @@
  * when a data call itself fails (unconfigured project-ref check, HTTP
  * error, invalid response, network/timeout). That collapse used to be
  * silent (the adapter returned []); it is now logged and signalled.
- * The feed is UNAVAILABLE only when BOTH sources fail (or the config
- * check fails); one working source still renders its products.
+ * The feed is UNAVAILABLE when BOTH sources fail (or the config
+ * check fails), and also when one source fails with nothing visible
+ * (production: empty allowlist + failed admin feed must not render
+ * as "0 products"); one working source with products still renders.
  *
  * RPC MECHANICS (parent-verified from migration 20261026000100):
  * published_thrift_catalogue is a plain SQL aggregate that COALESCEs
@@ -664,16 +666,28 @@ export function feedHealthStatus(health: StorefrontFeedHealth): FeedHealthStatus
 }
 
 /**
- * The storefront failure signal: true ONLY when the catalogue data
- * cannot be read at all — the public config check fails, or BOTH feed
- * sources fail. One working source means the catalogue is available
- * (possibly partial), never "unavailable". Listing pages show the
- * "catalogue unavailable" state only when this is true AND the
- * rendered list is empty, so review/preview products still render
- * normally when present.
+ * The storefront failure signal: true when the catalogue data cannot
+ * be read at all — the public config check fails, or BOTH feed
+ * sources fail — AND when one source fails while the merged feed is
+ * empty. That last case is the production shape (allowlist empty,
+ * admin-published shirts are the real catalogue): a transient
+ * published-admin failure beside a successful empty allowlist used
+ * to render "All Products (0) / No products found" instead of the
+ * honest unavailable state (live /shop, 2026-12-03). One working
+ * source WITH products still renders (possibly partial), never
+ * "unavailable". Listing pages show the "catalogue unavailable"
+ * state only when this is true AND the rendered list is empty, so
+ * review/preview products still render normally when present.
  */
 export function deriveFeedUnavailable(
-  health: Pick<StorefrontFeedHealth, "configured" | "allowlistOk" | "publishedOk">,
+  health: Pick<
+    StorefrontFeedHealth,
+    "configured" | "allowlistOk" | "publishedOk" | "visibleCount"
+  >,
 ): boolean {
-  return !health.configured || (!health.allowlistOk && !health.publishedOk);
+  if (!health.configured) return true;
+  if (!health.allowlistOk && !health.publishedOk) return true;
+  return (
+    (!health.allowlistOk || !health.publishedOk) && health.visibleCount === 0
+  );
 }
