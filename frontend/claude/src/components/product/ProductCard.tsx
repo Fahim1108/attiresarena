@@ -61,20 +61,19 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
             {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
           </span>
         </Link>
-        {/* Phones: the size sticker is a diagonal pill in the top-left corner — rotated -45° and centred 24px in from the corner so the whole round badge stays visible (centred on the very corner, half of it was clipped off by the frame edge). From sm up it sits in the badge stack as before. */}
-        <span className="pointer-events-none absolute left-6 top-6 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-45 sm:hidden">
-          <ProductSizeBadge product={product} />
-        </span>
+        {/* Sold out: light blur over the whole photo with STOCK OUT across the middle (Fahim, 2026-12-03). pointer-events-none keeps the card link clickable; the size badge stays above it. */}
         {soldOut && (
-          <span className="pointer-events-none absolute right-2 top-2 z-10 sm:hidden">
-            <Badge tone="primary">Sold out</Badge>
+          <span className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-white/35 backdrop-blur-[2px]">
+            <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-sm">Stock out</span>
           </span>
         )}
-        <div className="pointer-events-none absolute left-3 top-2 hidden flex-col items-start gap-1 sm:left-2.5 sm:top-2.5 sm:flex">
+        {/* Phones: the size sticker is a diagonal pill in the top-left corner — rotated -45° and centred 20px in from the corner: a bit further left so it reads clearly, but not so far that the size text (e.g. 3XL) slips into the corner or gets clipped, and clear of the collar. From sm up it sits in the badge stack as before. */}
+        <span className="pointer-events-none absolute left-5 top-6 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-45 sm:hidden">
           <ProductSizeBadge product={product} />
-          {soldOut ? (
-            <Badge tone="primary">Sold out</Badge>
-          ) : (
+        </span>
+        <div className="pointer-events-none absolute left-3 top-2 z-10 hidden flex-col items-start gap-1 sm:left-2.5 sm:top-2.5 sm:flex">
+          <ProductSizeBadge product={product} />
+          {soldOut ? null : (
             <>
               {cfg.showDiscountBadge && off > 0 && <Badge>{off}% off</Badge>}
               {product.badges.includes("new") && <Badge tone="outline">New</Badge>}
