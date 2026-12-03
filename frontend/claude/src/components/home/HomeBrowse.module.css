@@ -87,56 +87,5 @@
 
 @media(min-width:1024px){.categories{grid-template-columns:repeat(7,minmax(0,1fr))}}
 
-/* Secondary names revealed over the tile photo on hover / keyboard
-   focus (2026-12-04). Touch devices never see the overlay — tapping
-   the tile opens the primary page, which lists the same names. */
-.categoryItem { position: relative; }
-.category { position: relative; height: 100%; }
+.category { height: 100%; }
 .categoryLink { display: block; color: inherit; }
-.secondaries {
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  position: absolute;
-  inset: 0 0 auto 0;
-  max-height: calc(100% - 34px);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.96);
-  border-bottom: 1px solid #eaeaea;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity var(--motion-normal), transform var(--motion-normal), visibility var(--motion-normal);
-  z-index: 2;
-}
-.secondaryLink {
-  display: block;
-  padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #171717;
-}
-.secondaryLink:hover, .secondaryLink:focus-visible {
-  background: #f7ecec;
-  color: #6b0202;
-  outline: none;
-}
-.categoryItem:focus-within .secondaries {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .categoryItem:hover .secondaries {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .secondaries { transition: none; transform: none; }
-}
