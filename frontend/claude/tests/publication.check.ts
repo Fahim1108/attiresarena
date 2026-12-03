@@ -329,17 +329,34 @@ describe("feed health status", () => {
 });
 
 describe("feed failure signal", () => {
-  it("is unavailable only when unconfigured or when both sources fail", () => {
-    const both = { configured: true, allowlistOk: true, publishedOk: true };
+  it("is unavailable when unconfigured, both sources fail, or one fails with an empty feed", () => {
+    const both = {
+      configured: true,
+      allowlistOk: true,
+      publishedOk: true,
+      visibleCount: 24,
+    };
     expect(deriveFeedUnavailable(both)).toBe(false);
+    // Partial failure WITH visible products still renders.
     expect(deriveFeedUnavailable({ ...both, publishedOk: false })).toBe(false);
     expect(deriveFeedUnavailable({ ...both, allowlistOk: false })).toBe(false);
+    // Production shape (allowlist empty, admin feed is the catalogue):
+    // one failed source + nothing visible is unavailable, never a
+    // misleading "0 products" (live /shop first load, 2026-12-03).
+    expect(
+      deriveFeedUnavailable({ ...both, publishedOk: false, visibleCount: 0 }),
+    ).toBe(true);
+    expect(
+      deriveFeedUnavailable({ ...both, allowlistOk: false, visibleCount: 0 }),
+    ).toBe(true);
+    // Genuinely empty catalogue (both succeed, zero rows) stays empty.
+    expect(deriveFeedUnavailable({ ...both, visibleCount: 0 })).toBe(false);
     expect(
       deriveFeedUnavailable({ ...both, allowlistOk: false, publishedOk: false }),
     ).toBe(true);
     expect(deriveFeedUnavailable({ ...both, configured: false })).toBe(true);
   });
-  it("agrees with feed health status: unavailable if and only if the signal is true", () => {
+  it("agrees with feed health status when nothing is visible and no partial-empty case applies", () => {
     const counts = {
       allowlistCount: 0,
       publishedCount: 0,
@@ -354,8 +371,10 @@ describe("feed failure signal", () => {
       for (const allowlistOk of [true, false]) {
         for (const publishedOk of [true, false]) {
           const health = { configured, allowlistOk, publishedOk, ...counts };
+          // With nothing visible, partial failure is also unavailable
+          // on the storefront; staff health still calls it "partial".
           expect(deriveFeedUnavailable(health)).toBe(
-            feedHealthStatus(health) === "unavailable",
+            feedHealthStatus(health) !== "ok",
           );
         }
       }
