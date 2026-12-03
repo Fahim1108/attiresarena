@@ -104,12 +104,6 @@ import { StatusBadge } from "@/components/design-system/StatusBadge";
  * share the promises from startDashboardLoad, they never re-fetch.
  */
 
-const GRANULARITY_LABELS: Record<RevenueGranularity, string> = {
-  day: "Daily",
-  week: "Weekly",
-  month: "Monthly",
-};
-
 /**
  * KPI value variants: most cards count up to a real number; a card
  * whose section failed to load shows static text (an em dash) instead
@@ -282,8 +276,7 @@ function UnavailableDashboard({ message }: { message: string }) {
         <PageHeader title="Dashboard" description="Sales, orders and stock at a glance." />
         <Notice kind="error">{message}</Notice>
         <p className="aa-muted">
-          No data is shown because the store database could not be reached from
-          this environment. Nothing here is estimated or filled in.
+          Data could not be loaded.
         </p>
       </div>
     </main>
@@ -351,7 +344,7 @@ async function DashboardWarnings({ load }: { load: DashboardLoad }) {
   const messages: string[] = [];
   if (warnings.failedSections.length > 0) {
     messages.push(
-      `Some dashboard sections could not be loaded: ${warnings.failedSections.join(", ")}. The affected numbers are shown as zero until the data is reachable.`,
+      `Some data could not be loaded.`,
     );
   }
   if (warnings.ordersTruncated) {
@@ -361,7 +354,7 @@ async function DashboardWarnings({ load }: { load: DashboardLoad }) {
   }
   if (warnings.orderItemsTruncated) {
     messages.push(
-      "Best and least sellers cover only the 1,000 most recent order items, so older sales in this period may be missing.",
+      "Based on recent orders.",
     );
   }
   if (warnings.incompleteTruncated) {
@@ -507,7 +500,7 @@ async function RevenueSection({
     <div className="grid gap-6 xl:grid-cols-3">
       <ChartCard
         title="Revenue"
-        description={`${GRANULARITY_LABELS[granularity]} totals in the selected period, with the previous period alongside. Revenue is the sum of order totals excluding cancelled and returned orders, including delivery charges.`}
+        description={`Revenue for the selected period.`}
         headingLevel="h2"
         className="xl:col-span-2"
         footer={
@@ -587,7 +580,7 @@ async function SellersSection({ load }: { load: DashboardLoad }) {
     <div className="grid gap-6 xl:grid-cols-2">
       <ChartCard
         title="Best-selling products"
-        description="By revenue in the selected period, excluding cancelled and returned orders."
+        description="Top products by sales."
         headingLevel="h2"
         actions={
           <ViewAllLink href="/admin/catalog/products">
@@ -616,7 +609,7 @@ async function SellersSection({ load }: { load: DashboardLoad }) {
       </ChartCard>
       <ChartCard
         title="Least-selling products"
-        description="Fewest units sold in the selected period, among products with at least one sale. Excludes cancelled and returned orders."
+        description="Lowest selling products."
         headingLevel="h2"
         actions={
           <ViewAllLink href="/admin/catalog/products">
@@ -731,7 +724,7 @@ async function LowStockSection({ load }: { load: DashboardLoad }) {
   return (
     <DashboardPanel
       title="Low-stock alerts"
-      description="Variants at or below their low-stock threshold, lowest stock first."
+      description="Low stock items."
       actions={
         <ViewAllLink href="/admin/catalog/inventory">
           View inventory
@@ -744,7 +737,7 @@ async function LowStockSection({ load }: { load: DashboardLoad }) {
         <EmptyState
           icon={<AlertTriangle size={24} strokeWidth={1.4} aria-hidden="true" />}
           title="No low-stock items"
-          description="Every variant is above its low-stock threshold."
+          description="Stock looks good."
         />
       ) : (
         <div className="aa-table-scroll">
@@ -801,7 +794,7 @@ export default async function AdminDashboard({
 
   if (!adminConfiguration()) {
     return (
-      <UnavailableDashboard message="Data unavailable — Supabase is not configured in this environment." />
+      <UnavailableDashboard message="Data could not be loaded." />
     );
   }
   const session = await requireStaff();
@@ -974,7 +967,7 @@ export default async function AdminDashboard({
 
         <DashboardPanel
           title="Catalog"
-          description="Products, variants, images, and stock are managed in the catalog."
+          description="Manage products and stock."
         >
           <p>
             Add products, edit variants, and track stock from the catalog
@@ -991,9 +984,7 @@ export default async function AdminDashboard({
         </DashboardPanel>
 
         <Notice kind="info">
-          Revenue is the sum of order totals excluding cancelled and returned
-          orders, including delivery charges. Payment verification and online
-          payment are not connected yet; all orders here are Cash on Delivery.
+          Orders are Cash on Delivery.
         </Notice>
       </div>
     </main>
