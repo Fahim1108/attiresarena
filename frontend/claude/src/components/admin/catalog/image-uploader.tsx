@@ -304,7 +304,7 @@ export function ImageUploader({
     <section id="product-images" aria-label="Product images">
       <Panel
         title={`Images (${images.length}/${MAX_PRODUCT_IMAGES})`}
-        description="Images are stored privately in Supabase Storage and shown with short-lived signed URLs. The first image is the main image."
+        description="First image is the main image."
       >
         {message ? (
           <p

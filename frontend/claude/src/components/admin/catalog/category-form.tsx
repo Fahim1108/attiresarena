@@ -332,9 +332,7 @@ export function CategoryForm({
             ]}
           />
           <p className="aa-hint">
-            Primary categories sit at the top level. Secondary categories
-            must belong to a primary. Sub-categories are legacy third-level
-            entries and cannot be created here.
+            Secondary needs a primary.
           </p>
           {errorText("category_level", "level")}
         </div>
@@ -378,7 +376,7 @@ export function CategoryForm({
                 ? primaries.length === 0
                   ? "Create a primary category first — a secondary category needs a primary parent."
                   : "A secondary category must belong to a primary category."
-                : "Categories may be at most 3 levels deep. A category cannot be moved under itself or one of its children."}
+                : "Max 3 levels."}
           </p>
           {errorText("parent_id", "parent")}
         </div>
@@ -395,8 +393,7 @@ export function CategoryForm({
             aria-describedby={describedBy("sort_position", "sort")}
           />
           <p className="aa-hint">
-            Lower numbers sort first among siblings. Use the up/down buttons
-            in the list for quick reordering.
+            Lower number shows first.
           </p>
           {errorText("sort_position", "sort")}
         </div>
@@ -474,8 +471,7 @@ export function CategoryForm({
             Visible (published)
           </label>
           <p className="aa-hint">
-            Visibility here is the admin record state; storefront category
-            display follows existing publication behaviour.
+            Show or hide category.
           </p>
         </div>
       </div>

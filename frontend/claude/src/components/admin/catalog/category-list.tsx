@@ -42,7 +42,7 @@ export function CategoryList({
     return (
       <EmptyState
         title="No categories yet"
-        description="Create your first category to organise products. Categories may be nested up to 3 levels deep."
+        description="Add a category."
       />
     );
   }

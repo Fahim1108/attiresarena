@@ -64,8 +64,7 @@ export function InventoryAdjustForm({
             required
           />
           <p className="aa-hint">
-            Positive to add stock, negative to remove. Zero is not allowed,
-            and stock can never drop below the reserved quantity.
+            Plus adds, minus removes.
           </p>
         </div>
         <div className="aa-field">

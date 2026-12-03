@@ -108,11 +108,7 @@ export function MainSizesEditor({
   return (
     <div>
       <p className="aa-muted">
-        Sizes listed here work without adding variants below: customers
-        can select them on the product page. Each size carries its own
-        stock, set below, and uses the prices from the Pricing section
-        above. If a size already exists under Variants, edit it there
-        instead of adding it here.
+        Add sizes and stock.
       </p>
       <div className="aa-form-grid">
         <div className="aa-field">
