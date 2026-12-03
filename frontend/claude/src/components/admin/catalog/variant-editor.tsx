@@ -190,10 +190,7 @@ export function VariantEditor({
   return (
     <div>
       <p className="aa-muted">
-        Each variant is one size and color combination with its own price and
-        stock. Leave the list empty for a simple product: a single default
-        variant (One Size / Standard) is created from the Pricing section
-        above.
+        Size + color, price and stock.
       </p>
       <p className="aa-hint">
         Needs at least one active variant priced above ৳0 with stock
