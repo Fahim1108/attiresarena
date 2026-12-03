@@ -668,6 +668,7 @@ export function ProductForm({
 
           <Panel title="Visibility" id="section-visibility">
             <RadioOptionGroup
+              variant="switch"
               name="status"
               ariaLabel="Product status"
               describedBy={describedBy("status", "product-status")}

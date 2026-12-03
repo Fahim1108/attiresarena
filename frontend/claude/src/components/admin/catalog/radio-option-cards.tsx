@@ -30,16 +30,20 @@ export function RadioOptionGroup({
   ariaLabelledBy,
   describedBy,
   options,
+  variant = "buttons",
 }: {
   name: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
   describedBy?: string;
   options: RadioOptionChoice[];
+  /** "buttons": individual capsule buttons. "switch": one sliding
+      switch track (two options, e.g. Active/Inactive). */
+  variant?: "buttons" | "switch";
 }) {
   return (
     <div
-      className="aa-radio-cards"
+      className={`aa-radio-cards aa-radio-cards--${variant}`}
       role="radiogroup"
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
