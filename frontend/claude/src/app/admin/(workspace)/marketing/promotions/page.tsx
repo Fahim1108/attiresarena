@@ -33,7 +33,7 @@ export default async function PromotionsPage() {
       <div className="space-y-6">
         <PageHeader
           title="Promotions"
-          description="Promotional banners and tracking integrations. Coupon campaigns live under Coupons."
+          description="Banners and tracking."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Marketing
@@ -54,14 +54,11 @@ export default async function PromotionsPage() {
         </Card>
         {settings === undefined ? (
           <Notice kind="info">
-            Tracking and custom-code settings can only be changed by the
-            owner. Banner campaigns below are available to you.
+            Owner only for tracking and code.
           </Notice>
         ) : settings === null ? (
           <Notice kind="warning">
-            Marketing settings could not be loaded. Banner campaigns below
-            still work; tracking settings need the settings tables.
-            Try again later.
+            Settings could not be loaded.
           </Notice>
         ) : (
           <>
@@ -88,8 +85,7 @@ export default async function PromotionsPage() {
                   <CustomCodeForm action={saveCustomCode} settings={settings} />
                 ) : (
                   <Notice kind="info">
-                    Custom code can only be changed by the owner. Ask the owner
-                    to save or remove header and footer code.
+                    Owner only.
                   </Notice>
                 )}
               </CardContent>
@@ -115,7 +111,7 @@ export default async function PromotionsPage() {
               <BannerList
                 banners={promos}
                 emptyTitle="No promotional banners yet"
-                emptyDescription="Add a promotional banner above. Promotional banners replace the built-in promotions on the next page load; a banner whose image cannot be served is skipped."
+                emptyDescription="Add a banner."
                 editHref={(id) => `/admin/content/banners?edit=${id}`}
               />
             )}
