@@ -963,6 +963,9 @@ export function applyNavigationOverride(
       missing.push(item);
       continue;
     }
+    // Flag it as a primary category so the hamburger menu groups
+    // it under "Category" like the inserted primaries.
+    existing.isCategory = true;
     const childHrefs = new Set((existing.children ?? []).map((c) => c.href));
     const extra = (item.children ?? []).filter((c) => !childHrefs.has(c.href));
     if (extra.length > 0) {
