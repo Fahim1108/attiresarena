@@ -44,6 +44,10 @@ export interface NavItem {
   href: string;
   children?: NavItem[];
   highlight?: boolean;
+  /** Primary-category item: the hamburger menu groups these under
+   *  a single "Category" item (owner request 2026-12-04); the
+   *  desktop nav keeps them as top-level items. */
+  isCategory?: boolean;
 }
 
 export interface CtaLink {
