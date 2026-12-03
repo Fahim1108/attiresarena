@@ -67,8 +67,8 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
             <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-sm">Stock out</span>
           </span>
         )}
-        {/* Phones: the size sticker is a diagonal pill in the top-left corner — rotated -45° and centred 20px in from the corner: a bit further left so it reads clearly, but not so far that the size text (e.g. 3XL) slips into the corner or gets clipped, and clear of the collar. From sm up it sits in the badge stack as before. */}
-        <span className="pointer-events-none absolute left-5 top-6 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-45 sm:hidden">
+        {/* Phones: the size sticker is a diagonal pill in the top-left corner — rotated -45° and centred 16px in from the left edge (Fahim, 2026-12-03: a bit more to the side): the pill tip may kiss the frame edge, but the size text (e.g. 3XL) stays fully inside and clear of the collar. From sm up it sits in the badge stack as before. */}
+        <span className="pointer-events-none absolute left-4 top-6 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-45 sm:hidden">
           <ProductSizeBadge product={product} />
         </span>
         <div className="pointer-events-none absolute left-3 top-2 z-10 hidden flex-col items-start gap-1 sm:left-2.5 sm:top-2.5 sm:flex">
