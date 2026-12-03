@@ -42,7 +42,7 @@ export function GarmentWorkspace({product,garment,editable,slots}:{product:Produ
    </fieldset>
    <dl className="aa-fact-grid"><div><dt>Garment ID</dt><dd>{garment.source_id}</dd></div><div><dt>Product type</dt><dd>Single physical garment</dd></div></dl></section>},
   {id:'media',label:'2. Media',content:<>
-   <section className="aa-panel"><h2>Original photograph</h2><p>The intake photograph is preserved unchanged and remains the image customers see for this garment.</p>
+   <section className="aa-panel"><h2>Original photograph</h2><p>Original photo.</p>
    <Image className="aa-original-photo" src={garment.image_path} alt={product.name} width={240} height={300}/></section>{slots.media}</>},
   {id:'taxonomy',label:'3. Category',content:slots.taxonomy},
   {id:'size',label:'4. Size',content:<section className="aa-panel" key={k}><h2>Actual size and measurements</h2><p>Record the real garment. Leave unknown values blank; nothing here creates size variants.</p>
@@ -53,14 +53,14 @@ export function GarmentWorkspace({product,garment,editable,slots}:{product:Produ
    <label>Length (inches)<input {...f} name="length_inches" type="number" inputMode="decimal" min="0.01" max="100" step="0.01" defaultValue={garment.length_inches??''}/></label>
    <label>Condition<select {...f} name="condition" defaultValue={garment.condition||''}><option value="">Not recorded</option>{garmentConditions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    </fieldset></section>},
-  {id:'inventory',label:'5. Price & stock',content:<><section className="aa-panel" key={k}><h2>Price and physical quantity</h2><p>This is one original garment. Quantity is 1 while it is on hand and 0 once it is gone; it can never exceed one.</p>
+  {id:'inventory',label:'5. Price & stock',content:<><section className="aa-panel" key={k}><h2>Price and physical quantity</h2><p>Only 1 piece.</p>
    <fieldset className="aa-fields" disabled={off}><legend className="aa-sr-only">Price and quantity</legend>
    <label>Price (BDT)<input {...f} name="price" inputMode="decimal" defaultValue={price(garment.price_minor)}/></label>
    <label>Physical quantity<select {...f} name="stock_quantity" defaultValue={String(garment.stock_quantity)}><option value="0">0 — no physical stock</option><option value="1">1 — one original garment</option></select></label>
    </fieldset></section>{slots.inventory}</>},
   {id:'attributes',label:'6. Attributes',content:<section className="aa-panel" key={k}><h2>Garment attributes</h2>
    <fieldset className="aa-choice-grid" disabled={off}><legend>Choose all that apply</legend>{shirtAttributes.map(a=><label key={a} className="aa-choice"><input {...f} type="checkbox" name="attributes" value={a} defaultChecked={garment.attributes.includes(a)}/>{a}</label>)}</fieldset></section>},
-  {id:'seo',label:'7. SEO',content:<section className="aa-panel" key={k}><h2>Search appearance</h2><p>Saved with the draft. Public metadata does not change until a publication workflow exists.</p>
+  {id:'seo',label:'7. SEO',content:<section className="aa-panel" key={k}><h2>Search appearance</h2><p>Draft only.</p>
    <fieldset className="aa-form" disabled={off}><legend className="aa-sr-only">SEO</legend>
    <label>SEO title<input {...f} name="seo_title" maxLength={70} defaultValue={garment.seo_title||''}/></label>
    <label htmlFor={formId+'-seo'}>SEO description</label><textarea {...f} id={formId+'-seo'} name="seo_description" rows={3} maxLength={160} defaultValue={garment.seo_description||''}/>

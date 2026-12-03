@@ -402,10 +402,7 @@ export function AdminShell({
       <details className="aa-unavailable">
         <summary>Service availability</summary>
         <p>
-          Orders, reporting, products, customers and coupons are connected
-          through this panel. Payment verification and online payment are not
-          connected yet. Abandoned-checkout marking runs only from scheduled
-          SQL, not automatically.
+          Online payment is not set up.
         </p>
       </details>
       <Link className="aa-visit-store" href="/" title="Visit store">

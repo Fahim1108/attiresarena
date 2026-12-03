@@ -23,5 +23,5 @@ export function AcceptInviteForm(){
  {state.error&&<p role="alert">{state.error}</p>}
  <button disabled={pending}>{pending?'Saving securely…':'Set Staging password'}</button>
  </form>}
- <p>Owner access is assigned separately by an authorized operator. Administration requires TOTP MFA.</p></>;
+ <p>MFA required.</p></>;
 }
