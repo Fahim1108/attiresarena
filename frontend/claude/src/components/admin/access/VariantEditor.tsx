@@ -14,7 +14,7 @@ export function VariantEditor({target,variant,newId}:{target:Target;variant?:z.i
  <label>Actual color<input name="color" defaultValue={variant?.color||''} maxLength={80} required/></label>
  <label>Regular price (BDT)<input name="price" inputMode="decimal" defaultValue={variant?editablePrice(variant.price_minor):''} required/></label>
  <label>Sale price (BDT, optional)<input name="sale_price" inputMode="decimal" defaultValue={variant?.sale_price_minor!=null?editablePrice(variant.sale_price_minor):''}/></label>
- </div><label><input type="checkbox" name="active" defaultChecked={variant?.active||false}/> Active SKU</label><p>A new SKU starts with zero stock. Record physical inventory separately. This does not publish the product.</p>
+ </div><label><input type="checkbox" name="active" defaultChecked={variant?.active||false}/> Active SKU</label><p>Starts with 0 stock.</p>
  <button disabled={pending}>{pending?'Saving SKU…':variant?'Save SKU':'Create SKU'}</button>{state.error&&<p role="alert">{state.error}</p>}{state.success&&<p role="status">{state.success}</p>}</form></section>;
 }
 export function StockEditor({target,variantId}:{target:Target;variantId:string}){
