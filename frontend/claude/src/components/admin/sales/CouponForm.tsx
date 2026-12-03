@@ -189,8 +189,7 @@ export function CouponForm({
             </label>
           </span>
           <p className="aa-hint">
-            First-order coupons only validate for a signed-in customer with no prior orders
-            and no prior coupon redemptions. Guests cannot use them.
+            First order only. Login needed.
           </p>
         </div>
       </div>

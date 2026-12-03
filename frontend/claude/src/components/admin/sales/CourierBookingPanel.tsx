@@ -46,8 +46,7 @@ function CourierBooked({ shipment }: { shipment: ShipmentSummary }) {
         </div>
       </dl>
       <p className={styles.note}>
-        Steadfast has no cancel button here — a booked parcel is cancelled
-        from the Steadfast portal or through a return request.
+        Cancel in Steadfast.
       </p>
     </div>
   );
@@ -56,9 +55,7 @@ function CourierBooked({ shipment }: { shipment: ShipmentSummary }) {
 function CourierNotConfigured() {
   return (
     <p role="status" className="aa-notice aa-notice--info">
-      Steadfast is not configured. Ask the owner to add the Steadfast API
-      keys to the server settings — until then, no parcel can be booked
-      from this panel.
+      Steadfast is not set up.
     </p>
   );
 }
@@ -66,9 +63,7 @@ function CourierNotConfigured() {
 function CourierUnavailable() {
   return (
     <p role="status" className="aa-notice aa-notice--warning">
-      Courier booking status could not be loaded. The database setup for
-      courier bookings may not be applied yet. Booking is unavailable
-      until it loads, so a parcel is never booked blind.
+      Courier status could not load.
     </p>
   );
 }
@@ -117,9 +112,7 @@ function CourierBookForm({
         {recipientPhone}).
       </p>
       <p className={styles.warning}>
-        This creates a real parcel — Steadfast has no test mode. If the
-        booking fails, check the Steadfast portal before trying again, so
-        a second parcel is not created.
+        Real booking. Check Steadfast if it fails.
       </p>
       <div className="aa-form-actions">
         <button
@@ -149,9 +142,7 @@ function CourierBookForm({
               delivery address saved on this order.
             </p>
             <p>
-              This is a real booking and cannot be undone from this panel.
-              If anything fails, check the Steadfast portal before trying
-              again.
+              Real booking. Cannot undo here.
             </p>
             <input type="hidden" name="id" value={orderId} />
             <FormMessage state={state} />

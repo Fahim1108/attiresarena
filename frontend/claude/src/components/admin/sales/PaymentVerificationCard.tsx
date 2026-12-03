@@ -81,22 +81,17 @@ export function PaymentVerificationCard({
       <CardHeader>
         <CardTitle headingLevel="h2">Advance payment</CardTitle>
         <CardDescription>
-          The bKash/Nagad receipt submitted with this order. Verify it against
-          the payment app before confirming the order.
+          Check payment app first.
         </CardDescription>
       </CardHeader>
       <CardContent>
         {isSample ? (
           <p className="aa-notice aa-notice--warning" role="status">
-            Verification is unavailable while live order data cannot be loaded.
-            This sample record cannot be verified.
+            Verification is off.
           </p>
         ) : !submission ? (
           <p className="text-sm leading-6 text-admin-text-secondary">
-            No advance payment submission was recorded for this order. If the
-            order was placed before payment records were introduced, the
-            Transaction ID and sender number are in the order note on the
-            invoice above.
+            No advance payment found.
           </p>
         ) : (
           <div className="space-y-4">
