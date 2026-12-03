@@ -165,9 +165,9 @@ export function CategoryForm({
   category: CategoryWithUrls | null;
   parentOptions: CategoryParentOption[];
   /**
-   * Tree depth of the edited category (1 = primary, 2 = secondary,
-   * 3 = sub-category). Omitted for the create form, which starts at
-   * Primary and never offers Sub-category.
+   * Tree depth of the edited category (1 = primary, 2 = secondary).
+   * Omitted for the create form, which starts at Primary. Two levels
+   * only — there is no sub-category option (2026-12-04).
    */
   depth?: number;
 }) {
@@ -184,24 +184,19 @@ export function CategoryForm({
   const [seoDescriptionLength, setSeoDescriptionLength] = useState(
     category?.seo_description?.length ?? 0,
   );
-  const isCreate = category === null;
   const [level, setLevel] = useState<CategoryLevelChoice>(
-    depth === 2 ? "secondary" : depth === 3 ? "sub" : "primary",
+    depth !== undefined && depth >= 2 ? "secondary" : "primary",
   );
   const [parentId, setParentId] = useState(category?.parent_id ?? "");
   const primaries = parentOptions.filter((option) => option.depth === 1);
-  const subParents = parentOptions.filter((option) => option.depth <= 2);
   const parentDisabled =
     level === "primary" || (level === "secondary" && primaries.length === 0);
   const onLevelChange = (next: CategoryLevelChoice) => {
     setLevel(next);
     if (next === "primary") {
       setParentId("");
-    } else if (next === "secondary") {
-      setParentId(primaries[0]?.id ?? "");
     } else {
-      const current = parentOptions.find((option) => option.id === parentId);
-      if (!current || current.depth > 2) setParentId("");
+      setParentId(primaries[0]?.id ?? "");
     }
   };
   const idSuffix = category?.id ?? "new";
@@ -318,23 +313,12 @@ export function CategoryForm({
                 checked: level === "secondary",
                 onChange: () => onLevelChange("secondary"),
               },
-              ...(isCreate
-                ? []
-                : [
-                    {
-                      value: "sub",
-                      label: "Sub-category",
-                      hint: "Third level",
-                      checked: level === "sub",
-                      onChange: () => onLevelChange("sub"),
-                    },
-                  ]),
             ]}
           />
           <p className="aa-hint">
-            Primary categories sit at the top level. Secondary categories
-            must belong to a primary. Sub-categories are legacy third-level
-            entries and cannot be created here.
+            Primary categories sit at the top level and appear in the
+            menu and Shop by Categories. Secondary categories belong to
+            a primary and show under it.
           </p>
           {errorText("category_level", "level")}
         </div>
@@ -354,31 +338,20 @@ export function CategoryForm({
           >
             {level === "primary" ? (
               <option value="">No parent (top level)</option>
-            ) : level === "secondary" ? (
+            ) : (
               primaries.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
                 </option>
               ))
-            ) : (
-              <>
-                <option value="">No parent (promote to top level)</option>
-                {subParents.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </>
             )}
           </select>
           <p className="aa-hint">
             {level === "primary"
               ? "Primary categories have no parent."
-              : level === "secondary"
-                ? primaries.length === 0
-                  ? "Create a primary category first — a secondary category needs a primary parent."
-                  : "A secondary category must belong to a primary category."
-                : "Categories may be at most 3 levels deep. A category cannot be moved under itself or one of its children."}
+              : primaries.length === 0
+                ? "Create a primary category first — a secondary category needs a primary parent."
+                : "A secondary category must belong to a primary category."}
           </p>
           {errorText("parent_id", "parent")}
         </div>

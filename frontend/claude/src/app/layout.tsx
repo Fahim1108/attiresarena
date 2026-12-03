@@ -59,7 +59,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const siteName = applySiteNameOverride(settings.siteName, content?.settings ?? null);
   const logo = applyBrandOverride(settings.logo, content?.settings ?? null, siteName);
   const theme = applyCustomizeOverride(settings.theme, content?.layout ?? null);
-  const header = applyNavigationOverride(applyAnnouncementOverride(settings.header, content?.settings ?? null), content?.layout ?? null);
+  // Primary-category nav items (href /category/…) are built from admin
+  // category data in the adapter; pass them through so a saved custom
+  // navigation cannot drop a primary from the hamburger menu.
+  const categoryNav = settings.header.navigation.filter((item) => item.href.startsWith("/category/"));
+  const header = applyNavigationOverride(applyAnnouncementOverride(settings.header, content?.settings ?? null), content?.layout ?? null, categoryNav);
   const footer = applyFooterLinksOverride(applyFooterOverride(settings.footer, content?.settings ?? null), content?.layout ?? null);
   // Client feedback item 8: until the owner saves a real store phone in
   // admin (contact_phone), Preview/staging shows a clearly-marked sample
