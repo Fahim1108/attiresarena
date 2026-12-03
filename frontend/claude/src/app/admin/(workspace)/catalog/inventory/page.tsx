@@ -89,7 +89,7 @@ export default async function CatalogInventoryPage({
       <div className="space-y-6">
         <PageHeader
           title="Inventory"
-          description="Variant-level stock, manual adjustments with reasons, and the full movement history."
+          description="Stock and changes."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Catalog
@@ -103,9 +103,7 @@ export default async function CatalogInventoryPage({
           >
             <SampleBadge />
             <span>
-              Inventory could not be loaded, so sample stock rows are shown
-              for layout testing only. Sample rows cannot be adjusted, and no
-              changes are saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
@@ -119,8 +117,7 @@ export default async function CatalogInventoryPage({
 
         {overview.truncated ? (
           <Notice kind="warning">
-            More than 1,000 variants exist. Totals and the table below cover the
-            newest 1,000 — use search to narrow to a specific product.
+            Showing newest 1,000. Search for more.
           </Notice>
         ) : null}
 
@@ -149,7 +146,7 @@ export default async function CatalogInventoryPage({
           <StatCard
             label="Low-stock variants"
             value={formatCount(overview.lowStockCount)}
-            description="At or below their low-stock threshold"
+            description="Low stock"
             icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
           />
           <StatCard
@@ -167,13 +164,11 @@ export default async function CatalogInventoryPage({
           <CardContent>
             {isSample ? (
               <p className="aa-muted">
-                Stock adjustments are unavailable while inventory cannot be
-                loaded. Sample rows are display-only.
+                Stock changes are off.
               </p>
             ) : variantOptions === null ? (
               <Notice kind="warning">
-                Variant choices could not be loaded. Reload the page to try
-                again — no adjustment has been made.
+                Could not load. Reload the page.
               </Notice>
             ) : (
               <InventoryAdjustForm
@@ -182,8 +177,7 @@ export default async function CatalogInventoryPage({
               />
             )}
             <p className="aa-muted">
-              Order-driven stock changes (delivery, cancellation, returns) are
-              handled by order processing, not by manual adjustments.
+              Order stock changes are automatic.
             </p>
           </CardContent>
         </Card>
@@ -304,14 +298,13 @@ export default async function CatalogInventoryPage({
           <CardHeader>
             <CardTitle headingLevel="h2">Movement history</CardTitle>
             <CardDescription>
-              Every stock change, newest first. Actor identities are shown shortened because staff profiles are private.
+              Recent stock changes.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {movements === null ? (
               <Notice kind="warning">
-                Movement history could not be loaded. No movements are shown —
-                nothing here is sample data.
+                History could not be loaded.
               </Notice>
             ) : (
               <>
