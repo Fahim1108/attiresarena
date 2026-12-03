@@ -8,20 +8,20 @@ import styles from "./HomeBrowse.module.css";
 
 /**
  * Shop by Categories: every primary category with its photo (owner
- * request 2026-12-04). Hovering a tile (or keyboard-focusing into
- * it) reveals its secondary category names as links; on touch
- * devices the tile itself opens the primary page, where the same
- * secondaries are listed. A primary with no stored photo falls
- * back to the placeholder artwork instead of a broken image.
+ * request 2026-12-04). No hover overlay on the tile (owner removed
+ * it 2026-12-04) — clicking a tile opens the primary page, where
+ * its secondaries are listed; the hamburger menu also expands to
+ * show them. A primary with no stored photo falls back to the
+ * placeholder artwork instead of a broken image.
  */
 export function HomeCategories({ groups }: { groups: PrimaryCategoryGroup[] }) {
   return (
     <ul className={styles.categories}>
-      {groups.map(({ primary: category, secondaries }) => {
+      {groups.map(({ primary: category }) => {
         const image = category.thumbnail ?? category.image;
         const src = image?.src ? image.src : "/images/categories/shirts.svg";
         return (
-          <li key={category.id} className={styles.categoryItem}>
+          <li key={category.id}>
             <div className={styles.category}>
               <Link href={`/category/${category.slug}`} className={styles.categoryLink}>
                 <span className={styles.photo}>
@@ -33,17 +33,6 @@ export function HomeCategories({ groups }: { groups: PrimaryCategoryGroup[] }) {
                   <span className={styles.arrow}><ChevronRight size={13} aria-hidden /></span>
                 </span>
               </Link>
-              {secondaries.length > 0 && (
-                <ul className={styles.secondaries} aria-label={`${category.name} categories`}>
-                  {secondaries.map((secondary) => (
-                    <li key={secondary.id}>
-                      <Link href={`/category/${secondary.slug}`} className={styles.secondaryLink}>
-                        {secondary.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
           </li>
         );

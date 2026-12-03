@@ -291,8 +291,10 @@ export function subcategoryChipGroup(
 /**
  * Navigation items for every primary category, with its secondary
  * names as dropdown/expand children (owner request 2026-12-04:
- * primaries in the hamburger menu, secondaries on hover/tap).
- * Primaries without secondaries are plain links.
+ * primaries in the navigation, secondaries on hover/tap; in the
+ * hamburger menu the primaries sit inside a "Category" item after
+ * Home — see MobileMenu). Primaries without secondaries are plain
+ * links.
  */
 export function categoryNavItems(
   categories: readonly Category[],
@@ -300,6 +302,7 @@ export function categoryNavItems(
   return primaryCategoryGroups(categories).map(({ primary, secondaries }) => ({
     label: primary.name,
     href: `/category/${primary.slug}`,
+    isCategory: true,
     ...(secondaries.length > 0
       ? {
           children: secondaries.map((s) => ({
