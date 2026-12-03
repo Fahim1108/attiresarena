@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { logo, site } from "@/config";
+import Link from "next/link";
 import { CatalogView } from "@/components/catalog/CatalogView";
 import { BreadcrumbJsonLd } from "@/components/seo/JsonLd";
 import { ButtonLink, SmartImage } from "@/components/ui";
@@ -74,7 +75,20 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   // the one listing category. A failed feed must not masquerade as an
   // empty Shirts collection.
   if(slug==='shirts'&&category.catalogueUnavailable===true&&category.available===false) return <section className="container animate-dropdown-in py-16 text-center"><h1 className="text-balance font-serif text-4xl text-primary">Catalogue unavailable</h1><p className="mt-4 text-ink-muted">The catalogue could not be loaded. Please try again in a moment.</p><ButtonLink href="/category/shirts" className="mt-6">Try again</ButtonLink></section>;
-  if(category.available===false) return <><BreadcrumbJsonLd items={breadcrumbs} currentPath={`/category/${slug}`} /><section className="container animate-dropdown-in py-16 text-center"><h1 className="text-balance font-serif text-4xl text-primary">Coming Soon</h1><p className="mt-4 text-ink-muted">We&apos;re expanding our collection. Stay tuned.</p><ButtonLink href="/category/shirts" className="mt-6">Explore Shirts</ButtonLink></section></>;
+  if(category.available===false) {
+    // Owner request 2026-12-04: inside a primary, its secondary
+    // names show even when the primary is Coming Soon / has no
+    // products yet. On a secondary's own page the parent + siblings
+    // show instead (subcategoryChipGroup). Two levels only.
+    const chipGroup = subcategoryChipGroup(category, await getCategories());
+    const chips = chipGroup
+      ? [
+          { slug: chipGroup.parent.slug, name: `All ${chipGroup.parent.name}` },
+          ...chipGroup.items.map((s) => ({ slug: s.slug, name: s.name })),
+        ]
+      : [];
+    return <><BreadcrumbJsonLd items={breadcrumbs} currentPath={`/category/${slug}`} /><section className="container animate-dropdown-in py-16 text-center"><h1 className="text-balance font-serif text-4xl text-primary">{category.name} — Coming Soon</h1><p className="mt-4 text-ink-muted">We&apos;re expanding our collection. Stay tuned.</p>{chips.length > 0 && (<nav aria-label={`${category.name} categories`} className="mt-6 flex flex-wrap items-center justify-center gap-2">{chips.map((chip) => { const active = chip.slug === slug; return (<Link key={chip.slug} href={`/category/${chip.slug}`} aria-current={active ? "page" : undefined} className={active ? "aa-press inline-flex min-h-11 items-center rounded-full border border-primary bg-primary px-3.5 py-1.5 text-sm font-medium text-white" : "aa-press inline-flex min-h-11 items-center rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium text-ink hover:border-primary hover:text-primary"}>{chip.name}</Link>); })}</nav>)}<ButtonLink href="/category/shirts" className="mt-6">Explore Shirts</ButtonLink></section></>;
+  }
   const query = { ...parseProductQuery(await searchParams), categorySlugs: [slug] };
   const [result, brands, allCategories] = await Promise.all([getProducts(query), getBrands(), getCategories()]);
   // Hierarchy (client feedback 2026-11-24 item 3): inside ANY
