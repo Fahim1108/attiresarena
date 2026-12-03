@@ -1,6 +1,8 @@
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import { InfoHeader } from "@/components/info/InfoPage";
+import { ContactForm } from "@/components/info/ContactForm";
+import { contact } from "@/config/contact";
 import { footer, logo, site } from "@/config";
 import { buildPageMetadata, parsePageSeoOverride, resolveDefaultOgImage, resolveTwitterCard } from "@/lib/seo";
 import { applyFooterOverride, getStorefrontContent } from "@/lib/store-settings";
@@ -35,6 +37,9 @@ export default async function ContactPage() {
   return (
     <>
       <InfoHeader title="Contact Us" eyebrow="We're here to help" intro="Questions about an order, sizing or returns? Reach us directly by phone or email — we reply within one working day." />
+      <div className="container max-w-3xl pt-10">
+        <ContactForm whatsappInternational={contact.whatsappInternational} email={c.email} />
+      </div>
       <div className="container grid gap-3 py-10 sm:grid-cols-2">
         {items.map(({ Icon, label, value, href }) => (
           <div key={label} className="flex items-start gap-4 rounded-card border border-line p-5">

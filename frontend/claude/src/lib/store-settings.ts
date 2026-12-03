@@ -769,6 +769,17 @@ export function parseAnnouncementBar(
  * text replaces the bar's left message and `visible` controls the bar.
  * Returns the static header unchanged when no valid value is stored.
  */
+/**
+ * The pre-Barishal-charges announcement still stored in production
+ * settings. Delivery is ৳50 inside Barishal City / ৳140 outside with no
+ * free-shipping tier (owner decision 2026-11-21), so this exact legacy
+ * text must never render again — the static Barishal message replaces
+ * it until the stored value is edited in admin Content → Homepage.
+ */
+export function isLegacyFreeShippingAnnouncement(text: string): boolean {
+  return /^free shipping on orders over (bdt|৳)?\s*1,?000\/?-?$/i.test(text.trim());
+}
+
 export function applyAnnouncementOverride(
   header: HeaderSettings,
   settings: Record<string, unknown> | null | undefined,
@@ -780,7 +791,9 @@ export function applyAnnouncementOverride(
     announcement: {
       ...header.announcement,
       enabled: override.visible,
-      left: override.text,
+      left: isLegacyFreeShippingAnnouncement(override.text)
+        ? header.announcement.left
+        : override.text,
     },
   };
 }
@@ -963,9 +976,6 @@ export function applyNavigationOverride(
       missing.push(item);
       continue;
     }
-    // Flag it as a primary category so the hamburger menu groups
-    // it under "Category" like the inserted primaries.
-    existing.isCategory = true;
     const childHrefs = new Set((existing.children ?? []).map((c) => c.href));
     const extra = (item.children ?? []).filter((c) => !childHrefs.has(c.href));
     if (extra.length > 0) {
