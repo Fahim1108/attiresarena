@@ -39,7 +39,7 @@ export default async function AppearanceLayoutPage() {
       <div className="space-y-6">
         <PageHeader
           title="Layout"
-          description="Navigation links, footer links and error pages. Homepage sections, hero slides, branding text and custom code live on their own tabs."
+          description="Menu, footer and error page."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Appearance
@@ -47,18 +47,11 @@ export default async function AppearanceLayoutPage() {
         </PageHeader>
         <LayoutTabs current="navigation" />
         <Notice kind="info">
-          Homepage section order and visibility are defined in the storefront
-          code and shown read-only under Homepage Sections. Hero slides are
-          managed under Hero Slider. This page stores navigation, footer and
-          error-page content; only the 404 title, subtitle and image render on the
-          storefront today — the rest is stored until its storefront wiring
-          is built, and each section below says so.
+          Edit menu, footer and 404 page.
         </Notice>
         {settings === null ? (
           <Notice kind="warning">
-            Layout settings could not be loaded. If the reference-additions
-            migration has not applied yet, layout storage is unavailable.
-            Saved values will appear once it applies.
+            Layout could not be loaded.
           </Notice>
         ) : null}
 
@@ -72,8 +65,7 @@ export default async function AppearanceLayoutPage() {
             </CardHeader>
             <CardContent>
               <Notice kind="info">
-                Saved links replace the storefront header navigation on the
-                next page load.
+                Changes show on the site.
               </Notice>
               <NavigationLinksForm
                 initial={navigationLinks}
@@ -93,8 +85,7 @@ export default async function AppearanceLayoutPage() {
             </CardHeader>
             <CardContent>
               <Notice kind="info">
-                Saved links replace the storefront footer link groups on the
-                next page load.
+                Changes show on the site.
               </Notice>
               <FooterLinksForm
                 initial={footerLinks}
@@ -114,7 +105,7 @@ export default async function AppearanceLayoutPage() {
             </CardHeader>
             <CardContent>
               <Notice kind="info">
-                The 404 title, subtitle and image apply on the next page load.
+                Changes show on the site.
               </Notice>
               <ErrorPageForm
                 storageKey="error_404"
@@ -132,8 +123,7 @@ export default async function AppearanceLayoutPage() {
             </CardHeader>
             <CardContent>
               <Notice kind="info">
-                No 403 page exists on the storefront yet, so there is nothing
-                to edit here. The form will return when a 403 page is built.
+                No 403 page yet.
               </Notice>
             </CardContent>
           </Card>
