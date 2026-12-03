@@ -40,7 +40,7 @@ export default async function CatalogCategoriesPage() {
       <div className="space-y-6">
         <PageHeader
           title="Categories"
-          description="Organise products into primary and secondary categories, up to 3 levels deep. A secondary category always belongs to a primary category. Reorder siblings with the up/down buttons."
+          description="Organise products into primary and secondary categories. A secondary category always belongs to a primary category. Reorder siblings with the up/down buttons."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Catalog
