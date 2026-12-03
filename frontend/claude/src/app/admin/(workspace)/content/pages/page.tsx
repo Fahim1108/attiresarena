@@ -20,7 +20,7 @@ export default async function ContentPagesPage() {
       <div className="space-y-6">
         <PageHeader
           title="Pages"
-          description="Informational page text. Saved blocks apply on the next page load where the page is wired."
+          description="Edit page text."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Content
@@ -65,7 +65,7 @@ export default async function ContentPagesPage() {
                       fields={{ slug: managed.slug }}
                       buttonLabel="Delete saved block"
                       confirmTitle="Delete this content block?"
-                      confirmBody="The saved override is removed and the page returns to its built-in text."
+                      confirmBody="Default text will show again."
                       confirmLabel="Delete block"
                     />
                   </div>
