@@ -232,8 +232,7 @@ export function WidgetForm({
           </label>
         </div>
         <p className="aa-hint">
-          Custom colors below apply only when theme colors are off. Leave a
-          field empty to keep that theme color.
+          Empty = theme color.
         </p>
         <div className="aa-form-grid">
           <div className="aa-field">
@@ -294,8 +293,7 @@ export function WidgetForm({
         </label>
       </div>
       <p className="aa-hint">
-        Only active widgets render, and countdowns stop at their end date.
-        Inactive widgets are stored but never shown.
+        Only active widgets show.
       </p>
       <div className="aa-form-actions">
         <SubmitButton>{initial ? "Save widget" : "Add widget"}</SubmitButton>
