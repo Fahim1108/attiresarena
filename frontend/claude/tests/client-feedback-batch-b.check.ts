@@ -169,25 +169,24 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("ProductSizeBadge");
   });
 
-  it("size badge is a diagonal corner ribbon on phones, back in the stack from sm up", () => {
+  it("size badge is a straight pill on phones, back in the stack from sm up", () => {
     const card = src("components/product/ProductCard.tsx");
-    expect(card).toContain("-rotate-45");
+    expect(card).not.toContain("-rotate-45");
     expect(card).toContain("sm:hidden");
     expect(card).toContain("hidden flex-col");
     expect(card).toContain("sm:flex");
-    // Centred 24px in from the left and 16px down (Fahim, 2026-12-04
-    // phone screenshot: pill clipped/stuck at the side, moved right to
-    // clear the edge): size text stays fully visible and clear of collar.
-    expect(card).toContain("left-6 top-4");
+    // Straight pill inset 16px left / 12px top (Fahim, 2026-12-04: chose
+    // straight over diagonal, thicker capsule, a bit higher, edge clear).
+    expect(card).toContain("left-4 top-3");
     // Sold out covers the whole photo: light blur overlay + STOCK OUT across the middle.
     expect(card).toContain("backdrop-blur-[2px]");
     expect(card).toContain("Stock out");
   });
 
-  it("size badge is smaller on phones, same size from sm up, and stays round", () => {
+  it("size badge is bigger and clearer on phones, same size from sm up, and stays round", () => {
     const badge = src("components/product/ProductSizeBadge.tsx");
-    expect(badge).toContain("min-h-6 min-w-6");
-    expect(badge).toContain("text-[10px]");
+    expect(badge).toContain("min-h-9 min-w-9");
+    expect(badge).toContain("px-3 text-xs");
     expect(badge).toContain("rounded-full");
     expect(badge).toContain("sm:min-h-8 sm:min-w-8");
     expect(badge).toContain("sm:text-xs");
