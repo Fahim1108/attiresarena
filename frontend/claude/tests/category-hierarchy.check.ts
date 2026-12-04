@@ -182,6 +182,15 @@ describe("shirts listing with sub-category products", () => {
     expect(formal.items.map((p) => p.slug)).toEqual(["formal-1"]);
   });
 
+  it("lists a product under its secondary category page", () => {
+    const secondary = [
+      product({ id: "p-sec", slug: "sec-1", categoryId: "cat-shirts", secondaryCategoryId: CHECK_ID }),
+    ];
+    expect(queryProducts(secondary, categories, [], { categorySlugs: ["check-shirt"] }).total).toBe(1);
+    expect(queryProducts(secondary, categories, [], { categorySlugs: ["shirts"] }).total).toBe(1);
+    expect(queryProducts(secondary, categories, [], { categorySlugs: ["casual-shirt"] }).total).toBe(0);
+  });
+
   it("never lists shirt products under a non-shirt category", () => {
     expect(queryProducts(products, categories, [], { categorySlugs: ["pants"] }).total).toBe(0);
   });

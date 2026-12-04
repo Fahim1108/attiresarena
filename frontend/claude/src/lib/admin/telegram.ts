@@ -32,6 +32,18 @@ import { formatMoneyShort, formatOrderNumber } from "./format";
  */
 export const TELEGRAM_TOKEN_PATTERN = /^\d{5,}:[A-Za-z0-9_-]{20,}$/;
 export const TELEGRAM_CHAT_ID_PATTERN = /^-?\d{5,20}$/;
+
+/**
+ * Chat IDs may be a comma-separated list so order alerts can go to
+ * more than one person (owner + client). A single ID stays valid
+ * (backward compatible). Returns [] for anything malformed.
+ */
+export function parseTelegramChatIds(raw: string): string[] {
+  const parts = raw.split(",").map((part) => part.trim()).filter(Boolean);
+  if (parts.length === 0 || parts.length > 10) return [];
+  if (!parts.every((part) => TELEGRAM_CHAT_ID_PATTERN.test(part))) return [];
+  return [...new Set(parts)];
+}
 const MAX_TOKEN_LENGTH = 200;
 
 export interface TelegramConfigInput {
@@ -59,13 +71,14 @@ export function validateTelegramConfig(input: {
       error: "Enter a valid Telegram bot token, for example 123456789:ABC… (digits, a colon, then the secret part).",
     };
   }
-  if (!TELEGRAM_CHAT_ID_PATTERN.test(chatId)) {
+  const chatIds = parseTelegramChatIds(chatId);
+  if (chatIds.length === 0) {
     return {
       ok: false,
-      error: "Enter a valid numeric Telegram chat ID, for example 123456789. Group chats use a negative ID.",
+      error: "Enter a valid numeric Telegram chat ID, for example 123456789. Group chats use a negative ID. Separate multiple chat IDs with commas.",
     };
   }
-  return { ok: true, value: { botToken, chatId } };
+  return { ok: true, value: { botToken, chatId: chatIds.join(",") } };
 }
 
 /** Mask a chat id for display: only the last 4 digits are ever shown. */
@@ -198,6 +211,16 @@ export function buildOrderNoticeMessage(notice: OrderNotice): string {
   lines.push(
     `• Method: ${notice.paymentMethod.toUpperCase()} • ${paymentStatusLabel(notice.paymentStatus)}`,
   );
+  // Paid vs due, always stated (Fahim 2026-12-04): advance paid up
+  // front, courier collects only the remainder. ৳500 total with ৳50
+  // advance => Paid ৳50, Due ৳450.
+  const paidMinor = notice.advancePayment
+    ? Math.min(notice.advancePayment.advanceMinor, notice.totalMinor)
+    : notice.paymentStatus === "paid"
+      ? notice.totalMinor
+      : 0;
+  lines.push(`• Paid: ${formatMoneyShort(paidMinor)}`);
+  lines.push(`• Due: ${formatMoneyShort(Math.max(notice.totalMinor - paidMinor, 0))}`);
   if (notice.advancePayment) {
     const advance = notice.advancePayment;
     lines.push("");
@@ -389,6 +412,23 @@ export async function sendTelegramMessage(input: {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }): Promise<TelegramSendResult> {
+  // Multiple recipients: comma-separated chat IDs each get the
+  // message; one failure does not block the others. Success when at
+  // least one chat accepted it.
+  const chatIds = parseTelegramChatIds(input.chatId);
+  if (chatIds.length > 1) {
+    let lastError: TelegramSendResult = {
+      ok: false,
+      error: "Telegram did not accept the message.",
+    };
+    let anyOk = false;
+    for (const chatId of chatIds) {
+      const result = await sendTelegramMessage({ ...input, chatId });
+      if (result.ok) anyOk = true;
+      else lastError = result;
+    }
+    return anyOk ? { ok: true } : lastError;
+  }
   const send = input.fetchImpl ?? fetch;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? TELEGRAM_TIMEOUT_MS);

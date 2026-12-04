@@ -446,11 +446,19 @@ describe("category hierarchy levels", () => {
       secondaryId: "child",
       replacedId: "grand",
     });
-    // Inconsistent stored pairs are repaired, reporting the dropped id.
+    // An existing secondary is preserved even when its parent_id
+    // does not point at the primary (data drift) — dropping it here
+    // made unrelated saves clear the secondary category.
     expect(deriveCategoryPair(flat, "root", "grand")).toEqual({
       primaryId: "root",
+      secondaryId: "grand",
+      replacedId: null,
+    });
+    // A secondary id that no longer exists is reported as replaced.
+    expect(deriveCategoryPair(flat, "root", "missing")).toEqual({
+      primaryId: "root",
       secondaryId: null,
-      replacedId: "grand",
+      replacedId: "missing",
     });
     expect(deriveCategoryPair(flat, null, "child")).toEqual({
       primaryId: null,

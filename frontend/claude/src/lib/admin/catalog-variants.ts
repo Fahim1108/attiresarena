@@ -922,13 +922,22 @@ export function deriveCategoryPair(
     return { primaryId: null, secondaryId: null, replacedId: categoryId };
   }
   if (depth === 1) {
-    const secondaryOk =
-      secondaryId !== null && byId.get(secondaryId)?.parent_id === categoryId;
+    // Preserve an existing secondary assignment even when its stored
+    // parent_id does not point at the primary (live data drift: shirt
+    // sub-categories whose parent row is missing/wrong). Dropping it
+    // here made every unrelated product save silently clear the
+    // secondary category (handover QA 2026-12-04). The form lists the
+    // selected secondary even when it is not a child of the primary,
+    // and the save read-back verifies the stored pair, so keeping it
+    // selected can never lose it. Only a secondary id that no longer
+    // exists at all is reported as replaced.
+    const secondaryExists =
+      secondaryId !== null && byId.has(secondaryId);
     return {
       primaryId: categoryId,
-      secondaryId: secondaryOk ? secondaryId : null,
+      secondaryId: secondaryExists ? secondaryId : null,
       replacedId:
-        secondaryId !== null && !secondaryOk ? secondaryId : null,
+        secondaryId !== null && !secondaryExists ? secondaryId : null,
     };
   }
   if (depth === 2) {

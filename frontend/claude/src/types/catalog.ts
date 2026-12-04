@@ -51,6 +51,8 @@ export interface Product {
   shortDescription: string;
   description: string;
   categoryId: ID;
+  /** Secondary (sub) category id when assigned; listing pages match it too. */
+  secondaryCategoryId?: ID;
   brandId: ID;
   price: Money;
   /** Original price before discount; omit when not on sale. */
