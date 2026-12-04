@@ -605,6 +605,14 @@ export function mergeDbCategories(
     if (usedSlugs.has(row.slug)) continue;
     usedSlugs.add(row.slug);
     const base = staticCategories.find((c) => c.slug === row.slug);
+    // The six canonical primaries are top-level by definition (owner
+    // decision): a stray parent_id on a primary row (live QA
+    // 2026-12-04: the pants row carried a parent, so Pants vanished
+    // from nav/home while /category/pants still worked) must never
+    // demote it to a child tile.
+    const isCanonicalPrimary = (
+      PRIMARY_CATEGORY_SLUGS as readonly string[]
+    ).includes(row.slug);
     // Shirt sub-categories are real listing pages: a blank stored
     // description falls back to the canonical type text, never
     // "Coming soon." (Preview 2026-11-21: "Coming soon." sat under
@@ -636,8 +644,9 @@ export function mergeDbCategories(
         // Hierarchy: a real DB parent_id wins; until the shirt
         // sub-categories are given a parent in admin, they map to
         // Shirts (see lib/category-hierarchy.ts).
-        parentId:
-          row.parent_id ?? (isShirtSubcategory(row) ? SHIRT_PARENT_ID : null),
+        parentId: isCanonicalPrimary
+          ? null
+          : (row.parent_id ?? (isShirtSubcategory(row) ? SHIRT_PARENT_ID : null)),
         ...(seoTitle ? { seoTitle } : { seoTitle: undefined }),
         ...(seoDescription ? { seoDescription } : { seoDescription: undefined }),
         ...(imageUrl
