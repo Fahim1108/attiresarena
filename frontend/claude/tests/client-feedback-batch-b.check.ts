@@ -175,9 +175,9 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("sm:hidden");
     expect(card).toContain("hidden flex-col");
     expect(card).toContain("sm:flex");
-    // Straight pill inset 16px left / 12px top (Fahim, 2026-12-04: chose
-    // straight over diagonal, thicker capsule, a bit higher, edge clear).
-    expect(card).toContain("left-2 top-2");
+    // Straight pill inset 4px left / 4px top (Fahim, 2026-12-04: chose
+    // straight over diagonal, thicker capsule, then slightly left and up).
+    expect(card).toContain("left-1 top-1");
     // Sold out covers the whole photo: light blur overlay + STOCK OUT across the middle.
     expect(card).toContain("backdrop-blur-[2px]");
     expect(card).toContain("Stock out");
@@ -191,8 +191,11 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(badge).toContain("px-2 text-[10px] leading-none");
     expect(badge).not.toContain("min-h-9");
     expect(badge).toContain("rounded-full");
-    expect(badge).toContain("sm:min-h-8 sm:min-w-8");
-    expect(badge).toContain("sm:text-xs");
+    // Fahim, 2026-12-04: PC badge showed big; no sm: upscale, PC matches
+    // the small mobile size (h-6, text-[10px], px-2) at every width.
+    expect(badge).not.toContain("sm:min-h-");
+    expect(badge).not.toContain("sm:min-w-");
+    expect(badge).not.toContain("sm:text-xs");
   });
 
   it("detail gallery uses the shorter mobile frame too", () => {
