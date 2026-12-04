@@ -689,7 +689,7 @@ export function ProductForm({
         </fieldset>
 
         {canManage ? (
-          <div className="aa-form-actions aa-form-actions--sticky">
+          <div className="aa-form-actions">
             <SubmitButton pendingLabel="Saving…">
               {mode === "create" ? "Create product" : "Save changes"}
             </SubmitButton>
