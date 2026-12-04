@@ -59,8 +59,7 @@ export function TelegramSettingsForm({
               spellCheck={false}
             />
             <p className="aa-hint">
-              From BotFather. Stored as a secret and never shown again — leave
-              nothing here unless you are replacing it.
+              From BotFather. Hidden after save.
             </p>
             <span className="aa-check-row">
               <label>
@@ -87,9 +86,7 @@ export function TelegramSettingsForm({
               spellCheck={false}
             />
             <p className="aa-hint">
-              The numeric ID of the chat the bot messages. Group chats use a
-              negative ID. The bot must have messaged this chat before it can
-              deliver.
+              Chat ID number.
             </p>
           </div>
           <div className="aa-field">
@@ -116,8 +113,7 @@ export function TelegramSettingsForm({
 
       <form action={testFormAction} method="post">
         <p className={styles.sectionNote}>
-          Send one test message to the saved chat to confirm the bot can
-          deliver. Nothing else is sent from this panel.
+          Send a test message.
         </p>
         <FormMessage state={testBlocked ? null : testState} />
         {testBlocked ? (
@@ -141,8 +137,7 @@ export function TelegramSettingsForm({
       {status?.configured ? (
         <div className={styles.dangerZone}>
           <p className={styles.sectionNote}>
-            Removing the settings deletes the saved bot token and chat ID. No
-            Telegram messages will be sent afterwards.
+            Telegram alerts will stop.
           </p>
           <div className={styles.actionRow}>
             <button
@@ -167,8 +162,7 @@ export function TelegramSettingsForm({
               <form action={deleteFormAction} method="post">
                 <h2>Remove Telegram settings?</h2>
                 <p>
-                  The saved bot token and chat ID will be deleted. You will
-                  need to enter them again to reconnect Telegram.
+                  Telegram will disconnect.
                 </p>
                 <FormMessage state={deleteState} />
                 <div className="aa-dialog-actions">
