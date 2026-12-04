@@ -37,7 +37,12 @@ export default async function BannersPage({
               <CardTitle headingLevel="h2">{`Edit banner — ${editing.title}`}</CardTitle>
             </CardHeader>
             <CardContent>
-              <BannerForm action={saveBanner} banner={editing} defaultPlacement={editing.placement} />
+              {/* Keyed by banner id: the form fields are uncontrolled
+                  (defaultValue/defaultChecked), so without a key React
+                  reuses the Add form's DOM state on client navigation
+                  and a Hidden banner's edit form showed "Visible on the
+                  storefront" checked — saving would publish it. */}
+              <BannerForm key={editing.id} action={saveBanner} banner={editing} defaultPlacement={editing.placement} />
             </CardContent>
           </Card>
         ) : (
@@ -46,7 +51,7 @@ export default async function BannersPage({
               <CardTitle headingLevel="h2">Add banner</CardTitle>
             </CardHeader>
             <CardContent>
-              <BannerForm action={saveBanner} defaultPlacement="hero" />
+              <BannerForm key="new" action={saveBanner} defaultPlacement="hero" />
             </CardContent>
           </Card>
         )}
