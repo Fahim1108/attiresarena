@@ -278,10 +278,15 @@ function fakeClient(
     },
     storage: {
       from: () => ({
-        createSignedUrl: async (path: string) => {
-          signedUrls.push(path);
+        createSignedUrls: async (paths: string[]) => {
+          signedUrls.push(...paths);
           return {
-            data: { signedUrl: `https://signed.example/${path}` },
+            data: paths.map((path) => ({
+              error: null,
+              path,
+              signedURL: `https://signed.example/${path}`,
+              signedUrl: `https://signed.example/${path}`,
+            })),
             error: null,
           };
         },
@@ -363,14 +368,9 @@ describe("dashboard section loaders", () => {
       checkout_sessions: 1,
       product_media: 1,
     });
-    // One signed URL per listed product, in each panel (best and least
-    // both list A and B, so each cover is signed twice — as before).
-    expect(signedUrls).toEqual([
-      "a/cover.jpg",
-      "b/cover.jpg",
-      "b/cover.jpg",
-      "a/cover.jpg",
-    ]);
+    // Covers are signed in ONE batched request, deduped by path (best
+    // and least both list A and B, but each cover is signed once).
+    expect(signedUrls).toEqual(["a/cover.jpg", "b/cover.jpg"]);
   });
 
   it("section promises agree with loadDashboard on the same store", async () => {
