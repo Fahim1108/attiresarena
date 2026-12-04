@@ -34,6 +34,21 @@ export function isRetryableBackupError(
   return false;
 }
 
+/**
+ * True only when the table itself is absent (PostgREST schema-cache miss
+ * PGRST205, Postgres undefined_table 42P01, or the matching message).
+ * Permission (42501), column (PGRST204) and auth errors are NOT missing
+ * tables and must still fail the backup loudly.
+ */
+export function isMissingBackupTableError(error: BackupPageError): boolean {
+  if (error.code === "PGRST205" || error.code === "42P01") return true;
+  const message = error.message ?? "";
+  return (
+    /relation .* does not exist/i.test(message) ||
+    /could not find the table .* in the schema cache/i.test(message)
+  );
+}
+
 /** Short label for the owner-facing failure text, e.g. "42501" or "HTTP 502". */
 export function backupErrorLabel(
   error: BackupPageError,
