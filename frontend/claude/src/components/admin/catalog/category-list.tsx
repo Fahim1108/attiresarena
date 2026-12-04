@@ -119,8 +119,8 @@ export function CategoryList({
                 </span>{" "}
                 <span className="aa-muted">
                   {node.slug} · sort {node.sort_position}
-                  {node.children.length > 0
-                    ? ` · ${node.children.length} subcategor${node.children.length === 1 ? "y" : "ies"}`
+                  {node.depth < 2 && node.children.length > 0
+                    ? ` · ${node.children.length} secondary categor${node.children.length === 1 ? "y" : "ies"}`
                     : ""}
                 </span>
                 {node.description ? (
@@ -208,7 +208,7 @@ export function CategoryList({
                 </div>
               </details>
             ) : null}
-            {node.children.length > 0 ? (
+            {node.depth < 2 && node.children.length > 0 ? (
               <div style={{ marginTop: "0.75rem" }}>
                 {renderNodes(node.children)}
               </div>
