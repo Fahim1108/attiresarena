@@ -145,7 +145,8 @@ describe("buildSeoHeaders", () => {
 
   it("Preview build keeps the global noindex header byte-identically", () => {
     const entries = buildSeoHeaders({ VERCEL_ENV: "preview", NODE_ENV: "production" });
-    expect(entries).toHaveLength(1);
+    // Global entry + the two static-image cache entries.
+    expect(entries).toHaveLength(3);
     expect(entries[0]?.source).toBe("/:path*");
     expect(entries[0]?.headers).toEqual([
       { key: "X-Content-Type-Options", value: "nosniff" },
@@ -161,7 +162,7 @@ describe("buildSeoHeaders", () => {
   it("unset/unknown build env fails closed to the global noindex header", () => {
     for (const env of [{}, { NODE_ENV: "development" }, { NODE_ENV: "test" }, { VERCEL_ENV: "staging" }]) {
       const entries = buildSeoHeaders(env);
-      expect(entries).toHaveLength(1);
+      expect(entries).toHaveLength(3);
       expect(robotsTag(entries[0]!)).toBe("noindex, nofollow");
     }
   });
@@ -171,7 +172,7 @@ describe("buildSeoHeaders", () => {
     // cannot distinguish a Preview build from a production build. Only an
     // explicit VERCEL_ENV=production scopes the header.
     const entries = buildSeoHeaders({ NODE_ENV: "production" });
-    expect(entries).toHaveLength(1);
+    expect(entries).toHaveLength(3);
     expect(robotsTag(entries[0]!)).toBe("noindex, nofollow");
     expect(isProductionBuildEnv({ NODE_ENV: "production" })).toBe(false);
     expect(isProductionBuildEnv({ VERCEL_ENV: "production" })).toBe(true);
@@ -180,7 +181,17 @@ describe("buildSeoHeaders", () => {
 
   it("production build scopes X-Robots-Tag to private paths only", () => {
     const entries = buildSeoHeaders({ VERCEL_ENV: "production" });
-    const [global, ...privates] = entries;
+    const [global, bannerCache, brandCache, ...privates] = entries;
+    // Static artwork caches 30 days (not immutable) in both branches.
+    for (const entry of [bannerCache, brandCache]) {
+      expect(entry?.headers).toEqual([
+        { key: "Cache-Control", value: "public, max-age=2592000" },
+      ]);
+    }
+    expect([bannerCache?.source, brandCache?.source]).toEqual([
+      "/banners/:path*",
+      "/brand/:path*",
+    ]);
     expect(global?.source).toBe("/:path*");
     expect(robotsTag(global!)).toBeUndefined();
     expect(global?.headers).toEqual([
