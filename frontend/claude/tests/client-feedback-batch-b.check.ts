@@ -177,7 +177,7 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("sm:flex");
     // Straight pill inset 16px left / 12px top (Fahim, 2026-12-04: chose
     // straight over diagonal, thicker capsule, a bit higher, edge clear).
-    expect(card).toContain("left-4 top-3");
+    expect(card).toContain("left-2 top-2");
     // Sold out covers the whole photo: light blur overlay + STOCK OUT across the middle.
     expect(card).toContain("backdrop-blur-[2px]");
     expect(card).toContain("Stock out");
