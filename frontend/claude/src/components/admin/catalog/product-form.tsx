@@ -155,6 +155,15 @@ export function ProductForm({
         (category) => category.published || category.id === secondaryId,
       )
     : [];
+  // A stored secondary whose parent_id does not point at the primary
+  // (data drift) must still appear selected, or saving would clear it.
+  const selectedSecondary = categories.find((c) => c.id === secondaryId);
+  if (
+    selectedSecondary &&
+    !secondaries.some((c) => c.id === selectedSecondary.id)
+  ) {
+    secondaries.push(selectedSecondary);
+  }
   const categoryLabel = (category: CategoryOption) =>
     `${category.name}${category.published ? "" : " (hidden)"}`;
 
