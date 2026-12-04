@@ -4,7 +4,7 @@ import { contact } from "@/config/contact";
 import styles from "./WhatsAppSupport.module.css";
 import { useEffect, useRef, useState } from "react";
 
-export function WhatsAppSupport() {
+export function WhatsAppSupport({ whatsappUrl = contact.whatsappUrl }: { whatsappUrl?: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [visible, setVisible] = useState(true);
   // The button stays visible while scrolling. It hides only while the
@@ -35,7 +35,7 @@ export function WhatsAppSupport() {
       window.visualViewport?.removeEventListener('resize', update);
     };
   }, []);
-  return <a ref={ref} href={contact.whatsappUrl} target="_blank" rel="noopener noreferrer"
+  return <a ref={ref} href={whatsappUrl} target="_blank" rel="noopener noreferrer"
     aria-label="Contact us on WhatsApp"
     aria-hidden={!visible} tabIndex={visible ? 0 : -1} data-whatsapp-support
     className={`${styles.button} aa-press fixed bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#25D366] text-white shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:bottom-6 md:right-6 ${visible ? '' : 'invisible pointer-events-none'}`}>
