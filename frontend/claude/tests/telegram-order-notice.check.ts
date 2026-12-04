@@ -74,6 +74,8 @@ const GOLDEN_MESSAGE = [
   "• Delivery: ৳130",
   "• Total: ৳1,578",
   "• Method: COD • Unpaid",
+  "• Paid: ৳0",
+  "• Due: ৳1,578",
 ].join("\n");
 
 describe("order notice message format", () => {
