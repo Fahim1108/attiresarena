@@ -507,24 +507,41 @@ export async function listCatalogProducts(
     (page - 1) * filters.pageSize,
     page * filters.pageSize,
   );
-  const items: CatalogListItem[] = await Promise.all(
-    pageRows.map(
-      async ({
-        row,
-        aggregate,
-        stockFilter,
-        displayStatus,
-        categoryName,
-        media,
-      }) => {
-        let thumbnailUrl: string | null = null;
-        if (media) {
-          const signed = await session.client.storage
-            .from("attires-product-drafts")
-            .createSignedUrl(media.storage_path, 120);
-          if (!signed.error) thumbnailUrl = signed.data.signedUrl;
+  // SPEED/1102: one batched signing request for the whole page of
+  // thumbnails instead of one createSignedUrl request per row (25
+  // subrequests + response parses per products-page load). A failed
+  // batch degrades exactly like a failed single signing did: no
+  // thumbnail for the affected rows.
+  const thumbnailPaths = [
+    ...new Set(
+      pageRows
+        .map(({ media }) => media?.storage_path)
+        .filter((path): path is string => Boolean(path)),
+    ),
+  ];
+  const thumbnailUrlByPath = new Map<string, string>();
+  if (thumbnailPaths.length > 0) {
+    try {
+      const signed = await session.client.storage
+        .from("attires-product-drafts")
+        .createSignedUrls(thumbnailPaths, 120);
+      if (!signed.error) {
+        for (const entry of signed.data) {
+          if (entry.path && entry.signedUrl) {
+            thumbnailUrlByPath.set(entry.path, entry.signedUrl);
+          }
         }
-        return {
+      }
+    } catch {
+      // Thumbnails stay empty; the list itself must still render.
+    }
+  }
+  const items: CatalogListItem[] = pageRows.map(
+    ({ row, aggregate, stockFilter, displayStatus, categoryName, media }) => {
+      const thumbnailUrl = media
+        ? (thumbnailUrlByPath.get(media.storage_path) ?? null)
+        : null;
+      return {
           id: row.id,
           name: row.name,
           slug: row.slug,
@@ -547,10 +564,9 @@ export async function listCatalogProducts(
           variantCount: aggregate.variantCount,
           stockFilter,
           thumbnailUrl,
-          thumbnailAlt: media?.alt_text || row.name,
-        };
-      },
-    ),
+        thumbnailAlt: media?.alt_text || row.name,
+      };
+    },
   );
   return {
     items,
