@@ -381,7 +381,7 @@ export function BrandImageForm({
                 void onFileChange(e.target.files);
               }}
             />
-            <p className="aa-hint">JPEG, PNG or WebP, up to 768 KiB. Stored privately; shown here via a signed URL. Images are compressed automatically before upload.</p>
+            <p className="aa-hint">Image up to 768 KiB.</p>
             {compressNote ? <p role="status">{compressNote}</p> : null}
           </div>
         </div>

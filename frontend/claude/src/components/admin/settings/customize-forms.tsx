@@ -240,9 +240,7 @@ export function CustomizeForm({
       </div>
 
       <p className="aa-hint">
-        Saved heading/body fonts and button shape apply on the storefront
-        on the next page load. Button style (solid/outline) is not applied
-        yet — the storefront has no single button style to switch.
+        Changes show on the site.
       </p>
       <div className="aa-form-actions">
         <SubmitButton>Save customize settings</SubmitButton>
