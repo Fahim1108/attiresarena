@@ -4,8 +4,9 @@ import Image, { type ImageProps } from "next/image";
  * Same-origin published-media URLs (built by the published-admin
  * projector in lib/catalog-publication.ts, served by the
  * app/api/product-media route) must bypass the image optimizer: the
- * route already serves original product photography with its own
- * cache policy, and routing those bytes through the optimizer would
+ * route already serves product photography (original, or the
+ * allowlisted card-size variant) with its own cache policy, and
+ * routing those bytes through the optimizer would
  * add a second hop (optimizer -> delivery route -> Storage) plus a
  * second cache layer over policy-gated bytes, for no benefit.
  * Served as-is, exactly like the admin side's deliberately

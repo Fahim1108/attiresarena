@@ -34,9 +34,16 @@ import { publicSupabaseConfiguration } from "@/lib/supabase-public";
  * endpoint, because <img> tags cannot send Authorization headers.
  *
  * No credential beyond the public anon configuration is used, no
- * request data (cookies, headers, query) is ever forwarded, and no
- * image bytes are buffered: the upstream body streams straight
- * through. No pre-check RPC call is made in this build: production
+ * request data (cookies, headers, query) is ever forwarded upstream,
+ * and no image bytes are buffered: the upstream body streams straight
+ * through. The one query value the route reads is the allowlisted
+ * `w` resize width (product cards, 2026-12-04 PageSpeed fix): it is
+ * validated against ALLOWED_VARIANT_WIDTHS, never forwarded, and the
+ * resize runs only AFTER the policy-checked upstream fetch succeeds,
+ * through the Cloudflare Images binding when present. Any resize
+ * failure falls back to the original bytes, and the 60s cache bound
+ * is identical for variants — resizing changes bytes, not policy.
+ * No pre-check RPC call is made in this build: production
  * promotion is gated instead on inspecting the orphan policy
  * `product_media_published_bytes` (check `pg_policies` for
  * `storage.objects` and confirm it is no broader than
@@ -61,6 +68,71 @@ const ALLOWED_UPSTREAM_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
+
+/**
+ * Resize widths the delivery route will honour (product-card slots).
+ * Anything else — missing, non-numeric, or off-list — means "serve
+ * the original", exactly as before this parameter existed. The list
+ * is deliberately tiny so a variant URL can never become an
+ * arbitrary-size transform oracle.
+ */
+export const ALLOWED_VARIANT_WIDTHS = [384, 640, 828] as const;
+
+export function parseVariantWidth(raw: string | null): number | undefined {
+  if (raw === null) return undefined;
+  const width = Number(raw);
+  return (ALLOWED_VARIANT_WIDTHS as readonly number[]).includes(width)
+    ? width
+    : undefined;
+}
+
+export interface TransformedImage {
+  body: ReadableStream;
+  contentType: string;
+}
+
+/**
+ * Resize seam: production uses the Cloudflare Images binding below;
+ * tests inject a fake. Returning null (or throwing) means "serve the
+ * original bytes" — resizing must never break image delivery.
+ */
+export type ImageTransform = (
+  body: ReadableStream,
+  width: number,
+) => Promise<TransformedImage | null>;
+
+interface ImagesBindingLike {
+  input: (body: ReadableStream) => {
+    transform: (options: { width: number; fit: string }) => {
+      output: (options: { quality: number; format: string }) => Promise<{
+        image: () => ReadableStream;
+        contentType: () => string;
+      }>;
+    };
+  };
+}
+
+/**
+ * Default transform via the Worker's IMAGES binding (already bound
+ * in wrangler.jsonc for the Next image optimizer). Outside the
+ * Worker (local dev, tests, plain Node) getCloudflareContext throws
+ * and we return null, so callers serve the original. Output is
+ * always WebP at quality 80: card slots are small, and WebP is
+ * smaller than the JPEG/PNG originals for the same pixels.
+ */
+const cloudflareImageTransform: ImageTransform = async (body, width) => {
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const env = getCloudflareContext().env as { IMAGES?: ImagesBindingLike };
+    if (!env.IMAGES) return null;
+    const result = await env.IMAGES.input(body)
+      .transform({ width, fit: "scale-down" })
+      .output({ quality: 80, format: "image/webp" });
+    return { body: result.image(), contentType: result.contentType() };
+  } catch {
+    return null;
+  }
+};
 
 function logFailure(storagePath: string, reason: string): void {
   // Path (truncated: invalid input can be arbitrarily long; control
@@ -93,6 +165,7 @@ function emptyResponse(status: number): Response {
 export async function servePublishedMedia(
   storagePath: string,
   fetchImpl: typeof fetch = fetch,
+  options: { width?: number; transform?: ImageTransform } = {},
 ): Promise<Response> {
   // Cheap condition first: reject everything that is not a
   // product-media path before any config read or network call. This
@@ -185,6 +258,51 @@ export async function servePublishedMedia(
     "Cache-Control": SUCCESS_CACHE_CONTROL,
   };
   if (contentLength !== undefined) headers["Content-Length"] = contentLength;
+
+  // Optional card-size variant. The width is re-validated here (the
+  // route already parsed it) so no caller can widen the allowlist.
+  // Tee the body: one branch feeds the transform, the other stays
+  // untouched so ANY transform failure still serves the original
+  // bytes. Policy, cache bound, and error mapping above are already
+  // settled — this only changes how many bytes go out.
+  const width =
+    options.width !== undefined &&
+    (ALLOWED_VARIANT_WIDTHS as readonly number[]).includes(options.width)
+      ? options.width
+      : undefined;
+  if (width !== undefined && upstream.body) {
+    const [transformBranch, fallbackBranch] = upstream.body.tee();
+    let transformed: TransformedImage | null = null;
+    try {
+      transformed = await (options.transform ?? cloudflareImageTransform)(
+        transformBranch,
+        width,
+      );
+    } catch {
+      transformed = null;
+    }
+    if (
+      transformed &&
+      ALLOWED_UPSTREAM_TYPES.has(
+        transformed.contentType.split(";")[0]?.trim().toLowerCase() ?? "",
+      )
+    ) {
+      void fallbackBranch.cancel().catch(() => {});
+      const variantHeaders: Record<string, string> = {
+        ...headers,
+        "Content-Type": transformed.contentType,
+      };
+      // Resized length is unknown; never forward the original's.
+      delete variantHeaders["Content-Length"];
+      return new Response(transformed.body, {
+        status: 200,
+        headers: variantHeaders,
+      });
+    }
+    void transformBranch.cancel().catch(() => {});
+    return new Response(fallbackBranch, { status: 200, headers });
+  }
+
   // Stream the upstream body directly — no buffering of image bytes.
   return new Response(upstream.body, { status: 200, headers });
 }

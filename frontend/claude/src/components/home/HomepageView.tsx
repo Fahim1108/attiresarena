@@ -106,7 +106,7 @@ function SectionRenderer({ section, settings, data, products }: { section: Homep
       return (
         <section className="container" aria-label={title}>
           <SectionHeading title={title} subtitle={section.subtitle} cta={section.cta} />
-          <ProductGrid products={products} brands={data.brands} columns={4} className={styles.grid} />
+          <ProductGrid products={products} brands={data.brands} columns={4} className={styles.grid} priorityCount={0} />
         </section>
       );
     case "complete-look":
@@ -123,7 +123,7 @@ function SectionRenderer({ section, settings, data, products }: { section: Homep
                   </div>
                   <div>
                     <h3 className="mb-4 font-display text-2xl">{look.title}</h3>
-                    <ProductGrid products={items} brands={data.brands} columns={4} className="!grid-cols-2" />
+                    <ProductGrid products={items} brands={data.brands} columns={4} className="!grid-cols-2" priorityCount={0} />
                   </div>
                 </article>
               ) : null;

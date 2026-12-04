@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { servePublishedMedia } from "../src/lib/published-media-delivery";
+import {
+  parseVariantWidth,
+  servePublishedMedia,
+} from "../src/lib/published-media-delivery";
 
 /**
  * Published-media delivery checks (Approach B). The helper is tested
@@ -425,6 +428,118 @@ describe("no secret leakage", () => {
     expect(logged).not.toContain("\r");
     expect(logged).not.toContain("\u0000");
     expect(logged).toContain("boguspathwithcontrols");
+  });
+});
+
+describe("card-size variant width (PageSpeed 2026-12-04)", () => {
+  it("parses only allowlisted widths", () => {
+    expect(parseVariantWidth("384")).toBe(384);
+    expect(parseVariantWidth("640")).toBe(640);
+    expect(parseVariantWidth("828")).toBe(828);
+    for (const raw of [null, "", "0", "641", "1200", "-640", "abc", "640px"]) {
+      expect(parseVariantWidth(raw)).toBeUndefined();
+    }
+  });
+
+  it("serves transformed bytes with the same 60s cache bound and no stale length", async () => {
+    const { fetchImpl } = stubFetch(() =>
+      okBytes("original-bytes", "image/jpeg", "14"),
+    );
+    const seen: number[] = [];
+    const response = await servePublishedMedia(PATH_JPG, fetchImpl, {
+      width: 640,
+      transform: async (_body, width) => {
+        seen.push(width);
+        return {
+          body: new Response("small-webp").body!,
+          contentType: "image/webp",
+        };
+      },
+    });
+    expect(seen).toEqual([640]);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("small-webp");
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("content-length")).toBeNull();
+  });
+
+  it("falls back to original bytes when the transform returns null or throws", async () => {
+    for (const transform of [
+      async () => null,
+      async () => {
+        throw new Error("binding unavailable");
+      },
+    ]) {
+      const { fetchImpl } = stubFetch(() =>
+        okBytes("original-bytes", "image/jpeg", "14"),
+      );
+      const response = await servePublishedMedia(PATH_JPG, fetchImpl, {
+        width: 640,
+        transform,
+      });
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("original-bytes");
+      expect(response.headers.get("content-type")).toBe("image/jpeg");
+      expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+      expect(response.headers.get("content-length")).toBe("14");
+    }
+  });
+
+  it("falls back when the transform returns a non-image content type", async () => {
+    const { fetchImpl } = stubFetch(() => okBytes("original-bytes"));
+    const response = await servePublishedMedia(PATH_JPG, fetchImpl, {
+      width: 640,
+      transform: async () => ({
+        body: new Response("<html>evil</html>").body!,
+        contentType: "text/html",
+      }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("original-bytes");
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+  });
+
+  it("ignores an off-allowlist width and never calls the transform", async () => {
+    const { fetchImpl } = stubFetch(() => okBytes("original-bytes"));
+    let called = false;
+    const response = await servePublishedMedia(PATH_JPG, fetchImpl, {
+      width: 1200,
+      transform: async () => {
+        called = true;
+        return null;
+      },
+    });
+    expect(called).toBe(false);
+    expect(await response.text()).toBe("original-bytes");
+  });
+
+  it("variant requests still fail closed for denied upstream objects", async () => {
+    const { fetchImpl } = stubFetch(() => upstreamError(403));
+    let called = false;
+    const response = await servePublishedMedia(PATH_JPG, fetchImpl, {
+      width: 640,
+      transform: async () => {
+        called = true;
+        return null;
+      },
+    });
+    expect(called).toBe(false);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("default transform outside the Worker falls back to original bytes", async () => {
+    // No IMAGES binding in the test runtime: getCloudflareContext
+    // throws, and delivery must degrade to the original, not error.
+    const { fetchImpl } = stubFetch(() => okBytes("original-bytes"));
+    const response = await servePublishedMedia(PATH_JPG, fetchImpl, {
+      width: 640,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("original-bytes");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
   });
 });
 

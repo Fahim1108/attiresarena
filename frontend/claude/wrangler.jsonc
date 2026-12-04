@@ -14,6 +14,11 @@
   "images": {
     "binding": "IMAGES"
   },
+  "previews": {
+    "images": {
+      "binding": "IMAGES"
+    }
+  },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
