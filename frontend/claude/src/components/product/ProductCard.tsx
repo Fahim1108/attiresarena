@@ -6,6 +6,7 @@ import { Badge, Price, Rating, SmartImage } from "@/components/ui";
 import { useStorefront } from "@/context/StorefrontContext";
 import { cn } from "@/lib/cn";
 import { discountPercent } from "@/lib/format";
+import { productCardImageSrc } from "@/lib/media-variant";
 import { findVariant, firstAvailableSize, imagesForColor, selectableStock, toCartLine } from "@/lib/product";
 import { useCart } from "@/context/CartContext";
 import type { Product } from "@/types";
@@ -57,8 +58,9 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
         <Link href={href} tabIndex={-1} aria-hidden className="aa-press absolute inset-0">
           {/* Hover (pointer devices only): gentle 1.05 zoom + cross-fade to the secondary image. */}
           <span className="aa-product-photo absolute inset-0">
-            {main && <SmartImage src={main.src} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-cover sm:object-contain", product.reviewOnly && "bg-white", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
-            {hover && <SmartImage src={hover.src} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
+            {/* Card slots are small: ask the delivery route for the 640px variant instead of the original upload (product page keeps full size). */}
+            {main && <SmartImage src={productCardImageSrc(main.src)} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-cover sm:object-contain", product.reviewOnly && "bg-white", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
+            {hover && <SmartImage src={productCardImageSrc(hover.src)} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
           </span>
         </Link>
         {/* Sold out: light blur over the whole photo with STOCK OUT across the middle (Fahim, 2026-12-03). pointer-events-none keeps the card link clickable; the size badge stays above it. */}
