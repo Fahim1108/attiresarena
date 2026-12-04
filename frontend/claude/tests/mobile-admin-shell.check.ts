@@ -20,6 +20,7 @@ function read(path: string): string {
 }
 
 const adminDs = read("../src/app/admin/admin-ds.css");
+const shellTsx = read("../src/components/admin/access/AdminShell.tsx");
 const periodToggleCss = read(
   "../src/components/admin/PeriodToggle.module.css",
 );
@@ -73,4 +74,23 @@ it("wraps dashboard status labels at word boundaries, keeping anywhere only on t
 
 it("keeps the CSV download label on one line", () => {
   expect(csvDownloadTsx).toContain("whitespace-nowrap");
+});
+
+it("centres the mobile logo with the shop name under it, no store-management pill", () => {
+  expect(shellTsx).toContain('className="aa-mobile-brand-wrap"');
+  expect(shellTsx).toContain(
+    '<span className="aa-mobile-brand-name">Attires Arena</span>',
+  );
+  const anchor = adminDs.indexOf("logo centred with the shop name under it");
+  expect(anchor).toBeGreaterThanOrEqual(0);
+  const block = adminDs.slice(anchor, anchor + 1600);
+  expect(block).toContain("left: 50%;");
+  expect(block).toContain("transform: translateX(-50%);");
+  expect(block).toContain("flex-direction: column;");
+  expect(block).toContain("pointer-events: none;");
+  expect(block).toContain(".aa-admin .aa-admin-ds .aa-environment {");
+  expect(block).toContain("display: none;");
+  // Desktop: the brand stack stays hidden outside the phone query.
+  const desktop = adminDs.indexOf(".aa-mobile-brand-wrap {");
+  expect(adminDs.slice(desktop, desktop + 120)).toContain("display: none;");
 });

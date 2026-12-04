@@ -899,8 +899,8 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
 }
 
 /* Product-add simplification (Batch 0): required-field star, form
-   legend, publish-readiness checklist, collapsed optional sections,
-   and the mobile sticky save bar. Star red (#9b1c1c) reuses the
+   legend, publish-readiness checklist, and collapsed optional
+   sections. Star red (#9b1c1c) reuses the
    existing workspace error tone. */
 .aa-admin .aa-required {
   color: #9b1c1c;
@@ -997,24 +997,6 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
     letter-spacing: -0.01em;
   margin-top: 2px;
 }
-/* Sticky save bar: the form's single actions row sits at the bottom
-   of the form on desktop; on phones it sticks above the fixed bottom
-   nav so Save is always reachable on the long form. One button set
-   only — the row must never be duplicated. */
-@media (max-width: 767px) {
-  .aa-admin .aa-form-actions--sticky {
-    display: flex;
-    position: sticky;
-    bottom: calc(72px + env(safe-area-inset-bottom));
-    z-index: 30;
-    background: #fff;
-    border: 1px solid #eaeaea;
-    border-radius: 10px;
-    box-shadow: 0 -4px 18px rgba(23, 23, 23, 0.06);
-    padding: 10px 12px;
-  }
-}
-
 /* Invoice printing: only the invoice sheet prints. The mobile bottom
    nav (.aa-admin-bottom) is fixed chrome outside .aa-top, so it needs
    its own hide — without it, a stray Home item printed on page 2.
@@ -1026,7 +1008,6 @@ a.aa-kpi:hover { border-color: rgb(var(--aa-primary) / 0.5); transform: translat
   .aa-admin-bottom,
   .aa-drawer,
   .aa-save-bar,
-  .aa-form-actions--sticky,
   .aa-no-print { display: none !important; }
   .aa-content { margin: 0 !important; padding: 0 !important; }
   .aa-admin .aa-main { padding: 0 !important; }
