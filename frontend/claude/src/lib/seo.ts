@@ -477,10 +477,15 @@ export interface ResolvedEntitySeo {
   keywords?: string[];
 }
 
-/** Single render rule: trimmed seo_* else name/description; keywords from admin-panel shape only. */
+/**
+ * Single render rule: trimmed stored seo_* wins field-by-field; any
+ * empty field falls back to the caller-supplied name/description (for
+ * products, the auto-generated SEO from buildAutoProductSeo) and
+ * fallback keywords when no stored meta_keywords exist.
+ */
 export function resolveEntitySeo(
   input: EntitySeoInput,
-  fallback: { name: string; description: string },
+  fallback: { name: string; description: string; keywords?: string[] },
 ): ResolvedEntitySeo {
   const seoTitle =
     typeof input.seoTitle === "string" && input.seoTitle.trim()
@@ -499,13 +504,122 @@ export function resolveEntitySeo(
         .filter(Boolean)
         .slice(0, 20)
     : [];
+  const resolvedKeywords =
+    keywords.length > 0 ? keywords : (fallback.keywords ?? []);
   return {
     title: seoTitle ? seoTitle.slice(0, 160) : fallback.name,
     description: seoDescription
       ? seoDescription.slice(0, 320)
       : fallback.description,
-    ...(keywords.length > 0 ? { keywords } : {}),
+    ...(resolvedKeywords.length > 0 ? { keywords: resolvedKeywords } : {}),
   };
+}
+
+export interface AutoProductSeoInput {
+  name: string;
+  brandName?: string | null;
+  categoryName?: string | null;
+  /** Available sizes (in-stock variants); empty when unknown/sold out. */
+  sizes?: string[];
+  /** Whole BDT. Omitted from copy when not a positive number. */
+  price?: number | null;
+  /** Product short/description text, woven in when it adds real detail. */
+  description?: string | null;
+}
+
+function cleanSeoText(value: string | null | undefined): string {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
+/**
+ * Automatic per-product SEO (Fahim 2026-12-04): every product gets a
+ * rich title, description, and keywords written from its own name,
+ * brand, size, price, and category, so a product with empty stored
+ * seo_title/seo_description/meta_keywords is never left with a bare
+ * name. Stored SEO still wins field-by-field in resolveEntitySeo.
+ * Copy uses only real product facts plus the store's verified
+ * delivery charges (৳50 inside Barishal City, ৳140 outside, COD).
+ * Title targets ~50-60 chars before the "| Attires Arena" template
+ * suffix; description stays within ~160 chars.
+ */
+export function buildAutoProductSeo(
+  input: AutoProductSeoInput,
+): ResolvedEntitySeo {
+  const name = cleanSeoText(input.name) || "Thrift Shirt";
+  const brand = cleanSeoText(input.brandName);
+  const category = cleanSeoText(input.categoryName);
+  const sizes = [
+    ...new Set((input.sizes ?? []).map(cleanSeoText).filter(Boolean)),
+  ].slice(0, 4);
+  const price =
+    typeof input.price === "number" &&
+    Number.isFinite(input.price) &&
+    input.price > 0
+      ? Math.round(input.price)
+      : null;
+  const isShirt = /shirt/i.test(`${name} ${category}`);
+  const kind = isShirt ? "Thrift Shirt" : category || "Thrift Clothing";
+
+  // Brand prefix only when the name does not already carry it.
+  const titledName =
+    brand && !name.toLowerCase().includes(brand.toLowerCase())
+      ? `${brand} ${name}`
+      : name;
+  const sizePart =
+    sizes.length > 0 &&
+    !sizes.some((size) =>
+      new RegExp(`\\b${size.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(name),
+    )
+      ? ` (${sizes.join("/")})`
+      : "";
+  const suffix = /bangladesh/i.test(titledName)
+    ? ""
+    : ` — ${kind} in Bangladesh`;
+  let title = `${titledName}${sizePart}${suffix}`;
+  if (title.length > 68) title = `${titledName}${suffix}`;
+  if (title.length > 68) title = titledName.slice(0, 68).trimEnd();
+
+  const sizeText = sizes.length > 0 ? `, size ${sizes.join("/")}` : "";
+  const priceText = price ? ` for ৳${price.toLocaleString("en-IN")}` : "";
+  const detail = cleanSeoText(input.description)
+    .replace(/[.!?]+$/, "")
+    .slice(0, 60)
+    .trimEnd();
+  const detailText =
+    detail && !name.toLowerCase().includes(detail.toLowerCase().slice(0, 24))
+      ? `${detail}. `
+      : "";
+  let description =
+    `Buy ${titledName}${sizeText}${priceText} at Attires Arena. ` +
+    `${detailText}Quality ${kind.toLowerCase()} in Bangladesh with cash on delivery — ` +
+    `৳50 in Barishal City, ৳140 outside.`;
+  if (description.length > 160) {
+    description =
+      `Buy ${titledName}${sizeText}${priceText} at Attires Arena. ` +
+      `Quality ${kind.toLowerCase()} in Bangladesh, cash on delivery — ` +
+      `৳50 in Barishal City, ৳140 outside.`;
+  }
+  if (description.length > 160) {
+    description = `${description.slice(0, 157).trimEnd()}...`;
+  }
+
+  const keywordCandidates = [
+    titledName.toLowerCase(),
+    brand ? `${brand.toLowerCase()} thrift shirt` : "",
+    "thrift shirt bangladesh",
+    "buy thrift shirt online bangladesh",
+    "mens thrift shirt",
+    sizes.length > 0 ? `${sizes[0]?.toLowerCase()} size shirt bangladesh` : "",
+    category ? `${category.toLowerCase()} bangladesh` : "",
+    "thrift shirt barishal",
+    "cash on delivery shirt bangladesh",
+    price ? `thrift shirt ৳${price}` : "",
+  ];
+  const keywords = [
+    ...new Set(keywordCandidates.map((k) => k.trim()).filter(Boolean)),
+  ].slice(0, 12);
+
+  return { title, description, keywords };
 }
 
 /**
