@@ -20,7 +20,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary: "bg-selected text-primary hover:bg-primary/10 border border-primary/20",
   outline: "border border-ink/80 text-ink hover:bg-ink hover:text-white",
   ghost: "bg-ink/[0.05] text-ink hover:bg-ink/10",
-  link: "text-primary underline-offset-4 hover:underline px-0 h-auto",
+  link: "text-primary px-0 h-auto",
 };
 
 const sizes: Record<ButtonSize, string> = {

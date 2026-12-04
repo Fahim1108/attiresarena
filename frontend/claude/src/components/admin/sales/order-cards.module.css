@@ -152,8 +152,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   color: rgb(var(--admin-primary));
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
   overflow-wrap: anywhere;
   transition: color 150ms ease;
 }

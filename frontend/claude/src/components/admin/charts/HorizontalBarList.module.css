@@ -57,7 +57,7 @@
 }
 
 .name:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .name:focus-visible {
