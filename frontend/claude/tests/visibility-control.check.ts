@@ -47,6 +47,7 @@ const productOptions = (status: "published" | "archived") => [
 const renderProductGroup = (status: "published" | "archived") =>
   renderToStaticMarkup(
     createElement(RadioOptionGroup, {
+      variant: "switch",
       name: "status",
       ariaLabel: "Product status",
       describedBy: "product-status-error",
@@ -58,6 +59,7 @@ describe("radio option cards", () => {
   it("renders a labelled radiogroup of two native radios under one name", () => {
     const html = renderProductGroup("published");
     expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('class="aa-radio-cards aa-radio-cards--switch"');
     expect(html).toContain('aria-label="Product status"');
     expect(html).toContain('aria-describedby="product-status-error"');
     const inputs = inputTags(html);
@@ -118,6 +120,7 @@ describe("radio option cards", () => {
       }),
     );
     expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('class="aa-radio-cards aa-radio-cards--buttons"');
     expect(html).toContain('aria-labelledby="category-level-label-new"');
     const inputs = inputTags(html);
     expect(inputs).toHaveLength(2);
@@ -149,13 +152,16 @@ describe("radio option card styles", () => {
   it("provides the selected-state styling hooks", () => {
     expect(block).toContain(".aa-radio-card:has(input:checked)");
     expect(block).toContain(".aa-radio-card:has(input:checked) .aa-radio-card__label");
+    expect(block).toContain(".aa-radio-cards--switch::before");
+    expect(block).toContain("translateX(100%)");
+    expect(block).toContain(".aa-radio-cards--buttons .aa-radio-card");
   });
 
   it("rescues the radio from the generic full-width input sizing", () => {
     expect(block).toContain('input[type="radio"]');
-    expect(block).toContain("width: 20px");
-    expect(block).toContain("height: 20px");
-    expect(block).toContain("accent-color: #6b0202");
+    expect(block).toContain("appearance: none");
+    expect(block).toContain("width: 14px");
+    expect(block).toContain("height: 14px");
   });
 
   it("keeps a 44px card target with visible focus and a disabled treatment", () => {
@@ -166,19 +172,17 @@ describe("radio option card styles", () => {
   });
 
   it("uses explicit transitions and no hover-only reveal", () => {
-    expect(block).toContain("transition: background-color 0.15s");
+    expect(block).toContain("transition: background-color 0.18s");
     expect(block).not.toContain("transition: all");
     expect(block).not.toContain("outline: none");
     expect(block).not.toContain("opacity:");
   });
 
   it("keeps card text and border contrast above the WCAG floors", () => {
-    expect(ratio("#171717", "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(ratio("#6b0202", "#f6eaea")).toBeGreaterThanOrEqual(4.5);
-    expect(ratio("#5f5a57", "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(ratio("#5f5a57", "#f6eaea")).toBeGreaterThanOrEqual(4.5);
-    expect(ratio("#5f5a57", "#f7f4f4")).toBeGreaterThanOrEqual(4.5);
-    expect(ratio("#8f8985", "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(ratio("#3d3330", "#f4eded")).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("#ffffff", "#6b0202")).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("#6b5d59", "#f4eded")).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("#f3dcdc", "#6b0202")).toBeGreaterThanOrEqual(4.5);
     expect(ratio("#6b0202", "#ffffff")).toBeGreaterThanOrEqual(3);
   });
 });
@@ -195,6 +199,7 @@ describe("visibility wiring", () => {
       form.indexOf("</fieldset>", form.indexOf('title="Visibility"')),
     );
     expect(slice).toContain("RadioOptionGroup");
+    expect(slice).toContain('variant="switch"');
     expect(slice).toContain('name="status"');
     expect(slice).toContain("{STOREFRONT_NOTE}");
     expect(slice).toContain('describedBy("status", "product-status")');
@@ -212,8 +217,10 @@ describe("visibility wiring", () => {
     expect(slice).toContain("RadioOptionGroup");
     expect(slice).toContain("category_level_choice_");
     expect(slice).toContain('name="category_level"');
-    expect(slice).toContain('value: "sub"');
-    expect(slice).toContain("isCreate");
+    // Two levels only (2026-12-04): no sub-category option anywhere.
+    expect(slice).not.toContain('value: "sub"');
+    expect(slice).toContain('value: "primary"');
+    expect(slice).toContain('value: "secondary"');
     expect(slice).not.toContain("aa-check-row");
     expect(slice).not.toContain('type="radio"');
     expect(form).toContain('from "./radio-option-cards"');

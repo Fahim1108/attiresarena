@@ -1,4 +1,4 @@
-import type { Category } from "@/types";
+import type { Category, NavItem } from "@/types";
 
 /**
  * Category hierarchy — owner decision 2026-11-20 (voice, supersedes the
@@ -186,6 +186,71 @@ export function childCategories(
 }
 
 /**
+ * Two levels only (owner decision 2026-12-04: sub-category removed).
+ * A category is a primary when it has no parent and is not a shirt
+ * secondary; secondaries are a primary's direct children. Legacy
+ * third-level rows (a child of a secondary, e.g. "test subject"
+ * under Check shirt) are never displayed or used in admin or
+ * storefront UI — the DB row itself is left untouched.
+ */
+export function isPrimaryCategory(category: Category): boolean {
+  return (category.parentId ?? null) === null && !isShirtSubcategory(category);
+}
+
+/** Categories that may be shown: primaries + their secondaries. */
+export function twoLevelCategories(
+  categories: readonly Category[],
+): Category[] {
+  const primaryIds = new Set(
+    topLevelCategories(categories).map((c) => c.id),
+  );
+  return categories.filter(
+    (c) =>
+      isPrimaryCategory(c) ||
+      isShirtSubcategory(c) ||
+      (c.parentId != null && primaryIds.has(c.parentId)),
+  );
+}
+
+/**
+ * Secondary categories of one primary, in list order. Shirts keeps
+ * its canonical deduped list; every other primary uses its real DB
+ * children. A secondary (or legacy third-level row) has no
+ * secondaries of its own — there is no third level any more.
+ */
+export function secondaryCategories(
+  categories: readonly Category[],
+  primary: Category,
+): Category[] {
+  if (primary.slug === SHIRT_PARENT_SLUG) {
+    return shirtSubcategories(categories);
+  }
+  if (!isPrimaryCategory(primary)) return [];
+  return childCategories(categories, primary.id).filter(
+    (c) => !isShirtSubcategory(c),
+  );
+}
+
+export interface PrimaryCategoryGroup {
+  primary: Category;
+  secondaries: Category[];
+}
+
+/**
+ * Every visible primary with its secondaries — the single source
+ * for the hamburger/desktop navigation and the Shop by Categories
+ * tiles, so a primary added in admin appears in both automatically.
+ */
+export function primaryCategoryGroups(
+  categories: readonly Category[],
+): PrimaryCategoryGroup[] {
+  return topLevelCategories(categories).map((primary) => ({
+    primary,
+    secondaries: secondaryCategories(categories, primary),
+  }));
+}
+
+/**
  * The sub-category chip group for a category page, or null when the
  * page has no sub-options. Client feedback 2026-11-24 item 3: the
  * rule is generic, not shirts-only — inside ANY primary's page its
@@ -206,14 +271,45 @@ export function subcategoryChipGroup(
     const items = shirtSubcategories(categories);
     return items.length > 0 ? { parent, items } : null;
   }
-  const children = childCategories(categories, category.id);
-  if (children.length > 0) return { parent: category, items: children };
+  // Two levels only: a primary shows its secondaries; a secondary
+  // shows its parent + siblings. A legacy third-level row gets no
+  // chip group (it is not displayed anywhere).
+  if (isPrimaryCategory(category)) {
+    const items = secondaryCategories(categories, category);
+    return items.length > 0 ? { parent: category, items } : null;
+  }
   const parentId = category.parentId ?? null;
   if (parentId !== null) {
     const parent = categories.find((c) => c.id === parentId);
-    if (parent) {
-      return { parent, items: childCategories(categories, parent.id) };
+    if (parent && isPrimaryCategory(parent)) {
+      return { parent, items: secondaryCategories(categories, parent) };
     }
   }
   return null;
+}
+
+/**
+ * Navigation items for every primary category, with its secondary
+ * names as dropdown/expand children (owner request 2026-12-04:
+ * primaries in the navigation, secondaries on hover/tap; in the
+ * hamburger menu the primaries sit inside a "Category" item after
+ * Home — see MobileMenu). Primaries without secondaries are plain
+ * links.
+ */
+export function categoryNavItems(
+  categories: readonly Category[],
+): NavItem[] {
+  return primaryCategoryGroups(categories).map(({ primary, secondaries }) => ({
+    label: primary.name,
+    href: `/category/${primary.slug}`,
+    isCategory: true,
+    ...(secondaries.length > 0
+      ? {
+          children: secondaries.map((s) => ({
+            label: s.name,
+            href: `/category/${s.slug}`,
+          })),
+        }
+      : {}),
+  }));
 }

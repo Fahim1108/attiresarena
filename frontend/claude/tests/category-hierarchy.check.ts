@@ -626,3 +626,118 @@ describe("client feedback 2026-11-24 items 3 + 4: secondaries never top-level, D
     expect(subcategoryChipGroup(pants, cats)).toBeNull();
   });
 });
+
+describe("primary/secondary navigation (owner request 2026-12-04)", () => {
+  const cats: Category[] = [
+    category({ id: "cat-shirts", slug: "shirts", name: "Shirts" }),
+    category({ id: CASUAL_ID, slug: "casual-shirt", name: "Casual shirt", parentId: SHIRT_PARENT_ID }),
+    category({ id: FORMAL_ID, slug: "formal-shirt", name: "Formal shirt", parentId: SHIRT_PARENT_ID }),
+    category({ id: "sneakers-id", slug: "sneakers", name: "Sneakers" }),
+    category({ id: "wallet-id", slug: "wallets", name: "Wallet" }),
+    category({ id: "denim-pants-id", slug: "denim-pants", name: "denim pants", parentId: "wallet-id" }),
+    category({ id: "watches-id", slug: "watches", name: "Watches" }),
+    // Legacy third level: child of a secondary. Never displayed.
+    category({ id: "legacy-id", slug: "test-subject", name: "test subject", parentId: FORMAL_ID }),
+    category({ id: "legacy2-id", slug: "deep", name: "Deep", parentId: "denim-pants-id" }),
+  ];
+
+  it("every primary appears with its secondaries; no third level anywhere", async () => {
+    const { primaryCategoryGroups, categoryNavItems, twoLevelCategories, secondaryCategories } =
+      await import("../src/lib/category-hierarchy");
+    const groups = primaryCategoryGroups(cats);
+    expect(groups.map((g) => g.primary.slug)).toEqual([
+      "shirts",
+      "sneakers",
+      "wallets",
+      "watches",
+    ]);
+    expect(groups[0]?.secondaries.map((s) => s.slug)).toEqual([
+      "casual-shirt",
+      "formal-shirt",
+    ]);
+    expect(groups[1]?.secondaries).toEqual([]);
+    expect(groups[2]?.secondaries.map((s) => s.name)).toEqual(["denim pants"]);
+    // Legacy third-level rows are excluded from the shown set.
+    expect(twoLevelCategories(cats).map((c) => c.slug)).not.toContain("test-subject");
+    expect(twoLevelCategories(cats).map((c) => c.slug)).not.toContain("deep");
+    // A secondary has no secondaries of its own.
+    const formal = cats.find((c) => c.slug === "formal-shirt")!;
+    expect(secondaryCategories(cats, formal)).toEqual([]);
+    // Nav: primaries are items, secondaries are hover/tap children.
+    // isCategory flags them for the hamburger "Category" grouping.
+    const nav = categoryNavItems(cats);
+    expect(nav.map((n) => n.label)).toEqual(["Shirts", "Sneakers", "Wallet", "Watches"]);
+    expect(nav.every((n) => n.isCategory)).toBe(true);
+    expect(nav[0]?.children?.map((c) => c.href)).toEqual([
+      "/category/casual-shirt",
+      "/category/formal-shirt",
+    ]);
+    expect(nav[1]?.children).toBeUndefined();
+    expect(nav[2]?.children?.map((c) => c.label)).toEqual(["denim pants"]);
+    expect(JSON.stringify(nav)).not.toContain("test subject");
+  });
+
+  it("chip group: primary shows secondaries, secondary shows siblings, legacy gets none", () => {
+    const wallet = cats.find((c) => c.slug === "wallets")!;
+    expect(subcategoryChipGroup(wallet, cats)?.items.map((c) => c.slug)).toEqual([
+      "denim-pants",
+    ]);
+    const denim = cats.find((c) => c.slug === "denim-pants")!;
+    const denimGroup = subcategoryChipGroup(denim, cats);
+    expect(denimGroup?.parent.slug).toBe("wallets");
+    expect(denimGroup?.items.map((c) => c.slug)).toEqual(["denim-pants"]);
+    const legacy = cats.find((c) => c.slug === "test-subject")!;
+    expect(subcategoryChipGroup(legacy, cats)).toBeNull();
+  });
+});
+
+describe("category navigation UI wiring (2026-12-04)", () => {
+  it("no tile hover overlay; tile links to the primary page with photo fallback", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(
+      new URL("../src/components/home/HomeBrowse.module.css", import.meta.url),
+      "utf8",
+    );
+    // Owner removed the Shop by Categories hover overlay 2026-12-04.
+    expect(css).not.toContain(".secondaries");
+    expect(css).not.toContain(".secondaryLink");
+    expect(css).not.toContain("focus-within");
+    const browse = readFileSync(
+      new URL("../src/components/home/HomeBrowse.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(browse).not.toContain("secondaries.map");
+    expect(browse).not.toContain("styles.secondaries");
+    expect(browse).toContain("/category/${category.slug}");
+    expect(browse).toContain("/images/categories/shirts.svg");
+  });
+
+  it("hamburger: Category item holds primaries, each expands; no sub option in admin form", async () => {
+    const { readFileSync } = await import("node:fs");
+    const menu = readFileSync(
+      new URL("../src/components/layout/MobileMenu.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(menu).toContain("aria-expanded");
+    // Primaries collapse into one "Category" entry (after Home).
+    expect(menu).toContain("item.isCategory");
+    expect(menu).toContain("Category");
+    expect(menu).toContain("categories.map");
+    // Light horizontal dividers between hamburger items (owner 2026-12-04):
+    // top-level rows and nested primary rows.
+    expect(menu).toContain("border-b border-line/70");
+    expect(menu).toContain("border-b border-line/60 last:border-0");
+    const form = readFileSync(
+      new URL("../src/components/admin/catalog/category-form.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(form).not.toContain('value: "sub"');
+    expect(form).not.toContain("3 levels");
+    const page = readFileSync(
+      new URL("../src/app/(store)/category/[slug]/page.tsx", import.meta.url),
+      "utf8",
+    );
+    // Coming Soon branch still lists secondary chips.
+    expect(page).toContain("subcategoryChipGroup(category, await getCategories())");
+  });
+});

@@ -10,6 +10,7 @@ import {
   projectCustomerOrder,
   projectOrderMediaRows,
   type CustomerOrderMedia,
+  type OrderMediaSigner,
 } from "./orders";
 
 /**
@@ -60,6 +61,7 @@ export async function trackGuestOrderByPhone(
   orderNumber: number,
   phone: string,
   media: Map<string, CustomerOrderMedia>,
+  signMedia: OrderMediaSigner = async (resolved) => resolved,
 ) {
   if (phone !== normalizeTrackingPhone(phone)) return null;
   const result = await rpc<unknown>(CUSTOMER_TRACK_ORDER_RPC, {
@@ -96,7 +98,7 @@ export async function trackGuestOrderByPhone(
       for (const id of [...resolved.keys()]) {
         if (!missing.includes(id)) resolved.delete(id);
       }
-      mediaWithFallback = mergeOrderMedia(media, resolved);
+      mediaWithFallback = mergeOrderMedia(media, await signMedia(resolved));
     } else {
       logTrackingFailure(`order-media:${mediaResult.code}`);
     }
@@ -122,6 +124,7 @@ export async function trackGuestOrdersByPhone(
   rpc: CheckoutRpc,
   phone: string,
   media: Map<string, CustomerOrderMedia>,
+  signMedia: OrderMediaSigner = async (resolved) => resolved,
 ) {
   if (phone !== normalizeTrackingPhone(phone)) return [];
   const result = await rpc<unknown>(CUSTOMER_TRACK_ORDERS_RPC, {
@@ -160,7 +163,7 @@ export async function trackGuestOrdersByPhone(
       for (const id of [...resolved.keys()]) {
         if (!missing.includes(id)) resolved.delete(id);
       }
-      mediaWithFallback = mergeOrderMedia(media, resolved);
+      mediaWithFallback = mergeOrderMedia(media, await signMedia(resolved));
     } else {
       logTrackingFailure(`order-media:${mediaResult.code}`);
     }

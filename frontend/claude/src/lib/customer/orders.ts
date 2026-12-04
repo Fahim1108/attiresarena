@@ -156,6 +156,11 @@ export function projectOrderMediaRows(
   return map;
 }
 
+/** Signs RPC-resolved media for delivery; see order-media-signing.ts. */
+export type OrderMediaSigner = (
+  resolved: Map<string, CustomerOrderMedia>,
+) => Promise<Map<string, CustomerOrderMedia>>;
+
 /** Merge RPC-resolved media into the feed map; feed entries win. */
 export function mergeOrderMedia(
   feed: Map<string, CustomerOrderMedia>,
@@ -339,6 +344,7 @@ export async function readCustomerOrders(
   client: CustomerClient,
   userId: string,
   media: Map<string, CustomerOrderMedia>,
+  signMedia: OrderMediaSigner = async (resolved) => resolved,
 ): Promise<Order[]> {
   const result = await client
     .from("orders")
@@ -362,7 +368,8 @@ export async function readCustomerOrders(
   if (items === null) return [];
   const mediaWithFallback = mergeOrderMedia(
     media,
-    await readOrderMedia(
+    await signMedia(
+      await readOrderMedia(
       client,
       rows.map((row) => row.id),
       media,
@@ -370,6 +377,7 @@ export async function readCustomerOrders(
         const parsed = customerOrderItemRowSchema.safeParse(raw);
         return parsed.success ? [parsed.data.product_id] : [];
       }),
+      ),
     ),
   );
   const orders: Order[] = [];
@@ -386,6 +394,7 @@ export async function readCustomerOrderByNumber(
   userId: string,
   orderNumber: number,
   media: Map<string, CustomerOrderMedia>,
+  signMedia: OrderMediaSigner = async (resolved) => resolved,
 ): Promise<Order | null> {
   const result = await client
     .from("orders")
@@ -400,7 +409,8 @@ export async function readCustomerOrderByNumber(
   if (items === null) return null;
   const mediaWithFallback = mergeOrderMedia(
     media,
-    await readOrderMedia(
+    await signMedia(
+      await readOrderMedia(
       client,
       [parsed.data.id],
       media,
@@ -408,6 +418,7 @@ export async function readCustomerOrderByNumber(
         const item = customerOrderItemRowSchema.safeParse(raw);
         return item.success ? [item.data.product_id] : [];
       }),
+      ),
     ),
   );
   return projectCustomerOrder(parsed.data, items, mediaWithFallback);

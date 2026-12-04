@@ -655,6 +655,52 @@ describe("navigation merge", () => {
     expect(merged.announcement).toBe(header.announcement);
     expect(merged.searchPlaceholder).toBe(header.searchPlaceholder);
   });
+
+  it("keeps every primary category in navigation even with saved custom links", () => {
+    const categoryNav = [
+      {
+        label: "Shirts",
+        href: "/category/shirts",
+        isCategory: true,
+        children: [{ label: "Casual shirt", href: "/category/casual-shirt" }],
+      },
+      { label: "Sneakers", href: "/category/sneakers", isCategory: true },
+      {
+        label: "Wallet",
+        href: "/category/wallets",
+        isCategory: true,
+        children: [{ label: "denim pants", href: "/category/denim-pants" }],
+      },
+    ];
+    const merged = applyNavigationOverride(
+      header,
+      {
+        navigation_links: [
+          { label: "Home", href: "/", children: [] },
+          { label: "Shirts", href: "/category/shirts", children: [] },
+          { label: "About", href: "/about", children: [] },
+        ],
+      },
+      categoryNav,
+    );
+    expect(merged.navigation.map((n) => n.label)).toEqual([
+      "Home",
+      "Sneakers",
+      "Wallet",
+      "Shirts",
+      "About",
+    ]);
+    // Saved Shirts link gains its secondary children and the
+    // isCategory flag, so the hamburger groups it under Category.
+    expect(
+      merged.navigation.find((n) => n.href === "/category/shirts")?.children,
+    ).toEqual([{ label: "Casual shirt", href: "/category/casual-shirt" }]);
+    expect(
+      merged.navigation
+        .filter((n) => n.href.startsWith("/category/"))
+        .every((n) => n.isCategory),
+    ).toBe(true);
+  });
 });
 
 describe("footer links merge", () => {

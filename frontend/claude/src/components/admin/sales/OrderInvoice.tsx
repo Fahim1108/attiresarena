@@ -1,7 +1,6 @@
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/admin/constants";
 import { formatDate, formatMoney, formatOrderNumber } from "@/lib/admin/format";
 import type { OrderItemView, OrderRow } from "@/lib/admin/orders";
-import { ProductThumbnail } from "@/components/admin/access/ProductThumbnail";
 import { InvoiceQrCode } from "./InvoiceQrCode";
 import { TrackingBarcode } from "./TrackingBarcode";
 import {
@@ -149,10 +148,7 @@ export function OrderInvoice({
                 <tr key={row.sl}>
                   <td>{row.sl}</td>
                   <th scope="row">
-                    <span style={{ display: "inline-flex", gap: "0.6rem", alignItems: "center" }}>
-                      <ProductThumbnail url={row.imageUrl} alt={row.imageAlt} />
-                      <span className="aa-cell-main">{row.description}</span>
-                    </span>
+                    <span className="aa-cell-main">{row.description}</span>
                   </th>
                   <td data-label="Size">
                     {row.size}

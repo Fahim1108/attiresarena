@@ -86,3 +86,6 @@
 }
 
 @media(min-width:1024px){.categories{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+.category { height: 100%; }
+.categoryLink { display: block; color: inherit; }

@@ -44,6 +44,7 @@ import type {
   HeaderSettings,
   HeroSettings,
   LogoSettings,
+  NavItem,
   ThemeSettings,
 } from "@/types";
 import { publicSupabaseConfiguration } from "./supabase-public";
@@ -768,6 +769,17 @@ export function parseAnnouncementBar(
  * text replaces the bar's left message and `visible` controls the bar.
  * Returns the static header unchanged when no valid value is stored.
  */
+/**
+ * The pre-Barishal-charges announcement still stored in production
+ * settings. Delivery is ৳50 inside Barishal City / ৳140 outside with no
+ * free-shipping tier (owner decision 2026-11-21), so this exact legacy
+ * text must never render again — the static Barishal message replaces
+ * it until the stored value is edited in admin Content → Homepage.
+ */
+export function isLegacyFreeShippingAnnouncement(text: string): boolean {
+  return /^free shipping on orders over (bdt|৳)?\s*1,?000\/?-?$/i.test(text.trim());
+}
+
 export function applyAnnouncementOverride(
   header: HeaderSettings,
   settings: Record<string, unknown> | null | undefined,
@@ -779,7 +791,9 @@ export function applyAnnouncementOverride(
     announcement: {
       ...header.announcement,
       enabled: override.visible,
-      left: override.text,
+      left: isLegacyFreeShippingAnnouncement(override.text)
+        ? header.announcement.left
+        : override.text,
     },
   };
 }
@@ -932,26 +946,46 @@ export function applyCustomizeOverride(
 export function applyNavigationOverride(
   header: HeaderSettings,
   layout: Partial<Record<LayoutSettingKey, unknown>> | null | undefined,
+  categoryNav: readonly NavItem[] = [],
 ): HeaderSettings {
   // Re-validated here (not just trusted from the reader) so the
   // override is safe for any caller, including tests.
   const parsed = NAV_LINKS_SCHEMA.safeParse(layout?.["navigation_links"]);
   if (!parsed.success || parsed.data.length === 0) return header;
-  return {
-    ...header,
-    navigation: parsed.data.map((link) => ({
-      label: link.label,
-      href: link.href,
-      ...(link.children.length > 0
-        ? {
-            children: link.children.map((child) => ({
-              label: child.label,
-              href: child.href,
-            })),
-          }
-        : {}),
-    })),
-  };
+  const navigation: NavItem[] = parsed.data.map((link) => ({
+    label: link.label,
+    href: link.href,
+    ...(link.children.length > 0
+      ? {
+          children: link.children.map((child) => ({
+            label: child.label,
+            href: child.href,
+          })),
+        }
+      : {}),
+  }));
+  // Owner request 2026-12-04: every primary category stays in the
+  // hamburger/desktop navigation even when custom links are saved.
+  // Missing primaries are inserted after the first link, in category
+  // order; a saved link for a primary keeps its place and gains any
+  // secondary children it does not already list.
+  const missing: NavItem[] = [];
+  for (const item of categoryNav) {
+    const existing = navigation.find((n) => n.href === item.href);
+    if (!existing) {
+      missing.push(item);
+      continue;
+    }
+    const childHrefs = new Set((existing.children ?? []).map((c) => c.href));
+    const extra = (item.children ?? []).filter((c) => !childHrefs.has(c.href));
+    if (extra.length > 0) {
+      existing.children = [...(existing.children ?? []), ...extra];
+    }
+  }
+  if (missing.length > 0) {
+    navigation.splice(Math.min(1, navigation.length), 0, ...missing);
+  }
+  return { ...header, navigation };
 }
 
 /**

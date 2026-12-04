@@ -19,9 +19,10 @@
  * in the static config does not remove it from the shop yet — the anon
  * storefront read cannot see unpublished rows.
  *
- * LEVELS (Admin Panel v2): Primary = depth 1, Secondary = depth 2,
- * Sub-category = depth 3 (legacy rows only; the UI never creates new
- * ones). Level is DERIVED from the parent chain — no level column
+ * LEVELS: Primary = depth 1, Secondary = depth 2. Two levels only
+ * (owner decision 2026-12-04: sub-category removed; legacy depth-3
+ * rows are not displayed/used, DB rows untouched). Level is DERIVED
+ * from the parent chain — no level column
  * exists — and saveCategory validates the chosen level against the
  * chosen parent before calling the unchanged admin_save_category RPC
  * (cycle rejection + depth ≤ 3 stay enforced in the database).
@@ -342,7 +343,7 @@ export async function saveCategory(
   }
   const levelRaw = text("category_level").trim();
   const level: CategoryLevelChoice | null =
-    levelRaw === "primary" || levelRaw === "secondary" || levelRaw === "sub"
+    levelRaw === "primary" || levelRaw === "secondary"
       ? levelRaw
       : null;
   if (!level) {
