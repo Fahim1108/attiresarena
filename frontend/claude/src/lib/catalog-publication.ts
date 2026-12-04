@@ -213,6 +213,8 @@ export interface PublishedAdminRow {
   name: string;
   description: string;
   category_id: string | null;
+  /** Secondary category id from the feed RPC; null/absent until the RPC extension lands. */
+  secondary_category_id: string | null;
   highlights: string[];
   tags: string[];
   badges: string[];
@@ -292,6 +294,12 @@ export function parsePublishedAdminRow(value: unknown): PublishedAdminRow | null
   if (!isRecord(value)) return null;
   const name = typeof value.name === "string" ? value.name.trim() : "";
   const categoryId = value.category_id ?? null;
+  // Lenient like SEO/video: absent or malformed degrades to null and
+  // the product still projects (feed RPCs before the secondary
+  // extension simply omit the key).
+  const secondaryCategoryId = isUuid(value.secondary_category_id)
+    ? value.secondary_category_id
+    : null;
   const publishedAt = value.published_at ?? null;
   // Video is an enhancement, never a reason to drop a product: only a
   // valid 11-character ID survives; anything else degrades to no video.
@@ -354,6 +362,7 @@ export function parsePublishedAdminRow(value: unknown): PublishedAdminRow | null
     name,
     description: value.description,
     category_id: categoryId,
+    secondary_category_id: secondaryCategoryId,
     highlights: value.highlights,
     tags: value.tags,
     badges: value.badges,
@@ -469,6 +478,9 @@ export function projectPublishedAdminProduct(row: unknown): Product | null {
     status: "published",
     apparelSizing,
     categoryId: parsed.category_id ?? "",
+    ...(parsed.secondary_category_id
+      ? { secondaryCategoryId: parsed.secondary_category_id }
+      : {}),
     brandId: "",
     price,
     ...(compareAtPrice !== undefined ? { compareAtPrice } : {}),

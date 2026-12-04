@@ -86,6 +86,10 @@ function matchesSearch(p: Product, term: string, categories: Category[], brands:
  */
 function matchesSingleCategory(p: Product, category: Category, categories: Category[]): boolean {
   if (p.categoryId === category.id) return true;
+  // Secondary assignment counts too: a shirt filed primary=Shirts,
+  // secondary=Check belongs on the Check page (handover QA
+  // 2026-12-04: sub-pages showed 0 because only categoryId matched).
+  if (p.secondaryCategoryId && p.secondaryCategoryId === category.id) return true;
   if (category.slug !== "shirts") {
     // A sub-category page also matches products assigned to a
     // duplicate / mis-slugged row for the SAME shirt type, by
@@ -98,11 +102,20 @@ function matchesSingleCategory(p: Product, category: Category, categories: Categ
     if (!isShirtSubcategory(category)) return false;
     const ownersCategory = categories.find((c) => c.id === p.categoryId);
     const key = ownersCategory ? shirtSubKey(ownersCategory) : null;
-    return key !== null && key === shirtSubKey(category);
+    if (key !== null && key === shirtSubKey(category)) return true;
+    const secondaryCategory = p.secondaryCategoryId
+      ? categories.find((c) => c.id === p.secondaryCategoryId)
+      : undefined;
+    const secondaryKey = secondaryCategory ? shirtSubKey(secondaryCategory) : null;
+    return secondaryKey !== null && secondaryKey === shirtSubKey(category);
   }
   const ownersCategory = categories.find((c) => c.id === p.categoryId);
   if (!ownersCategory) return true;
-  return isShirtSubcategory(ownersCategory);
+  if (isShirtSubcategory(ownersCategory)) return true;
+  const secondaryCategory = p.secondaryCategoryId
+    ? categories.find((c) => c.id === p.secondaryCategoryId)
+    : undefined;
+  return secondaryCategory !== undefined && isShirtSubcategory(secondaryCategory);
 }
 
 function matchesCategories(p: Product, catIds: readonly (string | undefined)[] | undefined, categories: Category[]): boolean {
