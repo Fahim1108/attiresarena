@@ -26,7 +26,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Stored SEO values win when the feed carries them (SEO-7); otherwise
   // name + shortDescription/description, exactly as before.
   const seo = resolveEntitySeo(product, {
-    name: product.name,
+    // Default product title carries the category keyword; a stored
+    // SEO title still wins inside resolveEntitySeo.
+    name: /thrift|shirt/i.test(product.name)
+      ? product.name
+      : `${product.name} — Thrift Shirt in Bangladesh`,
     description: product.shortDescription || product.description,
   });
   const image = product.defaultImages[0];
