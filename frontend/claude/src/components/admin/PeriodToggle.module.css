@@ -28,14 +28,22 @@
   text-decoration: none;
   color: rgb(var(--admin-text));
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 150ms ease-out,
-    color 150ms ease-out;
+    background-color 130ms ease-out,
+    color 130ms ease-out;
 }
 
 .option:hover {
-  background: rgb(var(--admin-card));
   text-decoration: none;
+}
+
+/* Light hover background only where a real cursor exists, so a tap
+   on touch devices does not leave a sticky hover state behind. */
+@media (hover: hover) {
+  .option:hover {
+    background: rgb(var(--admin-card));
+  }
 }
 
 .optionActive {
@@ -44,8 +52,13 @@
 }
 
 .optionActive:hover {
-  background: rgb(var(--admin-primary) / 0.9);
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  .optionActive:hover {
+    background: rgb(var(--admin-primary) / 0.9);
+  }
 }
 
 .option:focus-visible,
