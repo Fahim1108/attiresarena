@@ -1,6 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { isNextControlFlowError, requireStaff } from "@/lib/admin/authorization";
 import { adminConfiguration } from "@/lib/admin/supabase";
+import {
+  backupErrorLabel,
+  readBackupPageWithRetry,
+} from "@/lib/admin/backup-read";
 
 /**
  * Manual owner backup: one JSON file downloaded to the owner's device.
@@ -70,6 +74,9 @@ export async function POST(): Promise<Response> {
     }
     const db = createClient(config.url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
+      // Bound each page read so a hung request fails as a retryable
+      // transport error instead of hanging the whole backup.
+      db: { timeout: 20000 },
     });
 
     const tables: Record<string, unknown[]> = {};
@@ -77,14 +84,21 @@ export async function POST(): Promise<Response> {
     for (const table of TABLES) {
       const rows: unknown[] = [];
       for (let from = 0; ; from += PAGE_SIZE) {
-        const result = await db
-          .from(table)
-          .select("*")
-          .range(from, from + PAGE_SIZE - 1);
+        const result = await readBackupPageWithRetry(() =>
+          db.from(table).select("*").range(from, from + PAGE_SIZE - 1),
+        );
         if (result.error) {
-          return new Response(`Backup failed while reading ${table}.`, {
-            status: 502,
+          // Table + code + message only: no row data, no secrets.
+          console.error("[backup] read failed", {
+            table,
+            code: result.error.code || null,
+            status: result.status ?? null,
+            message: result.error.message || null,
           });
+          return new Response(
+            `Backup failed while reading ${table} (code: ${backupErrorLabel(result.error, result.status)}).`,
+            { status: 502 },
+          );
         }
         rows.push(...(result.data ?? []));
         if (!result.data || result.data.length < PAGE_SIZE) break;
@@ -109,8 +123,6 @@ export async function POST(): Promise<Response> {
         counts,
         tables,
       },
-      null,
-      2,
     );
     const date = createdAt.toISOString().slice(0, 10);
     return new Response(body, {
@@ -122,6 +134,9 @@ export async function POST(): Promise<Response> {
     });
   } catch (error) {
     if (isNextControlFlowError(error)) throw error;
+    console.error("[backup] failed", {
+      message: error instanceof Error ? error.message : "unknown error",
+    });
     return new Response("Backup could not be created. Try again.", {
       status: 503,
     });
