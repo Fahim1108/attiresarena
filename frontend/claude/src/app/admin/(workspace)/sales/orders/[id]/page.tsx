@@ -13,6 +13,7 @@ import {
   toShipmentSummary,
 } from "@/lib/admin/courier";
 import { readCustomerOrderHistory } from "@/lib/admin/customers";
+import { remainingDueMinor } from "@/lib/manual-payment";
 import { formatDateTime, formatOrderNumber } from "@/lib/admin/format";
 import { readOrderDetail, setPaymentStatus, transitionOrder, verifyPaymentSubmission } from "@/lib/admin/orders";
 import { resolveDisplayRecord } from "@/lib/admin/sample-data";
@@ -111,6 +112,7 @@ export default async function OrderDetailPage({
           items={items}
           shipment={shipment}
           isSample={isSample}
+          verifiedAdvanceMinor={payment?.status === "verified" ? payment.advance_minor : 0}
         />
 
         <div className="aa-no-print space-y-6">
@@ -203,7 +205,11 @@ export default async function OrderDetailPage({
                   orderStatus={order.status}
                   recipientName={order.customer_name}
                   recipientPhone={order.phone}
-                  codMinor={order.total_minor}
+                  codMinor={remainingDueMinor(
+                    order.total_minor,
+                    order.payment_status,
+                    payment?.status === "verified" ? payment.advance_minor : 0,
+                  )}
                   shipment={shipment}
                   shipmentUnavailable={shipmentUnavailable}
                   configured={courierConfigured}
