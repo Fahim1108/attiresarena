@@ -78,7 +78,7 @@ export function StaffForgotPassword({ onBack }: { onBack: () => void }) {
     return (
       <div className="aa-form aa-login-form">
         <p role="status">{state.success}</p>
-        <p className="aa-login-help">Still stuck? Contact your store Owner to start the approved account-recovery process. Password recovery does not remove authenticator requirements.</p>
+        <p className="aa-login-help">Still stuck? Contact the owner.</p>
         <button type="button" className="aa-login-submit" onClick={onBack}>Back to sign in</button>
       </div>
     );
@@ -106,7 +106,7 @@ export function StaffForgotPassword({ onBack }: { onBack: () => void }) {
       <button className="aa-login-submit" disabled={pending}>
         {pending ? "Sending…" : <>Send reset link <ArrowRight size={16} aria-hidden="true"/></>}
       </button>
-      <p className="aa-login-help">Password recovery does not remove authenticator requirements. Never share your password or authenticator codes. Still stuck? Contact your store Owner.</p>
+      <p className="aa-login-help">Never share password or codes.</p>
       <button type="button" className="aa-login-help-trigger" onClick={onBack}>Back to sign in</button>
     </form>
   );
@@ -167,7 +167,7 @@ export function StaffResetPassword() {
       <button className="aa-login-submit" disabled={pending}>
         {pending ? "Updating…" : "Set new password"}
       </button>
-      <p className="aa-login-help">Use a password of 8–128 characters. After this, sign in with your new password and your authenticator code.</p>
+      <p className="aa-login-help">8–128 characters.</p>
     </form>
   );
 }

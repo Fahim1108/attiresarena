@@ -40,7 +40,7 @@ export default async function CatalogCategoriesPage() {
       <div className="space-y-6">
         <PageHeader
           title="Categories"
-          description="Organise products into primary and secondary categories. A secondary category always belongs to a primary category. Reorder siblings with the up/down buttons."
+          description="Manage product categories."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Catalog
@@ -54,18 +54,13 @@ export default async function CatalogCategoriesPage() {
           >
             <SampleBadge />
             <span>
-              Categories could not be loaded, so sample categories are shown
-              for layout testing only. Sample rows cannot be edited, reordered
-              or deleted, and no changes are saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
 
         <Notice kind="info">
-          Published categories drive the storefront: name, description,
-          SEO and order apply on the next page load. Category photos and
-          banners show once the published-category media policy is
-          applied (see migration 20261119001000).
+          Changes show on the site.
         </Notice>
         {!isSample && malformedRows > 0 ? (
           <Notice kind="warning">

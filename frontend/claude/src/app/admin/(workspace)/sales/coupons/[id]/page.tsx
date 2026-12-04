@@ -97,17 +97,13 @@ export default async function CouponDetailPage({
           >
             <SampleBadge />
             <span>
-              Live coupon data is unavailable — this coupon could not be read.
-              This sample record is for testing the layout only. Editing,
-              activation, and deletion are unavailable, and no sample data is
-              saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
 
         <Notice kind="info">
-          Coupons can be applied at checkout. Live redemption has not been
-          verified yet.
+          Test before sharing.
         </Notice>
 
         <Card>
@@ -168,8 +164,7 @@ export default async function CouponDetailPage({
             </CardHeader>
             <CardContent>
               <Notice kind="warning">
-                Editing is unavailable while live coupon data cannot be loaded.
-                This sample coupon cannot be changed.
+                Editing is off.
               </Notice>
             </CardContent>
           </Card>
@@ -187,7 +182,7 @@ export default async function CouponDetailPage({
         <Card>
           <CardHeader>
             <CardTitle headingLevel="h2">Redemptions</CardTitle>
-            <CardDescription>Recorded uses of this coupon. Checkout records a redemption when a customer uses the code.</CardDescription>
+            <CardDescription>Coupon uses.</CardDescription>
           </CardHeader>
           <CardContent>
             {redemptions.length === 0 ? (

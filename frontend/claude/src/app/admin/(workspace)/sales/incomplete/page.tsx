@@ -52,7 +52,7 @@ export default async function IncompletePage({
       <div className="space-y-6">
         <PageHeader
           title="Incomplete orders"
-          description="Checkouts that were abandoned with items in the basket and no order placed. Active checkouts, completed orders and browsing-only sessions never appear here."
+          description="Unfinished checkouts."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Sales
@@ -67,19 +67,16 @@ export default async function IncompletePage({
           >
             <SampleBadge />
             <span>
-              Live incomplete-checkout data is unavailable — the checkout data
-              could not be read. These sample rows are for testing the layout
-              only. No changes can be made, and no sample data is saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
 
         <Notice kind="info">
-          No messages are sent from this panel. Use the contact details shown to follow up.
+          Contact the customer yourself.
         </Notice>
         <Notice kind="info">
-          Abandonment marking runs at SQL level (no scheduler endpoint), so recently inactive
-          checkouts appear here only after the marking function runs.
+          New unfinished checkouts may take time to show.
         </Notice>
 
         {!isSample ? (
@@ -129,8 +126,7 @@ export default async function IncompletePage({
 
         {narrowed ? (
           <Notice kind="warning">
-            Search matched more than 150 checkouts. Only the first 150 are shown — narrow the
-            search to see the rest.
+            Showing first 150. Narrow search.
           </Notice>
         ) : null}
         <p role="status">
@@ -179,9 +175,7 @@ export default async function IncompletePage({
         </section>
         {isSample ? null : (
           <p className="aa-hint">
-            Pending, recovered and revenue figures cover the checkouts listed on
-            this page; the total reflects all matching checkouts. Recovered and
-            lost baskets do not count as potential revenue.
+            Totals for this list.
           </p>
         )}
 

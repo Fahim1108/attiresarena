@@ -45,17 +45,14 @@ export default async function WidgetsPage({
       <div className="space-y-6">
         <PageHeader
           title="Widgets"
-          description="Homepage countdown timers and announcements, placed after a homepage section."
+          description="Homepage timers and notices."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Content
           </p>
         </PageHeader>
         <Notice kind="info">
-          Only active widgets render on the homepage, after their placement
-          section, and only while that section is enabled. Countdowns stop
-          rendering at their end date. Inactive and ended widgets are stored
-          but never shown.
+          Only active widgets show.
         </Notice>
         {editing ? (
           <Card>
@@ -83,14 +80,13 @@ export default async function WidgetsPage({
           <CardContent>
             {listed === null ? (
               <Notice kind="warning">
-                Widgets could not be loaded. If the reference-additions migration
-                has not applied yet, widget storage is unavailable. Try again later.
+                Widgets could not be loaded.
               </Notice>
             ) : (
               <WidgetList
                 widgets={listed}
                 emptyTitle="No widgets yet"
-                emptyDescription="Add a widget above. Until one is active, the homepage renders exactly as before."
+                emptyDescription="Add a widget."
                 editHref={(id) => `/admin/content/widgets?edit=${id}`}
               />
             )}

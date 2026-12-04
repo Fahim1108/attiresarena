@@ -98,9 +98,7 @@ export default async function OrderDetailPage({
             >
               <SampleBadge />
               <span>
-                Live order data is unavailable — this order could not be read.
-                This sample record is for testing the layout only. Status
-                changes are unavailable, and no sample data is saved.
+                Could not load. Sample data only.
               </span>
             </div>
           ) : null}
@@ -133,7 +131,7 @@ export default async function OrderDetailPage({
             <Card>
               <CardHeader>
                 <CardTitle headingLevel="h2">Payment status</CardTitle>
-                <CardDescription>Advance delivery charge is collected before the order is placed. Only the payment moves allowed by the payment workflow are offered.</CardDescription>
+                <CardDescription>Advance delivery payment.</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
@@ -160,8 +158,7 @@ export default async function OrderDetailPage({
               </CardHeader>
               <CardContent>
                 <Notice kind="warning">
-                  Status changes are unavailable while live order data cannot be
-                  loaded. This sample record cannot be changed.
+                  Status changes are off.
                 </Notice>
               </CardContent>
             </Card>
@@ -189,8 +186,7 @@ export default async function OrderDetailPage({
               </CardHeader>
               <CardContent>
                 <Notice kind="warning">
-                  Courier booking is unavailable while live order data cannot
-                  be loaded. This sample record cannot be booked.
+                  Courier booking is off.
                 </Notice>
               </CardContent>
             </Card>

@@ -57,9 +57,7 @@ export default async function CustomerProfilePage({
           >
             <SampleBadge />
             <span>
-              Live customer data is unavailable — this profile could not be
-              read. This sample profile is for testing the layout only. Block
-              actions are unavailable, and no sample data is saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
@@ -134,8 +132,7 @@ export default async function CustomerProfilePage({
           <CardContent>
             {isSample ? (
               <Notice kind="warning">
-                Block actions are unavailable while live customer data cannot be
-                loaded. This sample profile cannot be changed.
+                Blocking is off.
               </Notice>
             ) : (
               <CustomerBlockForms

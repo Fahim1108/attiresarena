@@ -72,8 +72,7 @@ export function CouponRowActions({
           <form action={deleteFormAction} method="post">
             <h2>Delete coupon {code}?</h2>
             <p>
-              This coupon has never been used. Deleting it is permanent; you can
-              deactivate it instead if you might need it later.
+              Delete forever?
             </p>
             <input type="hidden" name="id" value={couponId} />
             <FormMessage state={deleteState} />

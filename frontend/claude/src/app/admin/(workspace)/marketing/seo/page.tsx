@@ -27,7 +27,7 @@ export default async function SeoPage() {
       <div className="space-y-6">
         <PageHeader
           title="SEO settings"
-          description="Default titles, descriptions, sharing previews, robots and sitemap choices."
+          description="SEO settings."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Marketing
@@ -57,7 +57,7 @@ export default async function SeoPage() {
               <CardHeader>
                 <CardTitle headingLevel="h2">Sharing, robots and sitemap</CardTitle>
                 <CardDescription>
-                  Keywords, Open Graph sharing, Twitter cards, canonical URL, search-engine robots and sitemap choices.
+                  SEO options.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -68,7 +68,7 @@ export default async function SeoPage() {
               <CardHeader>
                 <CardTitle headingLevel="h2">Social sharing image</CardTitle>
                 <CardDescription>
-                  The image shown when a store link is shared. Stored privately; shown here via a signed URL.
+                  Sharing image.
                 </CardDescription>
               </CardHeader>
               <CardContent>

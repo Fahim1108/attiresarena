@@ -209,9 +209,7 @@ export function StagedImageUploader() {
         value={JSON.stringify(stagedPayload)}
       />
       <p className="aa-muted">
-        Upload photos now and they will be attached when you save the
-        product. Staged order becomes the gallery order — the first image
-        is the main image.
+        First image is main.
       </p>
       {message ? (
         <p

@@ -81,8 +81,7 @@ export function IntakeEditor({
                 />
               </label>
               <p>
-                Original product photography is preserved. Upload management is
-                not connected yet.
+                Photo upload is not ready.
               </p>
             </div>
             <div hidden={step !== 2}>
@@ -138,12 +137,10 @@ export function IntakeEditor({
             </div>
             <div hidden={step !== 4}>
               <fieldset><legend>Shirt attributes — choose all that apply</legend><div className="aa-fields">{shirtAttributes.map(attribute=><label key={attribute} style={{display:'flex',alignItems:'center',gap:8,minHeight:44}}><input style={{width:18,minHeight:18}} type="checkbox" name="attributes" value={attribute} defaultChecked={item.attributes.includes(attribute)}/>{attribute}</label>)}</div></fieldset>
-              <details><summary>SEO information</summary><label>SEO title<input name="seo_title" maxLength={70} defaultValue={item.seo_title||''}/></label><label htmlFor={`seo-${item.id}`}>SEO description</label><textarea id={`seo-${item.id}`} name="seo_description" maxLength={160} defaultValue={item.seo_description||''}/><p>Saved draft metadata; public SEO is unchanged until the publication workflow is connected.</p></details>
+              <details><summary>SEO information</summary><label>SEO title<input name="seo_title" maxLength={70} defaultValue={item.seo_title||''}/></label><label htmlFor={`seo-${item.id}`}>SEO description</label><textarea id={`seo-${item.id}`} name="seo_description" maxLength={160} defaultValue={item.seo_description||''}/><p>Draft only.</p></details>
               <h3>Save for verification</h3>
               <p>
-                This saves an unpublished draft and records an audit entry. It
-                does not create a purchasable SKU or confirm size verification.
-                Publication will be added with the dedicated inventory workflow.
+                Saves draft only.
               </p>
             </div>
           </fieldset>

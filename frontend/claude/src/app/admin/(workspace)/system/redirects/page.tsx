@@ -41,23 +41,20 @@ export default async function RedirectsPage({
       <div className="space-y-6">
         <PageHeader
           title="Redirects"
-          description="Stored URL redirects. Only owners can change settings."
+          description="URL redirects."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             System
           </p>
         </PageHeader>
         <Notice kind="info">
-          Redirects saved here take effect on the storefront while
-          Automatic redirects (below) is on: a visitor to a saved old path
-          is sent to its target. Turn the toggle off to pause all redirects
-          without deleting them.
+          Old links go to new pages.
         </Notice>
         <Card>
           <CardHeader>
             <CardTitle headingLevel="h2">Automatic redirects</CardTitle>
             <CardDescription>
-              When on, the storefront redirects saved old URLs to their targets. When off, saved redirects do nothing.
+              On = redirects work.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -90,15 +87,13 @@ export default async function RedirectsPage({
           <CardContent>
             {redirects === null ? (
               <Notice kind="warning">
-                Redirects could not be loaded. If the reference-additions
-                migration has not applied yet, redirect storage is unavailable.
-                Try again later.
+                Redirects could not be loaded.
               </Notice>
             ) : (
               <RedirectList
                 redirects={redirects}
                 emptyTitle="No redirects yet"
-                emptyDescription="Add a redirect above. Redirects only take effect while Automatic redirects is on."
+                emptyDescription="Add a redirect."
                 editHref={(id) => `/admin/system/redirects?edit=${id}`}
               />
             )}

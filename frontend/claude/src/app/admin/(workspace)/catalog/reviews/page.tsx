@@ -54,7 +54,7 @@ export default async function ReviewsPage({
       <div className="space-y-6">
         <PageHeader
           title="Reviews"
-          description="Customer reviews start pending and appear on the storefront only after approval. Editing a review returns it to pending."
+          description="Approve customer reviews."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Catalog
@@ -80,8 +80,7 @@ export default async function ReviewsPage({
 
         {result === null ? (
           <Notice kind="error">
-            Review data is unavailable — the reviews could not be read. No
-            reviews are shown, and no changes can be made.
+            Reviews could not be loaded.
           </Notice>
         ) : result.reviews.length === 0 ? (
           <Card>

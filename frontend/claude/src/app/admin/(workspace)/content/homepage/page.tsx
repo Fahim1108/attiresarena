@@ -30,17 +30,13 @@ export default async function HomepageContentPage() {
         </PageHeader>
         <LayoutTabs current="homepage-sections" />
         <Notice kind="info">
-          Saved settings apply on the next page load. The announcement bar
-          and hero slides render from what is stored here; a hero banner
-          whose image cannot be served is skipped and the built-in slides
-          stay. Policy-page text (see Pages) already applies on the next
-          page load.
+          Changes show on the site.
         </Notice>
         <Card>
           <CardHeader>
             <CardTitle headingLevel="h2">Announcement bar</CardTitle>
             <CardDescription>
-              The message shown above the header on desktop and tablet.
+              Top message bar.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -56,7 +52,7 @@ export default async function HomepageContentPage() {
             <div className="min-w-0">
               <CardTitle headingLevel="h2">Hero slides</CardTitle>
               <CardDescription className="mt-1">
-                Hero banners in display order. Manage images, links and visibility under Banners.
+                Current hero slides.
               </CardDescription>
             </div>
             <Link className="aa-row-action shrink-0" href="/admin/content/banners">
@@ -68,8 +64,7 @@ export default async function HomepageContentPage() {
               <Notice kind="warning">Banners could not be loaded. Try again later.</Notice>
             ) : heroBanners.length === 0 ? (
               <p className="text-sm leading-6 text-admin-text-secondary">
-                No hero banners are saved yet, so the storefront shows its
-                built-in campaign slides. Add a banner to replace them.
+                No hero banner yet.
               </p>
             ) : (
               <ol className="list-decimal space-y-2 pl-6 text-sm leading-6">
@@ -89,7 +84,7 @@ export default async function HomepageContentPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Homepage sections</CardTitle>
             <CardDescription>
-              Section order and visibility are defined in the storefront code and change with a deployment. They are shown here read-only so the current layout is visible in one place.
+              Current homepage sections.
             </CardDescription>
           </CardHeader>
           <CardContent>

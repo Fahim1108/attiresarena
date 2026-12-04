@@ -60,7 +60,7 @@ export default async function ThemeSettingsPage() {
       <div className="space-y-6">
         <PageHeader
           title="Theme settings"
-          description="Logo, favicon and store name. Only owners can change settings."
+          description="Logo and store name."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Settings
@@ -83,7 +83,7 @@ export default async function ThemeSettingsPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Logo</CardTitle>
             <CardDescription>
-              Uploading a logo stores it privately. The saved logo replaces the header logo on the next page load.
+              New logo shows on the site.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -101,7 +101,7 @@ export default async function ThemeSettingsPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Favicon</CardTitle>
             <CardDescription>
-              Uploading a favicon stores it privately. The saved favicon replaces the browser tab icon on the next page load.
+              New icon shows in browser tab.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -119,17 +119,13 @@ export default async function ThemeSettingsPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Customize</CardTitle>
             <CardDescription>
-              Typography and button style, with a live preview. Heading and
-              body fonts and button corner radius apply on the next page load;
-              button style (solid/outline) is stored only and not applied yet.
+              Fonts and buttons.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {layoutSettings === null ? (
               <Notice kind="warning">
-                Customize settings could not be loaded. If the
-                reference-additions migration has not applied yet, customize
-                storage is unavailable.
+                Settings could not be loaded.
               </Notice>
             ) : null}
             <CustomizeForm
@@ -145,8 +141,7 @@ export default async function ThemeSettingsPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm leading-6 text-admin-text-secondary">
-              Colors and fonts follow the storefront theme and are changed in
-              code. The values below are the live theme tokens.
+              Current theme.
             </p>
             <dl className="aa-fact-grid">
               {palette.map(([label, value]) => (

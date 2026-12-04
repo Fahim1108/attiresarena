@@ -66,15 +66,13 @@ export default async function IncompleteDetailPage({
           >
             <SampleBadge />
             <span>
-              Live checkout data is unavailable — this checkout could not be
-              read. This sample record is for testing the layout only. Recovery
-              actions are unavailable, and no sample data is saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
 
         <Notice kind="info">
-          No messages are sent from this panel. Use the contact details shown to follow up.
+          Contact the customer yourself.
         </Notice>
         {!recoveryEditable && session.order_id ? (
           <Notice kind="success">
@@ -202,8 +200,7 @@ export default async function IncompleteDetailPage({
             </CardHeader>
             <CardContent>
               <Notice kind="warning">
-                Recovery actions are unavailable while live checkout data cannot
-                be loaded. This sample record cannot be changed.
+                Actions are off.
               </Notice>
             </CardContent>
           </Card>
@@ -211,7 +208,7 @@ export default async function IncompleteDetailPage({
           <Card>
             <CardHeader>
               <CardTitle headingLevel="h2">Follow up</CardTitle>
-              <CardDescription>Marking as Lost ends recovery for this checkout. Recovered is recorded automatically when a linked purchase is placed.</CardDescription>
+              <CardDescription>Lost ends follow-up.</CardDescription>
             </CardHeader>
             <CardContent>
               <RecoveryActions

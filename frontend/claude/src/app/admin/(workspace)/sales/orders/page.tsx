@@ -77,7 +77,7 @@ export default async function OrdersPage({
       <div className="space-y-6">
         <PageHeader
           title="Orders"
-          description="Cash-on-delivery orders placed through checkout. Status changes follow the fixed order workflow and update stock where the rules require it."
+          description="Manage orders."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Sales
@@ -123,9 +123,7 @@ export default async function OrdersPage({
           >
             <SampleBadge />
             <span>
-              Live order data is unavailable — the orders data could not be read.
-              These sample rows are for testing the layout only. No changes can
-              be made, and no sample data is saved.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
@@ -229,7 +227,7 @@ export default async function OrdersPage({
             <CardHeader>
               <CardTitle headingLevel="h2">Unverified orders older than 3 hours</CardTitle>
               <CardDescription>
-                Pending orders hold their stock until verified. Reviewing them cancels the stale ones and restocks their items — orders already sent to the courier are always skipped.
+                Old pending orders can be cancelled.
               </CardDescription>
             </CardHeader>
             <CardContent>

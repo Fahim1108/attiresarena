@@ -49,7 +49,7 @@ function minorToDecimal(minor: number | null): string {
 }
 
 const STOREFRONT_NOTE =
-  "Saving here sets the product Active or Inactive in the admin panel. Publishing — from the product list or the edit page — shows it on the public storefront, where customers can order it.";
+  "Publish to show on the site.";
 
 /** Red star: must fill. */
 function RequiredStar() {
@@ -425,7 +425,7 @@ export function ProductForm({
           <Panel
             title="Pricing"
             id="section-pricing"
-            description="Used for the default variant when the product has no variants or sizes below, and for the sizes in the Sizes section. When variants exist, each variant carries its own prices."
+            description="Default price."
           >
             <div className="aa-form-grid aa-form-grid--3">
               <div className="aa-field">
@@ -516,8 +516,7 @@ export function ProductForm({
               stagedPanel
             ) : (
               <p>
-                Save the product first, then add images on its edit page.
-                Images are stored privately and shown with signed URLs.
+                Save first, then add images.
               </p>
             )}
           </Panel>
@@ -546,10 +545,7 @@ export function ProductForm({
                   aria-describedby={describedBy("youtube_video_url", "product-youtube-video")}
                 />
                 <p className="aa-hint">
-                  Paste a YouTube link for this product. The video appears
-                  as an extra slide in the storefront gallery and only
-                  loads when a shopper presses play. Leave empty for no
-                  video.
+                  YouTube link. Empty = no video.
                 </p>
                 {errorText("youtube_video_url", "product-youtube-video")}
               </div>

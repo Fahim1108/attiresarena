@@ -9,7 +9,7 @@ export function BasicDraftEditor({product}:{product:{id:string;name:string;descr
  // Clean forms adopt fresh server values; dirty forms must resolve stale conflicts.
  if(!draft.dirty&&draft.updated_at!==product.updated_at)setDraft({...product,dirty:false});
  const [state,action,pending]=useActionState(async(previous:AdminActionState,form:FormData)=>{const result=await saveBasicDraft(previous,form);if(result.success)setDraft(current=>({...current,dirty:false}));return result;},{});
- return <section className="aa-panel"><h2>Edit draft details</h2><p>This changes only the name and description. Prices, sizes, stock, images and publication remain separate workflows.</p>
+ return <section className="aa-panel"><h2>Edit draft details</h2><p>Name and description only.</p>
  <form action={action} className="aa-form">
  <input type="hidden" name="id" value={product.id}/><input type="hidden" name="updated_at" value={draft.updated_at}/>
  <label>Product name<input name="name" value={draft.name} onChange={event=>setDraft(current=>({...current,name:event.target.value,dirty:true}))} maxLength={200} required disabled={pending}/></label>

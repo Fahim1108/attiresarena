@@ -21,11 +21,11 @@ export default function StaffSignInPage() {
         <StaffSignIn />
       ) : (
         <p role="alert">
-          Development Supabase configuration is missing. Contact the project
+          Setup is missing. Contact the project
           operator.
         </p>
       )}
-      <div className="aa-login-security"><LockKeyhole size={19} strokeWidth={1.6} aria-hidden="true"/><p>Secure staff access. Customer accounts cannot access administration. Authenticator verification is required.</p></div>
+      <div className="aa-login-security"><LockKeyhole size={19} strokeWidth={1.6} aria-hidden="true"/><p>Staff sign in.</p></div>
       <Link className="aa-login-return" href="/"><ArrowLeft size={14} aria-hidden="true"/>Return to the store</Link>
     </section></main>
   );

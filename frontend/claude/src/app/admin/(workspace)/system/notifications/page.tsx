@@ -27,7 +27,7 @@ function TelegramStatusRow({ status }: { status: TelegramStatus }) {
       <div className={styles.statusRow} role="status">
         <StatusBadge tone="neutral">Not connected</StatusBadge>
         <span className={styles.sectionNote}>
-          No bot token or chat ID is saved. Nothing is sent to Telegram.
+          Telegram is not connected.
         </span>
       </div>
     );
@@ -73,7 +73,7 @@ export default async function NotificationsPage() {
       <div className="space-y-6">
         <PageHeader
           title="Notifications"
-          description="New orders, newest first. Telegram alerts are configured below so new orders are not missed."
+          description="New orders and Telegram alerts."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             System
@@ -84,8 +84,7 @@ export default async function NotificationsPage() {
           <div className={styles.sampleBanner} role="status">
             <SampleBadge />
             <span>
-              Live order data is unavailable — recent orders could not be read.
-              These sample notices are for testing the layout only.
+              Could not load. Sample data only.
             </span>
           </div>
         ) : null}
@@ -156,8 +155,7 @@ export default async function NotificationsPage() {
               </li>
             </ul>
             <p className="mt-4 text-sm leading-6 text-admin-text-secondary">
-              No email or SMS is sent from this panel. Telegram is the only
-              external notification channel, configured below.
+              Telegram alerts only.
             </p>
           </CardContent>
         </Card>
@@ -166,21 +164,18 @@ export default async function NotificationsPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Telegram alerts</CardTitle>
             <CardDescription>
-              Connect a Telegram bot so a test message can confirm delivery to your chat. The bot token is stored as a secret and is never shown again.
+              Connect Telegram alerts.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {!canManageTelegram ? (
               <Notice kind="info">
-                Telegram settings are managed by the store owner. Ask the owner to
-                connect Telegram if alerts are needed.
+                Owner only.
               </Notice>
             ) : telegram === null ? (
               <>
                 <Notice kind="warning">
-                  Telegram settings could not be loaded. The database setup for
-                  Telegram may not be applied yet. Saving or testing will fail
-                  until it is.
+                  Telegram settings could not be loaded.
                 </Notice>
                 <TelegramSettingsForm
                   status={null}

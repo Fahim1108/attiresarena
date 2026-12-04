@@ -20,10 +20,7 @@ export default async function PasswordSettingsPage() {
           </p>
         </PageHeader>
         <Notice kind="info">
-          Enter your current password first — it is checked before anything
-          changes, and a wrong current password leaves your password
-          untouched. After changing, sign in again on other devices with the
-          new password.
+          Enter current password first.
         </Notice>
         <Card>
           <CardHeader>

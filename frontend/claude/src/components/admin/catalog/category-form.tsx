@@ -316,9 +316,7 @@ export function CategoryForm({
             ]}
           />
           <p className="aa-hint">
-            Primary categories sit at the top level and appear in the
-            menu and Shop by Categories. Secondary categories belong to
-            a primary and show under it.
+            Secondary needs a primary.
           </p>
           {errorText("category_level", "level")}
         </div>
@@ -368,8 +366,7 @@ export function CategoryForm({
             aria-describedby={describedBy("sort_position", "sort")}
           />
           <p className="aa-hint">
-            Lower numbers sort first among siblings. Use the up/down buttons
-            in the list for quick reordering.
+            Lower number shows first.
           </p>
           {errorText("sort_position", "sort")}
         </div>
@@ -447,8 +444,7 @@ export function CategoryForm({
             Visible (published)
           </label>
           <p className="aa-hint">
-            Visibility here is the admin record state; storefront category
-            display follows existing publication behaviour.
+            Show or hide category.
           </p>
         </div>
       </div>

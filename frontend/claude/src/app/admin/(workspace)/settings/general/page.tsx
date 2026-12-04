@@ -23,7 +23,7 @@ export default async function GeneralSettingsPage() {
       <div className="space-y-6">
         <PageHeader
           title="General settings"
-          description="Store name, contact details and display preferences. Only owners can change settings."
+          description="Store settings."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Settings
@@ -60,7 +60,7 @@ export default async function GeneralSettingsPage() {
               <CardHeader>
                 <CardTitle headingLevel="h2">Display preferences</CardTitle>
                 <CardDescription>
-                  Currency and timezone labels and the low-stock threshold display value. Display-only: these do not change prices, dates or inventory behaviour.
+                  Display settings.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -76,9 +76,7 @@ export default async function GeneralSettingsPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Manual backup</CardTitle>
             <CardDescription>
-              Download one JSON file with products, orders, customers and
-              settings to this device. Photo files are not included.
-              Keep the file private — it contains customer details.
+              Save store data to this device. Keep it private.
             </CardDescription>
           </CardHeader>
           <CardContent>

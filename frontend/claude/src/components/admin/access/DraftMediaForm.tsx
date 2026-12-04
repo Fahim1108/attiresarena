@@ -29,7 +29,7 @@ export function DraftMediaForm(){
  }
  return <form action={action} className="aa-form" onSubmit={(e)=>{if(compressing)e.preventDefault();}}>
   <label>Private draft image<input ref={inputRef} type="file" name="image" accept="image/jpeg,image/png,image/webp" required disabled={pending||compressing} onChange={(e)=>{void onFileChange(e.target.files);}}/></label>
-  <p>JPEG, PNG or WebP, up to 768 KiB. Stored privately; this does not publish or attach an image to a product. Images are compressed automatically before upload.</p>
+  <p>Image up to 768 KiB.</p>
   {compressNote&&<p role="status">{compressNote}</p>}
   <button disabled={pending||compressing}>{pending?'Uploading…':compressing?'Compressing…':'Upload private image'}</button>
   {state.error&&<p role="alert">{state.error}</p>}

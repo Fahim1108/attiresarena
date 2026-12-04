@@ -34,8 +34,7 @@ export function CustomerBlockForms({
   if (!canManage) {
     return (
       <p className="aa-notice aa-notice--info">
-        Your role can view customers but cannot block or unblock them. Ask an
-        owner or order manager if this customer needs to be blocked.
+        You cannot block customers.
       </p>
     );
   }
@@ -82,7 +81,7 @@ export function CustomerBlockForms({
           placeholder="Why is this customer blocked? For example: repeated fake orders."
         />
         <p className="aa-hint">
-          Blocking stops this number from placing new orders. It does not cancel orders already placed.
+          Blocks new orders only.
         </p>
       </div>
       <FormMessage state={blockState} />

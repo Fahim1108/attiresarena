@@ -56,10 +56,7 @@ export function StaleOrdersSweepPanel({
   return (
     <div>
       <p>
-        Orders that stay Pending for more than 3 hours hold stock that no
-        one else can buy. Reviewing them here cancels the stale ones and
-        returns their items to stock. An automatic sweep also runs every
-        15 minutes — use this panel to review and run it on demand.
+        Pending over 3 hours? Review here.
       </p>
       <FormMessage state={dialogOpen ? null : state} />
       {previewError ? (
@@ -96,9 +93,7 @@ export function StaleOrdersSweepPanel({
                 : ""}
             </p>
             <p>
-              Cancelled orders cannot be restored from here, and their
-              items return to stock immediately. Orders already sent to
-              the courier are never cancelled by this review.
+              Cancelled orders cannot be restored.
             </p>
             <FormMessage state={state} />
             <input type="hidden" name="confirm" value="1" />
