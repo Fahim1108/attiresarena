@@ -24,6 +24,7 @@ import {
   readCustomerOrders,
   type CustomerOrderMedia,
 } from "@/lib/customer/orders";
+import { signResolvedOrderMedia } from "@/lib/customer/order-media-signing";
 import { trackGuestOrderByPhone, trackGuestOrdersByPhone } from "@/lib/customer/tracking";
 import type { Customer } from "@/types";
 import type { StorefrontDataSource } from "../types";
@@ -78,6 +79,7 @@ export const customerServices = {
       session.client,
       session.user.id,
       await orderMedia(),
+      signResolvedOrderMedia,
     );
   },
 
@@ -103,6 +105,7 @@ export const customerServices = {
         session.user.id,
         parsed,
         await orderMedia(),
+        signResolvedOrderMedia,
       );
       if (own) return own;
     }
@@ -115,6 +118,7 @@ export const customerServices = {
       parsed,
       canonicalPhone,
       await orderMedia(),
+      signResolvedOrderMedia,
     );
   },
 
@@ -135,6 +139,7 @@ export const customerServices = {
       rpcFor(config),
       canonicalPhone,
       await orderMedia(),
+      signResolvedOrderMedia,
     );
   },
 

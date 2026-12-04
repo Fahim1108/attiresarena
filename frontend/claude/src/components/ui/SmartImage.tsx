@@ -18,6 +18,9 @@ import Image, { type ImageProps } from "next/image";
  */
 const PUBLISHED_MEDIA_URL = /^\/api\/product-media\//;
 const REVIEW_PHOTO_URL = /^\/api\/review-photos\//;
+/** Short-lived signed Storage URLs (order-history photos of unpublished products). */
+const SIGNED_STORAGE_URL =
+  /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/sign\//;
 
 export function isPublishedMediaUrl(src: string): boolean {
   return PUBLISHED_MEDIA_URL.test(src);
@@ -37,7 +40,10 @@ export function SmartImage(props: ImageProps) {
   const src = typeof props.src === "string" ? props.src : "";
   const unoptimized =
     props.unoptimized ??
-    (src.endsWith(".svg") || isPublishedMediaUrl(src) || isReviewPhotoUrl(src));
+    (src.endsWith(".svg") ||
+      isPublishedMediaUrl(src) ||
+      isReviewPhotoUrl(src) ||
+      SIGNED_STORAGE_URL.test(src));
   // eslint-disable-next-line jsx-a11y/alt-text -- alt is passed through props
   return <Image {...props} unoptimized={unoptimized} />;
 }
