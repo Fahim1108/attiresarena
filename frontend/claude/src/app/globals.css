@@ -118,6 +118,32 @@
   }
 }
 
+/*
+ * Buttons never show an underline — not at rest, and not on hover,
+ * touch (:active), or focus (Fahim, 2026-12-04: the underline under
+ * button text on cursor/touch looks bad). Unlayered on purpose so it
+ * beats Tailwind's layered underline/hover:underline utilities.
+ * Ordinary in-text links keep their underline affordance.
+ */
+button,
+[role="button"],
+a.aa-button,
+.aa-admin a.aa-secondary,
+button:hover,
+button:active,
+button:focus,
+[role="button"]:hover,
+[role="button"]:active,
+[role="button"]:focus,
+a.aa-button:hover,
+a.aa-button:active,
+a.aa-button:focus,
+.aa-admin a.aa-secondary:hover,
+.aa-admin a.aa-secondary:active,
+.aa-admin a.aa-secondary:focus {
+  text-decoration: none;
+}
+
 @keyframes shimmer {
   100% {
     transform: translateX(100%);
