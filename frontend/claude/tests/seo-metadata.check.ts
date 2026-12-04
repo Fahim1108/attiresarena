@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   breadcrumbJsonLd,
+  buildAutoProductSeo,
   buildPageMetadata,
   buildSitemapEntries,
   extractRowSeoFields,
@@ -115,6 +116,68 @@ describe("resolveEntitySeo (SEO-7 single render rule)", () => {
     expect(resolveEntitySeo({ metaKeywords: many }, fallback).keywords).toHaveLength(20);
     expect(resolveEntitySeo({ metaKeywords: "   " }, fallback).keywords).toBeUndefined();
     expect(resolveEntitySeo({}, fallback).keywords).toBeUndefined();
+  });
+});
+
+describe("buildAutoProductSeo (automatic SEO for every product)", () => {
+  it("writes rich title/description/keywords from name, brand, size, price, category", () => {
+    const seo = buildAutoProductSeo({
+      name: "Cotton Shirt",
+      brandName: "H&M",
+      categoryName: "Shirts",
+      sizes: ["3XL"],
+      price: 350,
+      description: "Soft cotton, checked and cleaned.",
+    });
+    expect(seo.title).toBe("H&M Cotton Shirt (3XL) — Thrift Shirt in Bangladesh");
+    expect(seo.description).toContain("Buy H&M Cotton Shirt, size 3XL for ৳350");
+    expect(seo.description).toContain("৳50 in Barishal City, ৳140 outside");
+    expect(seo.description.length).toBeLessThanOrEqual(160);
+    expect(seo.keywords).toContain("thrift shirt bangladesh");
+    expect(seo.keywords).toContain("h&m thrift shirt");
+    expect(seo.keywords).toContain("3xl size shirt bangladesh");
+  });
+
+  it("does not duplicate a brand or size already in the name", () => {
+    const seo = buildAutoProductSeo({
+      name: "H&M Cotton Shirt 3XL",
+      brandName: "H&M",
+      categoryName: "Shirts",
+      sizes: ["3XL"],
+      price: 350,
+    });
+    expect(seo.title).toBe("H&M Cotton Shirt 3XL — Thrift Shirt in Bangladesh");
+  });
+
+  it("still writes full SEO with no brand/size/price facts", () => {
+    const seo = buildAutoProductSeo({ name: "Casual shirt" });
+    expect(seo.title).toContain("Casual shirt");
+    expect(seo.title).toContain("Bangladesh");
+    expect(seo.description).toContain("cash on delivery");
+    expect(seo.description).not.toContain("৳0");
+    expect(seo.keywords?.length).toBeGreaterThan(3);
+  });
+
+  it("stored SEO wins field-by-field over the auto fallback", () => {
+    const auto = buildAutoProductSeo({ name: "Cotton Shirt", brandName: "H&M", sizes: ["M"], price: 425 });
+    const fallback = { name: auto.title, description: auto.description, keywords: auto.keywords };
+    // All stored: auto text never shows.
+    expect(
+      resolveEntitySeo(
+        { seoTitle: "Stored Title", seoDescription: "Stored description.", metaKeywords: "stored, keywords" },
+        fallback,
+      ),
+    ).toEqual({ title: "Stored Title", description: "Stored description.", keywords: ["stored", "keywords"] });
+    // Empty stored fields: auto fills every gap.
+    const filled = resolveEntitySeo({ seoTitle: "  ", seoDescription: null, metaKeywords: "" }, fallback);
+    expect(filled.title).toBe(auto.title);
+    expect(filled.description).toBe(auto.description);
+    expect(filled.keywords).toEqual(auto.keywords);
+    // Partial stored: only the missing fields are auto-filled.
+    const partial = resolveEntitySeo({ seoTitle: "Stored Title" }, fallback);
+    expect(partial.title).toBe("Stored Title");
+    expect(partial.description).toBe(auto.description);
+    expect(partial.keywords).toEqual(auto.keywords);
   });
 });
 
