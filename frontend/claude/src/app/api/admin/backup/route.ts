@@ -3,6 +3,7 @@ import { isNextControlFlowError, requireStaff } from "@/lib/admin/authorization"
 import { adminConfiguration } from "@/lib/admin/supabase";
 import {
   backupErrorLabel,
+  isMissingBackupTableError,
   readBackupPageWithRetry,
 } from "@/lib/admin/backup-read";
 
@@ -81,12 +82,29 @@ export async function POST(): Promise<Response> {
 
     const tables: Record<string, unknown[]> = {};
     const counts: Record<string, number> = {};
+    const skippedTables: { table: string; code: string }[] = [];
     for (const table of TABLES) {
       const rows: unknown[] = [];
+      let skipped = false;
       for (let from = 0; ; from += PAGE_SIZE) {
         const result = await readBackupPageWithRetry(() =>
           db.from(table).select("*").range(from, from + PAGE_SIZE - 1),
         );
+        if (result.error && from === 0 && isMissingBackupTableError(result.error)) {
+          // Table not created in this deployment (e.g. customer_addresses
+          // migration never applied): record it in the manifest and keep
+          // backing up everything else. Permission/other errors still fail.
+          console.error("[backup] table missing, skipped", {
+            table,
+            code: result.error.code || null,
+          });
+          skippedTables.push({
+            table,
+            code: backupErrorLabel(result.error, result.status),
+          });
+          skipped = true;
+          break;
+        }
         if (result.error) {
           // Table + code + message only: no row data, no secrets.
           console.error("[backup] read failed", {
@@ -103,6 +121,7 @@ export async function POST(): Promise<Response> {
         rows.push(...(result.data ?? []));
         if (!result.data || result.data.length < PAGE_SIZE) break;
       }
+      if (skipped) continue;
       tables[table] = stripSecrets(rows) as unknown[];
       counts[table] = rows.length;
     }
@@ -112,7 +131,7 @@ export async function POST(): Promise<Response> {
       actor_id: session.user.id,
       action: "manual_backup_download",
       target_id: session.user.id,
-      changes: { counts },
+      changes: { counts, skipped_tables: skippedTables },
     });
 
     const body = JSON.stringify(
@@ -121,6 +140,7 @@ export async function POST(): Promise<Response> {
         created_at: createdAt.toISOString(),
         note: "Store data only. Photo files are not included; storage paths are in the rows. No passwords, tokens or secrets.",
         counts,
+        skipped_tables: skippedTables,
         tables,
       },
     );
