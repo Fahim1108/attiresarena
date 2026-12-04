@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/design-system/StatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { FormMessage, SubmitButton } from "@/components/admin/ui-client";
 import { CourierBookingPanel } from "./CourierBookingPanel";
+import { remainingDueMinor } from "@/lib/manual-payment";
 import { OrderStatusForm } from "./OrderStatusForm";
 import { PaymentStatusForm } from "./PaymentStatusForm";
 import styles from "./order-cards.module.css";
@@ -482,7 +483,11 @@ export function OrdersTable({
                           orderStatus={row.status}
                           recipientName={row.customer_name}
                           recipientPhone={row.phone}
-                          codMinor={row.total_minor}
+                          codMinor={remainingDueMinor(
+                            row.total_minor,
+                            row.payment_status,
+                            row.payment?.status === "verified" ? row.payment.advance_minor : 0,
+                          )}
                           shipment={shipments[row.id] ?? null}
                           shipmentUnavailable={shipmentsUnavailable}
                           configured={courierConfigured}
