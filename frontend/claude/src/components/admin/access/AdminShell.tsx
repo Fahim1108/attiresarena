@@ -495,13 +495,16 @@ export function AdminShell({
             <Menu size={18} strokeWidth={1.6} aria-hidden="true" />
             Menu
           </button>
-          <Image
-            className="aa-mobile-brand"
-            src={stagingTools ? "/brand/logo-white.png" : "/brand/logo-maroon.png"}
-            alt="Attires Arena"
-            width={46}
-            height={44}
-          />
+          <span className="aa-mobile-brand-wrap" aria-hidden="true">
+            <Image
+              className="aa-mobile-brand"
+              src={stagingTools ? "/brand/logo-white.png" : "/brand/logo-maroon.png"}
+              alt=""
+              width={40}
+              height={38}
+            />
+            <span className="aa-mobile-brand-name">Attires Arena</span>
+          </span>
           {canRead && stagingTools ? (
             <form className="aa-global-search" action="/admin/catalog/products">
               <Search size={16} strokeWidth={1.6} aria-hidden="true" />
