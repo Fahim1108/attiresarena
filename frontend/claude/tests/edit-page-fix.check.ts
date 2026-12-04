@@ -126,6 +126,10 @@ vi.mock("@/lib/admin/supabase", () => {
       },
       storage: {
         from: () => ({
+          createSignedUrls: async (paths: string[]) => ({
+            data: paths.map((path) => ({ error: null, path, signedURL: "https://signed.example/thumb", signedUrl: "https://signed.example/thumb" })),
+            error: null,
+          }),
           createSignedUrl: async () => {
             if (mocks.signingFails) {
               throw new Error("signing service unavailable");

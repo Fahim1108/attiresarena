@@ -385,9 +385,19 @@ export function AdminShell({
           <div className="aa-nav-group" key={group.title}>
             <h2 className="aa-nav-group-title">{group.title}</h2>
             {group.links.map(({ href, label, Icon }) => (
+              // SPEED/1102: no prefetch for admin nav. Every sidebar link
+              // entering the viewport otherwise fires an RSC prefetch that
+              // runs the proxy auth check, the workspace layout session +
+              // pending-order count and the root-layout storefront reads —
+              // ~25 of them per admin page load on the Workers Free CPU
+              // budget, competing with the page itself and with the click
+              // navigation (intermittent Error 1102; a sidebar click that
+              // appears to do nothing). The workspace loading.tsx still
+              // shows immediately on click.
               <Link
                 key={href}
                 href={href}
+                prefetch={false}
                 title={label}
                 aria-current={current(href) ? "page" : undefined}
                 onClick={() => drawer.current?.close()}

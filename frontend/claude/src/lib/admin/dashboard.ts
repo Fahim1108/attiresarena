@@ -860,32 +860,44 @@ async function loadSellers(
       covers = new Map();
     }
   }
-  const attachCovers = (
-    aggregates: readonly BestSellerAggregate[],
-  ): Promise<BestSeller[]> =>
-    Promise.all(
-      aggregates.map(async (aggregate) => {
-        let imageUrl: string | null = null;
-        let imageAlt = aggregate.productName;
-        const cover = covers.get(aggregate.productId);
-        if (cover) {
-          imageAlt = cover.alt_text || aggregate.productName;
-          try {
-            const signed = await client.storage
-              .from(PRODUCT_MEDIA_BUCKET)
-              .createSignedUrl(cover.storage_path, 120);
-            if (!signed.error) imageUrl = signed.data.signedUrl;
-          } catch {
-            imageUrl = null;
+  // SPEED/1102: one batched signing request for both panels (best +
+  // least, deduped by path) instead of one createSignedUrl request
+  // per seller row. Failure degrades as before: no cover image.
+  const coverPaths = [
+    ...new Set([...covers.values()].map((cover) => cover.storage_path)),
+  ];
+  const coverUrlByPath = new Map<string, string>();
+  if (coverPaths.length > 0) {
+    try {
+      const signed = await client.storage
+        .from(PRODUCT_MEDIA_BUCKET)
+        .createSignedUrls(coverPaths, 120);
+      if (!signed.error) {
+        for (const entry of signed.data) {
+          if (entry.path && entry.signedUrl) {
+            coverUrlByPath.set(entry.path, entry.signedUrl);
           }
         }
-        return { ...aggregate, imageUrl, imageAlt };
-      }),
-    );
-  const [best, least] = await Promise.all([
-    attachCovers(bestAggregates),
-    attachCovers(leastAggregates),
-  ]);
+      }
+    } catch {
+      // Covers stay empty; the section must still render.
+    }
+  }
+  const attachCovers = (
+    aggregates: readonly BestSellerAggregate[],
+  ): BestSeller[] =>
+    aggregates.map((aggregate) => {
+      const cover = covers.get(aggregate.productId);
+      return {
+        ...aggregate,
+        imageUrl: cover
+          ? (coverUrlByPath.get(cover.storage_path) ?? null)
+          : null,
+        imageAlt: cover?.alt_text || aggregate.productName,
+      };
+    });
+  const best = attachCovers(bestAggregates);
+  const least = attachCovers(leastAggregates);
   return { best, least, orderItemsTruncated, failed: false };
 }
 

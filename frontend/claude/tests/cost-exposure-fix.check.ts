@@ -123,6 +123,10 @@ vi.mock("@/lib/admin/supabase", () => {
       },
       storage: {
         from: () => ({
+          createSignedUrls: async (paths: string[]) => ({
+            data: paths.map((path) => ({ error: null, path, signedURL: "https://signed.example/thumb", signedUrl: "https://signed.example/thumb" })),
+            error: null,
+          }),
           createSignedUrl: async () => ({
             data: { signedUrl: "https://signed.example/thumb" },
             error: null,
