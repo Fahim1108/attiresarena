@@ -183,10 +183,13 @@ describe("mobile: shorter 4/5 frame, photo fills it, size badge clear of the col
     expect(card).toContain("Stock out");
   });
 
-  it("size badge is bigger and clearer on phones, same size from sm up, and stays round", () => {
+  it("size badge is a small pill on phones, same size from sm up, and stays round", () => {
     const badge = src("components/product/ProductSizeBadge.tsx");
-    expect(badge).toContain("min-h-9 min-w-9");
-    expect(badge).toContain("px-3 text-xs");
+    // Fahim, 2026-12-04: live badge rendered huge (3XL oval); shrink to
+    // the approved mockup proportion, fixed height so it cannot balloon.
+    expect(badge).toContain("h-6 min-w-6");
+    expect(badge).toContain("px-2 text-[10px] leading-none");
+    expect(badge).not.toContain("min-h-9");
     expect(badge).toContain("rounded-full");
     expect(badge).toContain("sm:min-h-8 sm:min-w-8");
     expect(badge).toContain("sm:text-xs");
