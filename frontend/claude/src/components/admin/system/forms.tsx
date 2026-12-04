@@ -135,8 +135,7 @@ export function PermissionGrantsForm({
         ))}
       </div>
       <p className="aa-hint">
-        Extra access adds to what the member&apos;s roles already allow. To
-        remove role access, change the roles above instead.
+        Extra access.
       </p>
       <div className="aa-form-actions">
         <SubmitButton>Save extra access</SubmitButton>
@@ -279,8 +278,7 @@ export function CreateStaffForm({ action }: { action: FormAction }) {
             required
           />
           <p className="aa-hint">
-            12–128 characters, with at least one letter and one number. The
-            password is never shown again after creation.
+            12–128 characters, letter + number.
           </p>
         </div>
       </div>
@@ -307,8 +305,7 @@ export function CreateStaffForm({ action }: { action: FormAction }) {
           ))}
         </div>
         <p className={styles.groupNote}>
-          Choose at least one role. Owner is the only role that can manage
-          settings, custom code and other users.
+          Choose at least one role.
         </p>
       </fieldset>
       <div className={styles.groupGrid} style={{ marginTop: "0.75rem" }}>
@@ -333,9 +330,7 @@ export function CreateStaffForm({ action }: { action: FormAction }) {
         ))}
       </div>
       <p className="aa-hint">
-        Extra access is optional and adds to the chosen role. Cost prices
-        stay hidden from moderators and editors unless this access is
-        granted explicitly by an owner.
+        Extra access is optional.
       </p>
       <div className="aa-form-actions">
         <SubmitButton pendingLabel="Creating…">Create staff account</SubmitButton>
