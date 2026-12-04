@@ -980,7 +980,7 @@ async function verifyPaymentSubmissionInner(formData: FormData): Promise<AdminAc
   }
   return parsed.data.verdict === "verified"
     ? actionOk(
-        "Advance payment marked verified. The order's payment status is Paid — confirm the order to start packing.",
+        "Advance payment marked verified. The remaining amount is collected on delivery — confirm the order to start packing.",
       )
     : actionOk("Advance payment marked rejected. The Transaction ID is free for a corrected re-submission.");
 }

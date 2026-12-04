@@ -19,6 +19,7 @@ export const footer: FooterSettings = {
         { label: "Returns & Refunds", href: "/return-policy" },
         { label: "Shipping", href: "/shipping-policy" },
         { label: "FAQ", href: "/faq" },
+        { label: "Size Guide", href: "/size-guide" },
       ],
     },
     {

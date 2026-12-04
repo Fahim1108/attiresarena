@@ -62,7 +62,7 @@ export const policyPages: Record<string, PolicyPage> = {
     sections: [
       { heading: "Products and pricing", body: ["We try to display products, colours and prices accurately. Colours may vary slightly between screens. Prices are in Bangladeshi Taka (BDT) and may change without notice."] },
       { heading: "Orders", body: ["An order is confirmed only after we accept it and confirm by phone or message. We may cancel orders in case of stock issues, pricing errors or suspected fraud."] },
-      { heading: "Payment", body: ["We accept Cash on Delivery. Online payment options will be available when announced."] },
+      { heading: "Payment", body: ["We accept Cash on Delivery. The delivery charge is paid in advance by bKash or Nagad at checkout; the remaining amount is paid to the rider on delivery."] },
       { heading: "Liability", body: ["Our liability for any order is limited to the value of that order."] },
       { heading: "Governing law", body: ["These terms are governed by the laws of Bangladesh."] },
     ],
@@ -74,7 +74,7 @@ export const faqs: { category: string; items: { q: string; a: string }[] }[] = [
     category: "Orders & Payment",
     items: [
       { q: "How do I place an order?", a: "Add products to your cart, go to checkout, enter your delivery details and choose Cash on Delivery. Our team will call to confirm." },
-      { q: "Which payment methods do you accept?", a: "Cash on Delivery is available across Bangladesh. bKash, Nagad and card payments are coming soon." },
+      { q: "Which payment methods do you accept?", a: "Cash on Delivery is available across Bangladesh. To confirm your order, pay the delivery charge in advance by bKash or Nagad (\u09f350 inside Barishal City, \u09f3140 outside) and enter the Transaction ID at checkout; the remaining amount is paid to the rider on delivery." },
       { q: "Can I change or cancel my order?", a: "Yes — contact us before the order is dispatched and we will update or cancel it." },
       // Owner target phrase (Fahim, 2026-11-19): "Best thrift collection
       // in Bangladesh". The QUESTION targets the search intent; the
@@ -86,7 +86,7 @@ export const faqs: { category: string; items: { q: string; a: string }[] }[] = [
       // price". The range is the real production catalogue on
       // 2026-11-19 (2 published products: ৳450 and ৳499) — revisit when
       // the catalogue grows; prices may change without notice (see Terms).
-      { q: "How much do thrift shirts cost?", a: "Each shirt is priced per piece. Shirts on the store now range from ৳450 to ৳499, and you can pay Cash on Delivery." },
+      { q: "How much do thrift shirts cost?", a: "Each shirt is priced per piece, so prices vary by item — the exact price is shown on every product page. You pay the delivery charge in advance by bKash or Nagad and the rest Cash on Delivery." },
     ],
   },
   {
@@ -108,7 +108,7 @@ export const faqs: { category: string; items: { q: string; a: string }[] }[] = [
     category: "Returns & Sizing",
     items: [
       { q: "What is your return policy?", a: "Unused items with tags can be returned or exchanged within 3 days of delivery." },
-      { q: "How do I find my size?", a: "Every product page has a Size Guide with measurements. If you're between sizes, we recommend sizing up." },
+      { q: "How do I find my size?", a: "See our Size Guide page (/size-guide) for chest and length measurements; every product page has the same Size Guide too. If you're between sizes, we recommend sizing up." },
     ],
   },
 ];

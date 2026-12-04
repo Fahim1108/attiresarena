@@ -175,7 +175,7 @@ export function PaymentVerificationCard({
             ) : (
               <p className="text-sm leading-6 text-admin-text-secondary">
                 {submission.status === "verified"
-                  ? "This payment was verified. The order's payment status is Paid."
+                  ? "This advance payment was verified. The remaining amount is collected on delivery."
                   : "This payment was rejected. Its Transaction ID is free for a corrected re-submission."}
               </p>
             )}

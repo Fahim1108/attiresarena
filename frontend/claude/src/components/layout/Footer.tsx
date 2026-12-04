@@ -56,7 +56,9 @@ export function Footer() {
             </div>
             <nav aria-label="Social media">
             <ul className={styles.social}>
-              {footer.social.map((s) => {
+              {footer.social
+                .filter((s) => configuredUrl(s.href) !== null)
+                .map((s) => {
                 const Icon = socialIcons[s.network];
                 const href = configuredUrl(s.href);
                 const label =
@@ -76,16 +78,7 @@ export function Footer() {
                       >
                         <Icon aria-hidden size={19} />
                       </a>
-                    ) : (
-                      <span
-                        className={styles.unconfigured}
-                        role="img"
-                        aria-label={`${label} — link not configured`}
-                        title={`${label} link not configured`}
-                      >
-                        <Icon aria-hidden size={19} />
-                      </span>
-                    )}
+                    ) : null}
                   </li>
                 );
               })}

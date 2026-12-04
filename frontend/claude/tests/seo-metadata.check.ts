@@ -192,7 +192,7 @@ describe("buildSitemapEntries (SEO-2)", () => {
     policySlugs: ["shipping-policy", "return-policy", "privacy-policy", "terms"],
   };
 
-  it("always includes home, about, contact, and FAQ even with all toggles off", () => {
+  it("always includes home, about, contact, FAQ, and size guide even with all toggles off", () => {
     const entries = buildSitemapEntries({
       ...base,
       toggles: { includeShop: false, includeCategories: false, includePolicies: false, includeProducts: false },
@@ -202,12 +202,13 @@ describe("buildSitemapEntries (SEO-2)", () => {
       "https://attiresarena.com/about",
       "https://attiresarena.com/contact",
       "https://attiresarena.com/faq",
+      "https://attiresarena.com/size-guide",
     ]);
     expect(entries[0]?.priority).toBe(1);
   });
 
   it("treats null toggles as all off", () => {
-    expect(buildSitemapEntries({ ...base, toggles: null })).toHaveLength(4);
+    expect(buildSitemapEntries({ ...base, toggles: null })).toHaveLength(5);
   });
 
   it("honours each toggle independently", () => {

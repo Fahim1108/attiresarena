@@ -8,6 +8,7 @@
  */
 
 import { formatMoney } from "@/lib/admin/format";
+import { remainingDueMinor } from "@/lib/manual-payment";
 import type { PaymentStatus } from "@/lib/admin/constants";
 
 export const INVOICE_WEBSITE_HOST = "www.attiresarena.com";
@@ -34,12 +35,17 @@ export function buildInvoiceQrPayload(input: {
   return lines.join("\n");
 }
 
-/** Amount still to collect: the full total while unpaid, nothing once paid/refunded. */
+/**
+ * Amount still to collect: total minus the verified advance. "Paid"
+ * payment status only means the advance was verified — with a ৳50
+ * advance on a ৳475 order the due amount is ৳425, never ৳0.
+ */
 export function amountDueMinor(input: {
   totalMinor: number;
   paymentStatus: PaymentStatus;
+  verifiedAdvanceMinor?: number;
 }): number {
-  return input.paymentStatus === "unpaid" ? input.totalMinor : 0;
+  return remainingDueMinor(input.totalMinor, input.paymentStatus, input.verifiedAdvanceMinor ?? 0);
 }
 
 /** A discount row only earns its place when the order actually has one. */
@@ -62,6 +68,7 @@ export function invoiceTotalRows(order: {
   discount_minor: number;
   total_minor: number;
   payment_status: PaymentStatus;
+  verified_advance_minor?: number;
 }): InvoiceTotalRow[] {
   const rows: InvoiceTotalRow[] = [
     { label: "Subtotal", minor: order.subtotal_minor, kind: "charge" },
@@ -74,7 +81,11 @@ export function invoiceTotalRows(order: {
     { label: "Total Payable", minor: order.total_minor, kind: "payable" },
     {
       label: "Amount Due",
-      minor: amountDueMinor({ totalMinor: order.total_minor, paymentStatus: order.payment_status }),
+      minor: amountDueMinor({
+        totalMinor: order.total_minor,
+        paymentStatus: order.payment_status,
+        verifiedAdvanceMinor: order.verified_advance_minor ?? 0,
+      }),
       kind: "due",
     },
   );

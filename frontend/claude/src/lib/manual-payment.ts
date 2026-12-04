@@ -19,6 +19,24 @@ export function advanceBreakdown(totalMinor: number, division: string, district:
   return { zone, totalMinor, advanceMinor, remainingMinor: totalMinor - advanceMinor };
 }
 
+/**
+ * Amount still to collect on delivery. A verified advance is credited
+ * against the total (advance ৳50 on a ৳475 order leaves ৳425 due);
+ * payment_status "paid" alone only means the advance was verified, so
+ * it must never zero the due amount when a verified advance exists.
+ * With no verified advance, a manually-paid order owes nothing and an
+ * unpaid order owes the full total. Refunded orders owe nothing.
+ */
+export function remainingDueMinor(
+  totalMinor: number,
+  paymentStatus: string,
+  verifiedAdvanceMinor = 0,
+): number {
+  if (paymentStatus === "refunded") return 0;
+  if (verifiedAdvanceMinor > 0) return Math.max(totalMinor - verifiedAdvanceMinor, 0);
+  return paymentStatus === "paid" ? 0 : totalMinor;
+}
+
 export function formatPaymentAmount(minor: number) {
   if (!Number.isSafeInteger(minor) || minor < 0) return "Unavailable";
   return `৳${new Intl.NumberFormat("en-BD", { minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(minor / 100)}`;

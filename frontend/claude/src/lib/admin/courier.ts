@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { requireStaff, actionOk, actionError, runAdminAction, safeRevalidatePath, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
 import { ORDER_STATUS_LABELS, areaRoles, canBookCourier } from "./constants";
-import { stripPaymentNoteLine } from "@/lib/manual-payment";
+import { remainingDueMinor, stripPaymentNoteLine } from "@/lib/manual-payment";
 import { ORDER_COLUMNS, ORDER_ITEM_COLUMNS, orderItemRowSchema, orderRowSchema, type OrderItemRow, type OrderRow } from "./orders";
 
 /* ------------------------------------------------------------------ */
@@ -85,7 +85,8 @@ export function isSteadfastConfigured(env: Record<string, string | undefined> = 
 /*                         SDKs say 490 — we cap at 490 and order the  */
 /*                         parts so truncation drops the division      */
 /*                         last, never the house address).             */
-/*   cod_amount         <- orders.total_minor / 100 (BDT, >= 0)        */
+/*   cod_amount         <- remaining due / 100: total minus the       */
+/*                         VERIFIED advance (BDT, >= 0)                */
 /*   note               <- orders.note when present (max 480)         */
 /*   item_description   <- order_items snapshots:                      */
 /*                         "Name (Size · Color) × qty" joined with     */
@@ -157,6 +158,7 @@ export function buildSteadfastItemDescription(items: readonly OrderItemRow[]): s
 export function buildSteadfastPayload(
   order: OrderRow,
   items: readonly OrderItemRow[],
+  verifiedAdvanceMinor = 0,
 ): SteadfastCreateOrderPayload {
   // The advance-payment line is for staff verification, never the courier.
   const courierNote = stripPaymentNoteLine(order.note?.trim() ?? "");
@@ -168,7 +170,11 @@ export function buildSteadfastPayload(
     recipient_name: truncate(order.customer_name.trim(), STEADFAST_LIMITS.recipientName),
     recipient_phone: order.phone.trim(),
     recipient_address: buildSteadfastAddress(order),
-    cod_amount: order.total_minor / 100,
+    // COD is what the rider still collects: total minus the verified
+    // advance already paid by bKash/Nagad (QA 2026-12-04: ৳475 total,
+    // ৳50 advance verified, courier must collect ৳425 not ৳475).
+    cod_amount:
+      remainingDueMinor(order.total_minor, order.payment_status, verifiedAdvanceMinor) / 100,
     ...(note ? { note } : {}),
     delivery_type: 0,
     ...(order.email?.trim() ? { recipient_email: order.email.trim() } : {}),
@@ -625,7 +631,28 @@ async function sendOrderToCourierInner(formData: FormData): Promise<AdminActionR
     return actionError("The order has no items to send. No parcel was created.");
   }
 
-  const payload = buildSteadfastPayload(order, itemsParsed.data);
+  // Verified advance, read server-side: only a VERIFIED submission is
+  // credited against the COD amount. If it cannot be read, refuse —
+  // booking with the full total would over-collect from the customer.
+  const advanceResult = await session.client
+    .from("payment_submissions")
+    .select("advance_minor")
+    .eq("order_id", orderId)
+    .eq("status", "verified")
+    .order("submitted_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (advanceResult.error) {
+    return actionError(
+      "The verified advance payment could not be checked, so the cash-on-delivery amount cannot be confirmed. No parcel was created. Reload and try again.",
+    );
+  }
+  const verifiedAdvanceMinor =
+    advanceResult.data && Number.isSafeInteger(advanceResult.data.advance_minor)
+      ? advanceResult.data.advance_minor
+      : 0;
+
+  const payload = buildSteadfastPayload(order, itemsParsed.data, verifiedAdvanceMinor);
   const payloadError = validateSteadfastPayload(payload);
   if (payloadError) return actionError(`${payloadError} No parcel was created.`);
 

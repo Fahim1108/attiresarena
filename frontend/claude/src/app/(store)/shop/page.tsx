@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   return buildPageMetadata({
     siteName: site.name,
     path: "/shop",
-    title: override?.title ?? "Shop",
+    title: override?.title ?? "Shop Thrift Shirts in Bangladesh",
     // Shirts-only reality, in wording already present in the codebase (the
     // live Shirts category description). The old six-category description
     // advertised categories that are coming soon by design.

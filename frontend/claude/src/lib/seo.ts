@@ -624,6 +624,7 @@ export function buildSitemapEntries(input: {
     { url: url("/about"), priority: 0.5 },
     { url: url("/contact"), priority: 0.5 },
     { url: url("/faq"), priority: 0.5 },
+    { url: url("/size-guide"), priority: 0.5 },
   ];
   if (toggles.includeShop) {
     entries.push({ url: url("/shop"), priority: 0.8 });
