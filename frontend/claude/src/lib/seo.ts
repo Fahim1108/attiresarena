@@ -258,15 +258,35 @@ function securityHeaders(): Array<{ key: string; value: string }> {
  * the private paths (security headers stay global); every other build —
  * Preview, development, unset, or unknown — keeps the historical global
  * noindex entry byte-identically (fail closed when the build environment
- * is unknown). The private-path entries come AFTER the broad entry so
+ * is unknown). Static-image cache entries ride along in both branches.
+ * The private-path entries come AFTER the broad entry so
  * the last-wins header-override rule can never resurrect a global
  * noindex on them — the broad entry carries no X-Robots-Tag at all on
  * production builds.
  */
+/**
+ * Long cache for repo-versioned static artwork (campaign banners,
+ * brand logos). 30 days, deliberately NOT immutable: filenames are
+ * stable (01_classic_brand.webp, logo-maroon.png), so a replaced
+ * file must still propagate within a bounded window. This covers
+ * direct static requests; policy-gated media routes keep their own
+ * 60s bound and are untouched.
+ */
+const STATIC_IMAGE_CACHE_HEADERS: SeoHeaderEntry[] = [
+  "/banners/:path*",
+  "/brand/:path*",
+].map((source) => ({
+  source,
+  headers: [
+    { key: "Cache-Control", value: "public, max-age=2592000" },
+  ],
+}));
+
 export function buildSeoHeaders(env: SeoEnv): SeoHeaderEntry[] {
   if (isProductionBuildEnv(env)) {
     return [
       { source: "/:path*", headers: securityHeaders() },
+      ...STATIC_IMAGE_CACHE_HEADERS,
       ...SEO_PRIVATE_HEADER_SOURCES.map((source) => ({
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
@@ -281,6 +301,7 @@ export function buildSeoHeaders(env: SeoEnv): SeoHeaderEntry[] {
         { key: "X-Robots-Tag", value: "noindex, nofollow" },
       ],
     },
+    ...STATIC_IMAGE_CACHE_HEADERS,
   ];
 }
 
