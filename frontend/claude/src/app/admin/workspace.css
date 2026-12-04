@@ -32,7 +32,7 @@
 .aa-admin--workspace .aa-eyebrow{color:#6b0202}
 .aa-admin--workspace button,.aa-admin--workspace .aa-button{background:#6b0202;border-color:#6b0202;gap:7px;font-size:13px;border-radius:999px}
 .aa-admin--workspace .aa-secondary{background:#fff;border-color:#eaeaea;color:#6b0202}
-.aa-admin--workspace button:not(:disabled):hover,.aa-admin--workspace .aa-button:hover{background:#4c0101;color:#fff;text-decoration:none}
+@media(hover:hover){.aa-admin--workspace button:not(:disabled):hover,.aa-admin--workspace .aa-button:hover{background:#4c0101;color:#fff;text-decoration:none}}
 .aa-admin--workspace .aa-panel{border-color:#eaeaea;background:#fff;box-shadow:0 2px 12px rgba(23,23,23,.025);padding:24px;border-radius:10px}
 .aa-admin--workspace .aa-panel p{font-size:13px}
 .aa-admin--workspace .aa-workspace-tabs{position:sticky;top:0;z-index:5;display:flex;overflow-x:auto;gap:22px;border-bottom:1px solid #eaeaea;background:#fff;margin-bottom:24px;scrollbar-width:thin}
@@ -60,7 +60,7 @@
 .aa-admin--workspace .aa-stock-sentence{font-size:11px}
 .aa-admin--workspace .aa-workspace-note{border-top:1px solid #eaeaea;margin:24px 0;padding:18px 0;font-size:12px}
 .aa-admin--workspace .aa-workspace-note p{font-size:12px}
-.aa-admin--workspace .aa-back-link{display:inline-block;margin-bottom:18px;color:#4a4643;font-size:12px;font-weight:500;min-height:28px;text-decoration:underline;text-underline-offset:3px}
+.aa-admin--workspace .aa-back-link{display:inline-block;margin-bottom:18px;color:#4a4643;font-size:12px;font-weight:500;min-height:28px;text-decoration:none}
 .aa-admin--workspace .aa-status-draft{color:#845318;background:#fff9ee;border-color:#f0e3c8}
 .aa-admin--workspace .aa-status-published{color:#216649;background:#f0faf5;border-color:#d4ecdf}
 .aa-admin--workspace .aa-status-archived{color:#5f5a57;background:#fff;border-color:#eaeaea}
@@ -146,4 +146,4 @@
  .aa-admin--workspace .aa-save-bar{bottom:calc(72px + env(safe-area-inset-bottom));border-radius:8px;padding:10px 12px}.aa-admin--workspace .aa-heading-actions{width:100%;justify-content:space-between}
 }
 @media(max-height:480px) and (max-width:767px){.aa-admin--workspace .aa-save-bar{bottom:0}.aa-admin--workspace .aa-admin-bottom{position:static}.aa-admin--workspace .aa-content{padding-bottom:16px}}
-@media(prefers-reduced-motion:no-preference){.aa-admin--workspace a,.aa-admin--workspace button{transition:background-color .18s,color .18s,border-color .18s}.aa-admin--workspace button:active{transform:translateY(1px)}}
+@media(prefers-reduced-motion:no-preference){.aa-admin--workspace a,.aa-admin--workspace button{transition:background-color .13s ease-out,color .13s ease-out,border-color .13s ease-out}.aa-admin--workspace button:active{transform:translateY(1px)}}

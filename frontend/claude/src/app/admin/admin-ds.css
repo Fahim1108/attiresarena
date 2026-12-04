@@ -518,7 +518,7 @@
 
 .aa-admin .aa-admin-ds .aa-breadcrumb a:hover {
   color: rgb(var(--admin-primary));
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .aa-admin .aa-admin-ds .aa-breadcrumb [aria-current="page"] {

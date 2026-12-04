@@ -19,8 +19,8 @@
 .aa-admin .aa-login-options{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:-3px}
 .aa-admin .aa-login-options label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:400;min-height:44px}
 .aa-admin .aa-login-options input[type=checkbox]{width:16px;height:16px;min-height:16px;accent-color:#6b0202;margin:0}
-.aa-admin .aa-login-form .aa-login-help-trigger{border:0;background:transparent;color:#6b0202;font-size:12px;font-weight:600;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;box-shadow:none}
-.aa-admin .aa-login-form .aa-login-help-trigger:not(:disabled):hover{background:transparent;color:#4c0101;text-decoration:underline;text-underline-offset:4px}
+.aa-admin .aa-login-form .aa-login-help-trigger{border:0;background:transparent;color:#6b0202;font-size:12px;font-weight:600;padding:0;min-height:44px;text-decoration:none;box-shadow:none}
+.aa-admin .aa-login-form .aa-login-help-trigger:not(:disabled):hover{background:transparent;color:#4c0101;text-decoration:none}
 .aa-admin .aa-login-form .aa-login-help{font-size:12px;color:#5f5a57;line-height:1.7;margin:0;padding:12px;border:1px solid #eaeaea;border-radius:7px;background:#fff}
 .aa-admin .aa-login-form .aa-login-submit{width:100%;min-height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:-6px;background:#6b0202;border-color:#6b0202;font-size:14px}
 .aa-admin .aa-login-form [role=alert]{margin:0;font-size:13px;line-height:1.5;color:#a42121}

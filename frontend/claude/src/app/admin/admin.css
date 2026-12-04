@@ -290,9 +290,31 @@
   gap: 10px;
   margin: 24px 0;
 }
-.aa-admin a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* Admin: no underline on hover, touch, or focus anywhere (Fahim,
+   2026-12-04). The light hover background stays; only the underline
+   goes. Focus-visible outlines are untouched. */
+.aa-admin a:hover,
+.aa-admin a:active,
+.aa-admin a:focus,
+.aa-admin button:hover,
+.aa-admin button:active,
+.aa-admin button:focus {
+  text-decoration: none;
+}
+/* Touch feel: no tap flash, no double-tap zoom delay, fast colour
+   transitions so press/release feels responsive, not sticky. */
+.aa-admin a,
+.aa-admin button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aa-admin button,
+  .aa-admin .aa-button,
+  .aa-admin a.aa-secondary {
+    transition: background-color 130ms ease-out, color 130ms ease-out,
+      border-color 130ms ease-out;
+  }
 }
 @media (max-width: 767px) {
   .aa-shell {
