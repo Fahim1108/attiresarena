@@ -10,7 +10,7 @@ import { commerce, logo, site } from "@/config";
 import { officialShirtSizeGuide } from "@/config/shirt-size-guide";
 import { readOwnReview } from "@/lib/customer/reviews";
 import { customerSession } from "@/lib/customer/session";
-import { buildPageMetadata, mergeSeoKeywords, resolveDefaultOgImage, resolveEntitySeo, resolveGlobalKeywords, resolveTwitterCard } from "@/lib/seo";
+import { buildAutoProductSeo, buildPageMetadata, mergeSeoKeywords, resolveDefaultOgImage, resolveEntitySeo, resolveGlobalKeywords, resolveTwitterCard } from "@/lib/seo";
 import { getStorefrontContent } from "@/lib/store-settings";
 import { getBrands, getCategories, getProductBySlug, getProducts, getReviews, getSizeGuide } from "@/services";
 
@@ -21,17 +21,29 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const [product, content] = await Promise.all([getProductBySlug((await params).slug), getStorefrontContent()]);
+  const [product, content, brands, categories] = await Promise.all([
+    getProductBySlug((await params).slug),
+    getStorefrontContent(),
+    getBrands(),
+    getCategories(),
+  ]);
   if (!product) return {};
-  // Stored SEO values win when the feed carries them (SEO-7); otherwise
-  // name + shortDescription/description, exactly as before.
-  const seo = resolveEntitySeo(product, {
-    // Default product title carries the category keyword; a stored
-    // SEO title still wins inside resolveEntitySeo.
-    name: /thrift|shirt/i.test(product.name)
-      ? product.name
-      : `${product.name} — Thrift Shirt in Bangladesh`,
+  // Automatic SEO for every product (Fahim 2026-12-04): title,
+  // description, and keywords are written from the product's name,
+  // brand, in-stock sizes, price, and category. Stored SEO values
+  // still win field-by-field inside resolveEntitySeo.
+  const autoSeo = buildAutoProductSeo({
+    name: product.name,
+    brandName: brands.find((b) => b.id === product.brandId)?.name,
+    categoryName: categories.find((c) => c.id === product.categoryId)?.name,
+    sizes: product.variants.filter((v) => v.stock > 0).map((v) => v.size),
+    price: product.price,
     description: product.shortDescription || product.description,
+  });
+  const seo = resolveEntitySeo(product, {
+    name: autoSeo.title,
+    description: autoSeo.description,
+    keywords: autoSeo.keywords,
   });
   const image = product.defaultImages[0];
   return buildPageMetadata({
