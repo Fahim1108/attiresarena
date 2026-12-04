@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   backupErrorLabel,
+  isMissingBackupTableError,
   isRetryableBackupError,
   readBackupPageWithRetry,
   type BackupPageResult,
@@ -38,6 +39,33 @@ describe("backup retry classification", () => {
     expect(isRetryableBackupError({ code: "42P01" }, 404)).toBe(false);
     expect(isRetryableBackupError({ code: "PGRST204" }, 400)).toBe(false);
     expect(isRetryableBackupError({ code: "PGRST301" }, 401)).toBe(false);
+  });
+});
+
+describe("isMissingBackupTableError", () => {
+  it("matches missing-table codes and messages", () => {
+    expect(isMissingBackupTableError({ code: "PGRST205" })).toBe(true);
+    expect(isMissingBackupTableError({ code: "42P01" })).toBe(true);
+    expect(
+      isMissingBackupTableError({
+        code: "",
+        message: 'relation "public.customer_addresses" does not exist',
+      }),
+    ).toBe(true);
+    expect(
+      isMissingBackupTableError({
+        message:
+          "Could not find the table 'public.customer_addresses' in the schema cache",
+      }),
+    ).toBe(true);
+  });
+
+  it("does not match permission, column, auth or generic errors", () => {
+    expect(isMissingBackupTableError({ code: "42501" })).toBe(false);
+    expect(isMissingBackupTableError({ code: "PGRST204" })).toBe(false);
+    expect(isMissingBackupTableError({ code: "PGRST301" })).toBe(false);
+    expect(isMissingBackupTableError({ code: "", message: "boom" })).toBe(false);
+    expect(isMissingBackupTableError({})).toBe(false);
   });
 });
 
@@ -125,5 +153,11 @@ describe("backup route guards", () => {
     expect(route).toContain('console.error("[backup] read failed"');
     expect(route).toContain("backupErrorLabel(result.error, result.status)");
     expect(route).toContain("readBackupPageWithRetry");
+  });
+
+  it("skips only missing tables and records them in the manifest", () => {
+    expect(route).toContain("isMissingBackupTableError(result.error)");
+    expect(route).toContain("skipped_tables: skippedTables");
+    expect(route).toContain("[backup] table missing, skipped");
   });
 });
