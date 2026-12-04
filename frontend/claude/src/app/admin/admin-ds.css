@@ -478,6 +478,12 @@
   display: none;
 }
 
+/* Mobile brand stack (logo + name) is phone-only; desktop keeps the
+   sidebar logo and breadcrumb header unchanged. */
+.aa-admin .aa-admin-ds .aa-mobile-brand-wrap {
+  display: none;
+}
+
 /* Header breadcrumb (redesign v2, step 1): root + section + detail
    tail, derived from the pathname. It flexes and ellipsises so the
    search box and environment pill keep their room; hidden on phones,
@@ -682,8 +688,55 @@
   }
 
   .aa-admin .aa-admin-ds .aa-top {
-    padding: 12px 16px;
-    min-height: 68px;
+    position: relative;
+    padding: 10px 16px;
+    min-height: 84px;
+  }
+
+  /* Phones: logo centred with the shop name under it (Fahim,
+     2026-12-04). Absolute centring keeps it truly centred regardless
+     of the menu button / bell widths; pointer-events none plus
+     raised menu/actions keep both tap targets fully usable, and the
+     compact stack clears them even at 320px. */
+  .aa-admin .aa-admin-ds .aa-mobile-brand-wrap {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .aa-admin .aa-admin-ds .aa-mobile-brand {
+    display: block;
+    width: 40px;
+    height: 38px;
+    object-fit: contain;
+  }
+
+  .aa-admin .aa-admin-ds .aa-mobile-brand-name {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: rgb(var(--admin-primary));
+    white-space: nowrap;
+  }
+
+  .aa-admin .aa-admin-ds .aa-top .aa-mobile-toggle {
+    position: relative;
+    z-index: 2;
+    min-height: 44px;
+  }
+
+  /* Phones: no "Store management" pill — the centred brand names the
+     shop, and the pill crowded the bell (Fahim, 2026-12-04). */
+  .aa-admin .aa-admin-ds .aa-environment {
+    display: none;
   }
 
   .aa-admin .aa-admin-ds .aa-top .aa-collapse-toggle {
@@ -693,6 +746,8 @@
   /* Phones: the bell keeps a 44px touch target, and its group stays
      in the top-right grid column next to the environment pill. */
   .aa-admin .aa-admin-ds .aa-top-actions {
+    position: relative;
+    z-index: 2;
     justify-self: end;
   }
 
