@@ -27,18 +27,18 @@ export function OrderInvoice({
   items,
   shipment,
   isSample,
-  verifiedAdvanceMinor = 0,
+  advanceMinor = 0,
 }: {
   invoiceNo: string;
   order: OrderRow;
-  verifiedAdvanceMinor?: number;
+  advanceMinor?: number;
   items: readonly OrderItemView[];
   shipment: { tracking_code: string } | null;
   isSample: boolean;
 }) {
   const trackingCode = normalizeTrackingCode(shipment?.tracking_code ?? null);
   const rows = invoiceItemRows(items);
-  const totals = invoiceTotalRows({ ...order, verified_advance_minor: verifiedAdvanceMinor });
+  const totals = invoiceTotalRows({ ...order, advance_minor: advanceMinor });
   const paymentMethod = PAYMENT_METHOD_LABELS[order.payment_method] ?? order.payment_method;
   const paymentStatus = PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status;
   const address = [order.address_line, order.area, order.district, order.division]
