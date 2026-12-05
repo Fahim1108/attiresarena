@@ -20,20 +20,41 @@ export function advanceBreakdown(totalMinor: number, division: string, district:
 }
 
 /**
- * Amount still to collect on delivery. A verified advance is credited
- * against the total (advance ৳50 on a ৳475 order leaves ৳425 due);
- * payment_status "paid" alone only means the advance was verified, so
- * it must never zero the due amount when a verified advance exists.
- * With no verified advance, a manually-paid order owes nothing and an
- * unpaid order owes the full total. Refunded orders owe nothing.
+ * Advance credited against the order total. The customer pays the
+ * delivery charge up front (৳50 inside Barishal City / ৳140 outside)
+ * and submits the TxID at checkout, so a submitted advance counts
+ * exactly like a verified one — verification is a staff check, it
+ * does not change what the rider still has to collect. Only a
+ * rejected advance (or no advance record) credits nothing.
+ * (AA-10026: ৳490 total, ৳140 advance submitted but not yet
+ * verified, COD wrongly went out as the full ৳490.)
+ */
+export function creditedAdvanceMinor(
+  payment: { status: string; advanceMinor: number } | null | undefined,
+): number {
+  if (!payment) return 0;
+  if (payment.status !== "submitted" && payment.status !== "verified") return 0;
+  return Number.isSafeInteger(payment.advanceMinor) && payment.advanceMinor > 0
+    ? payment.advanceMinor
+    : 0;
+}
+
+/**
+ * Amount still to collect on delivery: total minus the credited
+ * advance (৳500 total, ৳50 advance => ৳450 due; ৳490 total, ৳140
+ * advance => ৳350 due). payment_status "paid" alone only means the
+ * advance was verified, so it must never zero the due amount when a
+ * credited advance exists. With no credited advance, a manually-paid
+ * order owes nothing and an unpaid order owes the full total.
+ * Refunded orders owe nothing.
  */
 export function remainingDueMinor(
   totalMinor: number,
   paymentStatus: string,
-  verifiedAdvanceMinor = 0,
+  advanceMinor = 0,
 ): number {
   if (paymentStatus === "refunded") return 0;
-  if (verifiedAdvanceMinor > 0) return Math.max(totalMinor - verifiedAdvanceMinor, 0);
+  if (advanceMinor > 0) return Math.max(totalMinor - advanceMinor, 0);
   return paymentStatus === "paid" ? 0 : totalMinor;
 }
 

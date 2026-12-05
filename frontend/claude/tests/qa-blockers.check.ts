@@ -14,11 +14,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 
 describe("QA blockers 2026-12-04: COD / amount due", () => {
-  it("credits a verified advance against the total (475 - 50 = 425)", () => {
+  it("credits a credited advance against the total (475 - 50 = 425)", () => {
     expect(remainingDueMinor(47500, "paid", 5000)).toBe(42500);
-    expect(amountDueMinor({ totalMinor: 47500, paymentStatus: "paid", verifiedAdvanceMinor: 5000 })).toBe(42500);
+    expect(amountDueMinor({ totalMinor: 47500, paymentStatus: "paid", advanceMinor: 5000 })).toBe(42500);
   });
-  it("keeps full total while unpaid with no verified advance", () => {
+  it("keeps full total while unpaid with no credited advance", () => {
     expect(remainingDueMinor(47500, "unpaid", 0)).toBe(47500);
   });
   it("manually paid with no advance record owes nothing; refunded owes nothing", () => {
@@ -43,14 +43,14 @@ describe("QA blockers 2026-12-04: COD / amount due", () => {
     expect(buildSteadfastPayload(order, [], 5000).cod_amount).toBe(425);
     expect(buildSteadfastPayload(order, []).cod_amount).toBe(0);
   });
-  it("invoice Amount Due reflects the verified advance", () => {
+  it("invoice Amount Due reflects the credited advance", () => {
     const rows = invoiceTotalRows({
       subtotal_minor: 42500,
       delivery_charge_minor: 5000,
       discount_minor: 0,
       total_minor: 47500,
       payment_status: "paid",
-      verified_advance_minor: 5000,
+      advance_minor: 5000,
     });
     expect(rows.find((r) => r.label === "Amount Due")?.minor).toBe(42500);
   });

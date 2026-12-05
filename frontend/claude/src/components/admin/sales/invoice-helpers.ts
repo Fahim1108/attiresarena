@@ -36,16 +36,16 @@ export function buildInvoiceQrPayload(input: {
 }
 
 /**
- * Amount still to collect: total minus the verified advance. "Paid"
+ * Amount still to collect: total minus the credited advance. "Paid"
  * payment status only means the advance was verified — with a ৳50
  * advance on a ৳475 order the due amount is ৳425, never ৳0.
  */
 export function amountDueMinor(input: {
   totalMinor: number;
   paymentStatus: PaymentStatus;
-  verifiedAdvanceMinor?: number;
+  advanceMinor?: number;
 }): number {
-  return remainingDueMinor(input.totalMinor, input.paymentStatus, input.verifiedAdvanceMinor ?? 0);
+  return remainingDueMinor(input.totalMinor, input.paymentStatus, input.advanceMinor ?? 0);
 }
 
 /** A discount row only earns its place when the order actually has one. */
@@ -68,7 +68,7 @@ export function invoiceTotalRows(order: {
   discount_minor: number;
   total_minor: number;
   payment_status: PaymentStatus;
-  verified_advance_minor?: number;
+  advance_minor?: number;
 }): InvoiceTotalRow[] {
   const rows: InvoiceTotalRow[] = [
     { label: "Subtotal", minor: order.subtotal_minor, kind: "charge" },
@@ -84,7 +84,7 @@ export function invoiceTotalRows(order: {
       minor: amountDueMinor({
         totalMinor: order.total_minor,
         paymentStatus: order.payment_status,
-        verifiedAdvanceMinor: order.verified_advance_minor ?? 0,
+        advanceMinor: order.advance_minor ?? 0,
       }),
       kind: "due",
     },

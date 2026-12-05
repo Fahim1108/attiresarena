@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireStaff, actionOk, actionError, toActionError, type AdminActionResult, type StaffSession } from "./authorization";
 import { areaRoles } from "./constants";
 import { formatMoneyShort, formatOrderNumber } from "./format";
+import { creditedAdvanceMinor } from "@/lib/manual-payment";
 
 /* ------------------------------------------------------------------ */
 /* Telegram bot integration (owner item 14).                           */
@@ -214,9 +215,10 @@ export function buildOrderNoticeMessage(notice: OrderNotice): string {
   // Paid vs due, always stated (Fahim 2026-12-04): advance paid up
   // front, courier collects only the remainder. ৳500 total with ৳50
   // advance => Paid ৳50, Due ৳450.
-  const paidMinor = notice.advancePayment
-    ? Math.min(notice.advancePayment.advanceMinor, notice.totalMinor)
-    : notice.paymentStatus === "paid"
+  const creditedMinor = creditedAdvanceMinor(notice.advancePayment);
+  const paidMinor = creditedMinor > 0
+    ? Math.min(creditedMinor, notice.totalMinor)
+    : notice.paymentStatus === "paid" && !notice.advancePayment
       ? notice.totalMinor
       : 0;
   lines.push(`• Paid: ${formatMoneyShort(paidMinor)}`);
