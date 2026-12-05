@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Download } from "lucide-react";
 import { OrderSummary } from "@/components/cart/OrderSummary";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { formatDateTime, formatPrice } from "@/lib/format";
@@ -14,7 +15,16 @@ export function OrderDetail({ order }: { order: Order }) {
           <h2 className="break-words font-serif text-3xl text-ink">Order {order.orderNumber}</h2>
           <p className="text-xs text-ink-muted">Placed {formatDateTime(order.placedAt)}</p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <OrderStatusBadge status={order.status} />
+          <Link
+            href={`/account/orders/${order.orderNumber}/invoice`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-ink hover:text-primary"
+          >
+            <Download className="h-4 w-4" aria-hidden />
+            Download invoice
+          </Link>
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <section className="rounded-card border border-line p-5" aria-label="Tracking">
