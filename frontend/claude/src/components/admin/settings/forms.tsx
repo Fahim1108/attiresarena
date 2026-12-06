@@ -63,18 +63,6 @@ export function StoreSettingsForm({
             maxLength={254}
           />
         </div>
-        <div className="aa-field">
-          <label htmlFor="whatsapp-number">WhatsApp number</label>
-          <input
-            id="whatsapp-number"
-            name="whatsapp_number"
-            type="tel"
-            defaultValue={settingString(settings, "whatsapp_number")}
-            maxLength={20}
-            placeholder="01XXXXXXXXX"
-          />
-          <p className="aa-hint">Digits only, optionally starting with +.</p>
-        </div>
         <div className="aa-field aa-field--full">
           <label htmlFor="contact-address">Contact address</label>
           <input
@@ -155,6 +143,87 @@ export function StoreSettingsForm({
       </div>
       <div className="aa-form-actions">
         <SubmitButton>Save store settings</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Payment & WhatsApp Numbers — one separate section, three separate
+ * fields. bKash/Nagad are the checkout advance-payment receiving
+ * numbers (admin value wins over the MANUAL_PAYMENT_* env fallback);
+ * WhatsApp drives the storefront button and contact form.
+ * saveStoreSettings updates only the keys present in this form.
+ */
+export function PaymentNumbersForm({
+  action,
+  settings,
+}: {
+  action: FormAction;
+  settings: StoreSettingsMap;
+}) {
+  const [state, formAction] = useActionState(action, null);
+  return (
+    <form action={formAction}>
+      <FormMessage state={state} />
+      <div className="aa-form-grid">
+        <div className="aa-field">
+          <label htmlFor="whatsapp-number">WhatsApp number</label>
+          <input
+            id="whatsapp-number"
+            name="whatsapp_number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            defaultValue={settingString(settings, "whatsapp_number")}
+            maxLength={20}
+            placeholder="01XXXXXXXXX"
+          />
+          <p className="aa-hint">Digits only, optionally starting with +.</p>
+        </div>
+        <div className="aa-field">
+          <label htmlFor="bkash-number">
+            bKash payment number{" "}
+            <span className="aa-required" aria-label="required">*</span>
+          </label>
+          <input
+            id="bkash-number"
+            name="bkash_number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            defaultValue={settingString(settings, "bkash_number")}
+            maxLength={20}
+            placeholder="01XXXXXXXXX"
+            required
+          />
+          <p className="aa-hint">
+            Customers send the advance to this bKash number at checkout.
+          </p>
+        </div>
+        <div className="aa-field">
+          <label htmlFor="nagad-number">
+            Nagad payment number{" "}
+            <span className="aa-required" aria-label="required">*</span>
+          </label>
+          <input
+            id="nagad-number"
+            name="nagad_number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            defaultValue={settingString(settings, "nagad_number")}
+            maxLength={20}
+            placeholder="01XXXXXXXXX"
+            required
+          />
+          <p className="aa-hint">
+            Customers send the advance to this Nagad number at checkout.
+          </p>
+        </div>
+      </div>
+      <div className="aa-form-actions">
+        <SubmitButton>Save payment &amp; WhatsApp numbers</SubmitButton>
       </div>
     </form>
   );

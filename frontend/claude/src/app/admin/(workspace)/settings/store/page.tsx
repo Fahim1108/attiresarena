@@ -1,5 +1,5 @@
 import { Notice } from "@/components/admin/ui";
-import { StoreSettingsForm } from "@/components/admin/settings/forms";
+import { PaymentNumbersForm, StoreSettingsForm } from "@/components/admin/settings/forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/design-system/Card";
 import { PageHeader } from "@/components/design-system/PageHeader";
 import { getStoreSettingsMap, saveStoreSettings } from "@/lib/admin/settings";
@@ -26,14 +26,24 @@ export default async function StoreSettingsPage() {
             Settings could not be loaded. Try again later.
           </Notice>
         ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle headingLevel="h2">Contact, socials and footer</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StoreSettingsForm action={saveStoreSettings} settings={settings} />
-            </CardContent>
-          </Card>
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle headingLevel="h2">Payment &amp; WhatsApp Numbers</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PaymentNumbersForm action={saveStoreSettings} settings={settings} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle headingLevel="h2">Contact, socials and footer</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <StoreSettingsForm action={saveStoreSettings} settings={settings} />
+              </CardContent>
+            </Card>
+          </>
         )}
       </div>
     </main>
