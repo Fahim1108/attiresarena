@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { previewPaymentConfiguration, productionPaymentConfiguration, type PaymentReceivingConfig } from "../src/config/payment-receiving";
+import { previewPaymentConfiguration, previewReceivingConfiguration, productionPaymentConfiguration, resolveReceivingNumber, type PaymentReceivingConfig } from "../src/config/payment-receiving";
 import { manualPaymentBreakdown } from "../src/lib/manual-payment";
 import { submitManualPaymentAction } from "../src/services/manual-payment-actions";
 
@@ -37,7 +37,7 @@ describe("production collection from owner-set numbers only", () => {
     expect(configuration.available).toBe(true);
     expect(configuration.destinations.map((d) => d.provider)).toEqual(["nagad"]);
   });
-  it("derives receiving numbers only from env vars, never from code", () => {
+  it("derives receiving numbers only from admin settings or env vars, never from code", () => {
     vi.stubEnv("MANUAL_PAYMENT_BKASH_NUMBER", "");
     vi.stubEnv("MANUAL_PAYMENT_NAGAD_NUMBER", "");
     expect(productionPaymentConfiguration(policy).destinations).toEqual([]);
@@ -96,5 +96,42 @@ describe("one payment panel for advance and full payment", () => {
   it("does not invent a full-payment quote for missing locations or invalid totals", () => {
     expect(manualPaymentBreakdown("online", 200000, "", "", "", policy)).toBeNull();
     expect(manualPaymentBreakdown("online", -1, "Barishal", "Barishal", "Barishal Sadar", policy)).toBeNull();
+  });
+});
+
+describe("admin-set payment numbers with env fallback", () => {
+  const policy = previewPaymentConfiguration().policy;
+  it("admin DB number wins over env for each provider separately", () => {
+    vi.stubEnv("MANUAL_PAYMENT_BKASH_NUMBER", FAKE_NAGAD);
+    vi.stubEnv("MANUAL_PAYMENT_NAGAD_NUMBER", FAKE_NAGAD);
+    const configuration = productionPaymentConfiguration(policy, {
+      bkashNumber: FAKE_BKASH,
+      nagadNumber: "01912345678",
+    });
+    expect(configuration.destinations).toEqual([
+      { provider: "bkash", recipientNumber: FAKE_BKASH, accountType: "personal", transferInstructions: "" },
+      { provider: "nagad", recipientNumber: "01912345678", accountType: "personal", transferInstructions: "" },
+    ]);
+    expect(configuration.available).toBe(true);
+  });
+  it("falls back to env when the admin value is missing or invalid", () => {
+    vi.stubEnv("MANUAL_PAYMENT_BKASH_NUMBER", FAKE_BKASH);
+    vi.stubEnv("MANUAL_PAYMENT_NAGAD_NUMBER", FAKE_NAGAD);
+    for (const admin of [undefined, {}, { bkashNumber: null, nagadNumber: "" }, { bkashNumber: "123", nagadNumber: "abc" }]) {
+      expect(productionPaymentConfiguration(policy, admin).destinations.map((d) => d.recipientNumber))
+        .toEqual([FAKE_BKASH, FAKE_NAGAD]);
+    }
+  });
+  it("stays fail-closed when neither admin nor env has a valid number", () => {
+    vi.stubEnv("MANUAL_PAYMENT_BKASH_NUMBER", "");
+    vi.stubEnv("MANUAL_PAYMENT_NAGAD_NUMBER", "123");
+    expect(productionPaymentConfiguration(policy, { bkashNumber: "", nagadNumber: null }))
+      .toEqual({ available: false, destinations: [], policy });
+  });
+  it("resolveReceivingNumber normalizes and validates each source", () => {
+    expect(resolveReceivingNumber("01812-345678", FAKE_NAGAD)).toBe(FAKE_BKASH);
+    expect(resolveReceivingNumber("  ", FAKE_NAGAD)).toBe(FAKE_NAGAD);
+    expect(resolveReceivingNumber(null, undefined)).toBe("");
+    expect(previewReceivingConfiguration({ bkashNumber: FAKE_BKASH }).bkashAuthorized).toBe(true);
   });
 });

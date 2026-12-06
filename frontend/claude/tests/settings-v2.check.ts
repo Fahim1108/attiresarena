@@ -46,8 +46,8 @@ import {
 } from "../src/lib/store-settings";
 
 describe("v2 setting-key allowlist", () => {
-  it("contains the original 17 keys plus the 16 v2 keys plus the M-B verification key plus contact_hours", () => {
-    expect(SETTING_KEYS).toHaveLength(35);
+  it("contains the original 17 keys plus the 16 v2 keys plus the M-B verification key plus contact_hours plus payment numbers", () => {
+    expect(SETTING_KEYS).toHaveLength(37);
     for (const key of [
       "meta_pixel_id",
       "meta_pixel_events",
@@ -67,6 +67,9 @@ describe("v2 setting-key allowlist", () => {
       "display_currency",
       "display_timezone",
       "low_stock_threshold",
+      // Payment numbers (migration 20261206000100).
+      "bkash_number",
+      "nagad_number",
     ] as const) {
       expect(isSettingKey(key)).toBe(true);
     }

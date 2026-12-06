@@ -488,8 +488,8 @@ describe("advance payment required before order", () => {
     );
   });
 
-  it("collects advance payment on production only from owner-set numbers, never the preview number", () => {
-    expect(ownerCatalogueSource).toContain("if(isProductionStorefront())return productionPaymentConfiguration(configuration.policy);");
+  it("collects advance payment on production only from admin-set numbers with env fallback, never the preview number", () => {
+    expect(ownerCatalogueSource).toContain("if(isProductionStorefront())return productionPaymentConfiguration(configuration.policy,adminNumbers);");
     expect(ownerCatalogueSource).toContain("return reviewInventoryEnabled()?configuration:{...configuration,destinations:[],available:false};");
   });
 

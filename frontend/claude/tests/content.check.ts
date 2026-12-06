@@ -37,6 +37,8 @@ describe("settings key allowlist", () => {
       "contact_address",
       "contact_hours",
       "whatsapp_number",
+      "bkash_number",
+      "nagad_number",
       "social_facebook",
       "social_instagram",
       "social_youtube",
@@ -66,6 +68,8 @@ describe("settings key allowlist", () => {
       contact_address: "",
       contact_hours: "",
       whatsapp_number: "",
+      bkash_number: "01812345678",
+      nagad_number: "01700000000",
       social_facebook: "",
       social_instagram: "",
       social_youtube: "",
@@ -104,6 +108,15 @@ describe("settings key allowlist", () => {
     expect(
       STORE_SETTINGS_VALIDATED.safeParse({ ...base, whatsapp_number: "abc" }).success,
     ).toBe(false);
+    expect(
+      STORE_SETTINGS_VALIDATED.safeParse({ ...base, bkash_number: "123" }).success,
+    ).toBe(false);
+    expect(
+      STORE_SETTINGS_VALIDATED.safeParse({ ...base, nagad_number: "abc" }).success,
+    ).toBe(false);
+    expect(
+      STORE_SETTINGS_VALIDATED.safeParse({ ...base, bkash_number: "", nagad_number: "" }).success,
+    ).toBe(true);
   });
 
   it("validates the announcement bar value", () => {
