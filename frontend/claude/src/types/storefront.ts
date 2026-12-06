@@ -95,7 +95,9 @@ export type HomepageSectionType =
   | "most-popular"
   | "complete-look"
   | "promo-banners"
-  | "newsletter";
+  | "newsletter"
+  | "custom-products"
+  | "custom-text";
 
 export interface HomepageSection extends MerchandisingRules {
   looks?: CompleteLook[];
@@ -111,6 +113,10 @@ export interface HomepageSection extends MerchandisingRules {
   cta?: CtaLink;
   /** Max items for product rails / grids. */
   limit?: number;
+  /** Custom product section: only products from this category slug. */
+  categorySlug?: string;
+  /** Custom text/banner section body text. */
+  text?: string;
 }
 
 export interface HeroSettings {

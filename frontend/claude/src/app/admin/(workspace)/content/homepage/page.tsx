@@ -2,18 +2,32 @@ import Link from "next/link";
 import { StatusBadge, Notice } from "@/components/admin/ui";
 import { LayoutTabs } from "@/components/admin/LayoutTabs";
 import { AnnouncementForm } from "@/components/admin/content/forms";
+import { HomepageSectionsForm } from "@/components/admin/content/HomepageSectionsForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/design-system/Card";
 import { PageHeader } from "@/components/design-system/PageHeader";
-import { getAnnouncementBarValue, getBanners } from "@/lib/admin/content";
-import { saveAnnouncementBar } from "@/lib/admin/settings";
-import { header, homepageSections } from "@/config";
+import { getAnnouncementBarValue, getBanners, getHomepageSectionsValue } from "@/lib/admin/content";
+import { saveAnnouncementBar, saveHomepageSections } from "@/lib/admin/settings";
+import { header } from "@/config";
+import { homepageSectionsConfigOrDefault } from "@/lib/homepage-sections";
+import { getCategories, getProducts } from "@/services";
 import { isLegacyFreeShippingAnnouncement } from "@/lib/store-settings";
 
 export default async function HomepageContentPage() {
-  const [announcement, banners] = await Promise.all([
+  const [announcement, banners, storedSections, catalogue, categories] = await Promise.all([
     getAnnouncementBarValue(),
     getBanners(),
+    getHomepageSectionsValue(),
+    getProducts({ pageSize: 500 }),
+    getCategories(),
   ]);
+  const sectionProducts = catalogue.items.map((product) => ({
+    id: product.id,
+    name: product.name,
+  }));
+  const sectionCategories = categories.map((category) => ({
+    slug: category.slug,
+    name: category.name,
+  }));
   const heroBanners = (banners ?? []).filter((banner) => banner.placement === "hero");
   const fallbackText = header.announcement.left ?? "";
 
@@ -84,20 +98,17 @@ export default async function HomepageContentPage() {
           <CardHeader>
             <CardTitle headingLevel="h2">Homepage sections</CardTitle>
             <CardDescription>
-              Current homepage sections.
+              Turn sections on or off, change their order, or add your own
+              product and text sections. Save to apply on the homepage.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ol className="list-decimal space-y-2 pl-6 text-sm leading-6">
-              {homepageSections.map((section) => (
-                <li key={section.id}>
-                  {section.adminLabel}{" "}
-                  <StatusBadge tone={section.enabled ? "success" : "neutral"}>
-                    {section.enabled ? "Enabled" : "Disabled"}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ol>
+            <HomepageSectionsForm
+              action={saveHomepageSections}
+              initial={homepageSectionsConfigOrDefault(storedSections)}
+              products={sectionProducts}
+              categories={sectionCategories}
+            />
           </CardContent>
         </Card>
       </div>

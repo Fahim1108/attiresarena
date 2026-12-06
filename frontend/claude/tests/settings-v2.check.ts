@@ -47,7 +47,7 @@ import {
 
 describe("v2 setting-key allowlist", () => {
   it("contains the original 17 keys plus the 16 v2 keys plus the M-B verification key plus contact_hours plus payment numbers", () => {
-    expect(SETTING_KEYS).toHaveLength(37);
+    expect(SETTING_KEYS).toHaveLength(38);
     for (const key of [
       "meta_pixel_id",
       "meta_pixel_events",

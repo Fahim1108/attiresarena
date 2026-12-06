@@ -29,6 +29,7 @@ import type {
   StoreSettingsMap,
 } from "./settings-shared";
 import { invalidateStorefrontContentCache } from "../store-settings";
+import { HOMEPAGE_SECTIONS_SCHEMA } from "../homepage-sections";
 
 // Re-exported so existing import sites (pages, tests) keep working; the
 // definitions live in ./settings-shared so client components can import
@@ -216,6 +217,40 @@ export async function saveAnnouncementBar(
   revalidatePath("/admin/content/homepage");
   revalidateStorefrontLayout();
   return actionOk("Announcement bar saved.");
+}
+
+/**
+ * Save the admin-managed homepage section layout (Content → Homepage).
+ * The whole layout arrives as one JSON field from the section editor and
+ * is validated against the same schema the storefront parser uses, so a
+ * malformed layout can never be stored through this action. The RPC
+ * additionally allowlists the key and checks the JSON shape (migration
+ * 20261206000200); until it is applied the save fails there and the
+ * homepage keeps the code defaults.
+ */
+export async function saveHomepageSections(
+  _prev: AdminActionResult | null,
+  form: FormData,
+): Promise<AdminActionResult> {
+  "use server";
+  const session = await requireStaff(areaRoles("content"));
+  let raw: unknown;
+  try {
+    raw = JSON.parse(formText(form, "homepage_sections"));
+  } catch {
+    return actionError("Homepage sections could not be read. Reload and try again.");
+  }
+  const parsed = HOMEPAGE_SECTIONS_SCHEMA.safeParse(raw);
+  if (!parsed.success) {
+    return actionError(
+      parsed.error.issues[0]?.message ?? "Check the homepage sections and try again.",
+    );
+  }
+  const saved = await setSetting(session.client, "homepage_sections", parsed.data);
+  if (saved.error) return actionError(saved.error);
+  revalidatePath("/admin/content/homepage");
+  revalidateStorefrontLayout();
+  return actionOk("Homepage sections saved.");
 }
 
 export async function saveSeoSettings(

@@ -7,7 +7,8 @@ import { CategorySkeleton, ProductGridSkeleton, SizeBrowseSkeleton } from "@/com
 import { buildPageMetadata, parsePageSeoOverride, resolveDefaultOgImage, resolveHomeOgImage, resolveTwitterCard } from "@/lib/seo";
 import { getActiveHomepageWidgets, getStorefrontContent, applyHeroOverride, applyPromoOverride, resolveBannerImageUrls, resolveSeoDefaultDescription, resolveSeoDefaultTitle, settingText } from "@/lib/store-settings";
 import { getProducts, getCollection, getBrands, getCategories, getHomepageProducts, getStorefrontSettings } from "@/services";
-import type { StorefrontSettings } from "@/types";
+import type { HomepageSection, StorefrontSettings } from "@/types";
+import { resolveHomepageSections } from "@/lib/homepage-sections";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [content, s] = await Promise.all([getStorefrontContent(), getStorefrontSettings()]);
@@ -63,10 +64,12 @@ async function HomepageCatalogue({
   settings,
   hero,
   promoBanners,
+  sections,
 }: {
   settings: StorefrontSettings;
   hero: StorefrontSettings["hero"];
   promoBanners: StorefrontSettings["promoBanners"];
+  sections: HomepageSection[];
 }) {
   const [categories, brands, candidates, newArrivals, featured, catalogue, widgets] = await Promise.all([
     getCategories(), getBrands(), getHomepageProducts(), getCollection('new-arrivals'), getCollection('featured'), getProducts({pageSize:500}), getActiveHomepageWidgets(),
@@ -75,7 +78,7 @@ async function HomepageCatalogue({
   // unavailable state instead of "coming soon". A genuinely empty
   // catalogue (data call succeeded, zero products) keeps "coming soon".
   const catalogueUnavailable = catalogue.catalogueUnavailable === true && catalogue.items.length === 0;
-  return <>{catalogue.items.length > 0 && <h1 className="sr-only">Attires Arena — Thrift Shirts in Bangladesh</h1>}<HomepageView settings={{ ...settings, hero, promoBanners, homepage: settings.homepage.filter((s) => s.type !== "hero") }} data={{ sizingProducts:catalogue.items, categories, brands, candidates, newArrivals, featured, bestSellers: [] }} widgets={widgets} />{catalogueUnavailable ? <section className="container py-12 text-center" aria-labelledby="catalogue-unavailable" data-catalogue-unavailable><h1 id="catalogue-unavailable" className="text-balance font-display text-3xl text-primary">The catalogue is temporarily unavailable</h1><p className="mt-3 text-ink-muted">We could not load the collection just now. Please try again in a moment.</p></section> : !catalogue.items.length&&<section className="container py-12 text-center" aria-labelledby="collection-coming-soon" data-catalogue-empty><h1 id="collection-coming-soon" className="text-balance font-display text-3xl text-primary">Our collection is coming soon</h1><p className="mt-3 text-sm text-ink-muted">We’re preparing our next collection. Products will appear here once their details and availability are verified.</p></section>}</>;
+  return <>{catalogue.items.length > 0 && <h1 className="sr-only">Attires Arena — Thrift Shirts in Bangladesh</h1>}<HomepageView settings={{ ...settings, hero, promoBanners, homepage: sections }} data={{ sizingProducts:catalogue.items, categories, brands, candidates, newArrivals, featured, bestSellers: [] }} widgets={widgets} />{catalogueUnavailable ? <section className="container py-12 text-center" aria-labelledby="catalogue-unavailable" data-catalogue-unavailable><h1 id="catalogue-unavailable" className="text-balance font-display text-3xl text-primary">The catalogue is temporarily unavailable</h1><p className="mt-3 text-ink-muted">We could not load the collection just now. Please try again in a moment.</p></section> : !catalogue.items.length&&<section className="container py-12 text-center" aria-labelledby="collection-coming-soon" data-catalogue-empty><h1 id="collection-coming-soon" className="text-balance font-display text-3xl text-primary">Our collection is coming soon</h1><p className="mt-3 text-sm text-ink-muted">We’re preparing our next collection. Products will appear here once their details and availability are verified.</p></section>}</>;
 }
 
 export default async function HomePage() {
@@ -90,5 +93,14 @@ export default async function HomePage() {
   const bannerImageUrl = (path: string): string | null => bannerImageUrls.get(path) ?? null;
   const hero = applyHeroOverride(settings.hero, content?.banners ?? null, bannerImageUrl);
   const promoBanners = applyPromoOverride(settings.promoBanners, content?.banners ?? null, bannerImageUrl);
-  return <><OrganizationJsonLd /><Hero hero={hero} uppercase={settings.theme.typography.headingUppercaseHero} logoSrc={settings.logo.primary} /><Suspense fallback={<div className="container space-y-8 py-8"><CategorySkeleton /><SizeBrowseSkeleton /><ProductGridSkeleton /></div>}><HomepageCatalogue settings={settings} hero={hero} promoBanners={promoBanners} /></Suspense></>;
+  // Admin-managed section layout (Content → Homepage); missing/invalid
+  // setting resolves to the code defaults, homepage unchanged. The hero
+  // keeps its fast first-paint slot only while it is the first enabled
+  // section; moved down it renders in order inside the catalogue stream,
+  // and disabled it does not render at all.
+  const sections = resolveHomepageSections(content?.settings?.["homepage_sections"]);
+  const firstEnabled = sections.find((section) => section.enabled);
+  const heroFirst = firstEnabled?.type === "hero";
+  const catalogueSections = heroFirst ? sections.filter((section) => section.type !== "hero") : sections;
+  return <><OrganizationJsonLd />{heroFirst ? <Hero hero={hero} uppercase={settings.theme.typography.headingUppercaseHero} logoSrc={settings.logo.primary} /> : null}<Suspense fallback={<div className="container space-y-8 py-8"><CategorySkeleton /><SizeBrowseSkeleton /><ProductGridSkeleton /></div>}><HomepageCatalogue settings={settings} hero={hero} promoBanners={promoBanners} sections={catalogueSections} /></Suspense></>;
 }

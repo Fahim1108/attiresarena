@@ -125,6 +125,18 @@ export async function getAnnouncementBarValue(): Promise<{
   return { text: record.text, visible: record.visible };
 }
 
+/** Stored homepage section layout for the Content area (content.manage may read it). */
+export async function getHomepageSectionsValue(): Promise<unknown> {
+  const session = await requireStaff(areaRoles("content"));
+  const result = await session.client
+    .from("store_settings")
+    .select("value")
+    .eq("key", "homepage_sections")
+    .maybeSingle();
+  if (result.error || !result.data) return null;
+  return result.data.value;
+}
+
 export async function getContentBlocks(): Promise<ContentBlock[] | null> {
   const session = await requireStaff(areaRoles("content"));
   const result = await session.client
