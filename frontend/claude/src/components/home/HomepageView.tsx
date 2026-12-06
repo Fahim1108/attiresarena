@@ -30,7 +30,7 @@ export interface HomepageData {
 }
 
 /** Major editorial sections get a one-time scroll reveal; individual product cards never animate in. */
-const REVEAL_SECTIONS = new Set<HomepageSection["type"]>(["categories", "brands", "new-arrivals", "featured", "trending", "complete-look", "most-popular", "promo-banners", "best-sellers", "newsletter"]);
+const REVEAL_SECTIONS = new Set<HomepageSection["type"]>(["categories", "brands", "new-arrivals", "featured", "trending", "complete-look", "most-popular", "promo-banners", "best-sellers", "newsletter", "custom-products", "custom-text"]);
 
 type HomepageSettings = Pick<StorefrontSettings, "homepage" | "hero" | "promoBanners" | "valueProps" | "footer" | "theme" | "logo">;
 
@@ -51,7 +51,39 @@ export function HomepageView({ settings, data, widgets = [] }: { settings: Homep
     const products = section.type === 'new-arrivals' ? data.newArrivals : section.type === 'featured' ? data.featured : undefined;
     if (products?.length) selected.set(section.id, products.slice(0, section.limit ?? 8));
   }
-  const sections = settings.homepage.filter(s => s.enabled && s.type !== "brands" && (!selected.has(s.id) || selected.get(s.id)!.length > 0) && (s.type !== "complete-look" || s.looks?.some(look => resolveLook(look, data.candidates ?? []).length)));
+  // Custom product sections (admin Content → Homepage): picked products in
+  // pick order, else the chosen category (incl. its sub-categories), else
+  // the whole catalogue. An empty result drops the section below, so an
+  // enabled-but-empty section never renders a shell.
+  for (const section of settings.homepage) {
+    if (section.type !== "custom-products" || !section.enabled) continue;
+    const pool = data.sizingProducts?.length
+      ? data.sizingProducts
+      : (data.candidates ?? []).map((candidate) => candidate.product);
+    let picked: Product[];
+    if (section.productIds?.length) {
+      const byId = new Map(pool.map((product) => [product.id, product]));
+      picked = section.productIds
+        .map((id) => byId.get(id))
+        .filter((product): product is Product => Boolean(product));
+    } else if (section.categorySlug) {
+      const category = data.categories.find((item) => item.slug === section.categorySlug);
+      const ids = new Set<string>(
+        category
+          ? [category.id, ...data.categories.filter((item) => item.parentId === category.id).map((item) => item.id)]
+          : [],
+      );
+      picked = pool.filter(
+        (product) => ids.has(product.categoryId) || (product.secondaryCategoryId ? ids.has(product.secondaryCategoryId) : false),
+      );
+    } else {
+      picked = pool;
+    }
+    selected.set(section.id, picked.slice(0, section.limit ?? 8));
+  }
+  // Enabled-but-empty sections never render a shell: product rails with no
+  // products, categories/sizes with no data, promo banners with no banners.
+  const sections = settings.homepage.filter(s => s.enabled && s.type !== "brands" && (!selected.has(s.id) || selected.get(s.id)!.length > 0) && (s.type !== "complete-look" || s.looks?.some(look => resolveLook(look, data.candidates ?? []).length)) && (s.type !== "categories" || data.categories.length > 0) && (s.type !== "sizes" || (data.sizingProducts?.length ?? data.candidates?.length ?? 0) > 0) && (s.type !== "promo-banners" || settings.promoBanners.length > 0));
   return (
     <div className="space-y-5 pb-4 has-[>[data-section=value-props]:last-child]:-mb-10 has-[>[data-section=value-props]:last-child]:pb-0 sm:space-y-6 [&>*:nth-child(n+5)]:mt-10 sm:[&>*:nth-child(n+5)]:mt-8">
       {sections
@@ -128,6 +160,32 @@ function SectionRenderer({ section, settings, data, products }: { section: Homep
                 </article>
               ) : null;
             })}
+          </div>
+        </section>
+      );
+    case "custom-products":
+      return (
+        <section className="container" aria-label={title}>
+          <SectionHeading title={title} subtitle={section.subtitle} cta={section.cta} />
+          <ProductGrid products={products} brands={data.brands} columns={4} className={styles.grid} priorityCount={0} />
+        </section>
+      );
+    case "custom-text":
+      return (
+        <section className="container" aria-label={title}>
+          <div className="rounded-card border border-line bg-white px-6 py-10 text-center sm:px-12">
+            <h2 className="font-display text-[22px] font-semibold text-ink sm:text-[26px]">{title}</h2>
+            {section.text ? (
+              <p className="mx-auto mt-3 max-w-xl whitespace-pre-line text-sm leading-6 text-ink-muted">{section.text}</p>
+            ) : null}
+            {section.cta ? (
+              <a
+                href={section.cta.href}
+                className="mt-6 inline-flex min-h-11 items-center rounded-control bg-primary px-6 text-sm font-semibold text-white"
+              >
+                {section.cta.label}
+              </a>
+            ) : null}
           </div>
         </section>
       );
