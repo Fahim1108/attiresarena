@@ -70,7 +70,7 @@ begin
     raise exception 'Setting key is not allowed' using errcode = '22023';
   end if;
   if p_value is null
-    or length(p_value::text) > case when p_key = 'homepage_sections' then 30000 else 8000 end then
+    or length(p_value::text) > (case when p_key = 'homepage_sections' then 30000 else 8000 end) then
     raise exception 'Setting value is invalid' using errcode = '22023';
   end if;
   if auth.uid() is null or auth.jwt()->>'aal' is distinct from 'aal2' then
