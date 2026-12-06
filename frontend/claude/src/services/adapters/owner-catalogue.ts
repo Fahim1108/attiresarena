@@ -3,7 +3,7 @@ import "server-only";
 import { placeCheckoutOrder } from "../checkout";
 import { isProductionStorefront, reviewInventoryEnabled } from "@/lib/storefront-policy";
 import { officialShirtSizeGuide } from "@/config/shirt-size-guide";
-import { previewPaymentConfiguration, productionPaymentConfiguration } from "@/config/payment-receiving";
+import { previewPaymentConfiguration, previewReceivingConfiguration, productionPaymentConfiguration } from "@/config/payment-receiving";
 import { unavailableServices } from "./unavailable";
 import { customerServices } from "./customer";
 import {campaignHero} from '@/config/campaign-banners';
@@ -16,7 +16,7 @@ import {storeCategories} from '@/config/catalogue';
 import {defaultStorefrontSettings} from '@/config';
 import {queryProducts} from '@/lib/catalog-query';
 import {isShirtSubcategory} from '@/lib/category-hierarchy';
-import {getPublishedCategories,mergeDbCategories} from '@/lib/store-settings';
+import {getPublishedCategories,mergeDbCategories,getStorefrontContent,settingText} from '@/lib/store-settings';
 import {publishedAvailable} from '@/lib/catalogue-dimensions';
 import {categoryNavItems} from '@/lib/category-hierarchy';
 import type {Category,Product} from '@/types';
@@ -144,14 +144,20 @@ export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...cust
  },async getCategoryBySlug(slug){return (await this.getCategories()).find(c=>c.slug===slug)??null;},
  async getSizeGuide(id){return id==='tops'?officialShirtSizeGuide:null;},
  async getManualPaymentConfiguration(){
-  const configuration=previewPaymentConfiguration();
+  // Admin-set receiving numbers (store_settings bkash_number /
+  // nagad_number) win; env vars are only the fallback when the DB value
+  // is missing/invalid (see config/payment-receiving). This same
+  // configuration gates checkout display AND the server order action,
+  // so an admin change applies to both. A failed settings read falls
+  // back to env, never to a hardcoded number.
+  const content=await getStorefrontContent().catch(()=>null);
+  const adminNumbers={bkashNumber:settingText(content?.settings,'bkash_number'),nagadNumber:settingText(content?.settings,'nagad_number')};
+  const configuration=previewPaymentConfiguration(previewReceivingConfiguration(adminNumbers));
   // Owner decision 2026-11-19: advance payment (TxID + sender number) is
-  // required before any order can be placed. Production collects ONLY from
-  // owner-set env vars (MANUAL_PAYMENT_*_NUMBER); the hardcoded preview
-  // number is never a live receiving account. With no numbers set,
+  // required before any order can be placed. With no valid numbers,
   // collection stays off and no order can be placed. Preview stays
   // fail-closed as before.
-  if(isProductionStorefront())return productionPaymentConfiguration(configuration.policy);
+  if(isProductionStorefront())return productionPaymentConfiguration(configuration.policy,adminNumbers);
   return reviewInventoryEnabled()?configuration:{...configuration,destinations:[],available:false};
  },
  async getHomepageConfiguration(){const s=await this.getStorefrontSettings();return {sections:s.homepage,hero:s.hero,promoBanners:s.promoBanners,valueProps:s.valueProps};},
