@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseGoogleVerification } from "@/lib/seo";
+import { isValidBdPhone } from "@/lib/validation";
 
 /**
  * Pure settings helpers and schemas shared by server code, client forms, and
@@ -14,7 +15,9 @@ import { parseGoogleVerification } from "@/lib/seo";
  * 20261115001100_admin_v2_marketing_settings.sql, which extends both the
  * public-read policy (public-safe keys only) and admin_set_setting, plus
  * google_search_console_verification from migration 20261119000400
- * (same two places). SMS settings were removed: no provider was ever
+ * (same two places), plus bkash_number / nagad_number from migration
+ * 20261206000100 (public policy + admin_set_setting, BD-phone validated).
+ * SMS settings were removed: no provider was ever
  * connected and nothing was sent, so sms_provider / sms_sender_id /
  * sms_enabled are deliberately NOT setting keys any more.
  */
@@ -27,6 +30,9 @@ export const SETTING_KEYS = [
   // Contact hours (migration 20261128000100).
   "contact_hours",
   "whatsapp_number",
+  // Payment receiving numbers (migration 20261206000100).
+  "bkash_number",
+  "nagad_number",
   "social_facebook",
   "social_instagram",
   "social_youtube",
@@ -82,6 +88,8 @@ export const STORE_SETTINGS_SCHEMA = z.object({
   contact_address: z.string().trim().max(500),
   contact_hours: z.string().trim().max(120),
   whatsapp_number: z.string().trim().max(20),
+  bkash_number: z.string().trim().max(20),
+  nagad_number: z.string().trim().max(20),
   social_facebook: z.string().trim().max(500),
   social_instagram: z.string().trim().max(500),
   social_youtube: z.string().trim().max(500),
@@ -114,6 +122,22 @@ export const STORE_SETTINGS_VALIDATED = STORE_SETTINGS_SCHEMA.extend({
     .refine(
       (value) => value === "" || /^\+?[0-9]{8,15}$/.test(value),
       "Enter digits only, optionally starting with +.",
+    ),
+  bkash_number: z
+    .string()
+    .trim()
+    .max(20)
+    .refine(
+      (value) => value === "" || isValidBdPhone(value),
+      "Enter a valid Bangladeshi mobile number for bKash.",
+    ),
+  nagad_number: z
+    .string()
+    .trim()
+    .max(20)
+    .refine(
+      (value) => value === "" || isValidBdPhone(value),
+      "Enter a valid Bangladeshi mobile number for Nagad.",
     ),
   social_facebook: SOCIAL_URL,
   social_instagram: SOCIAL_URL,
