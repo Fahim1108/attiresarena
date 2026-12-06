@@ -16,7 +16,9 @@ import { isValidBdPhone } from "@/lib/validation";
  * public-read policy (public-safe keys only) and admin_set_setting, plus
  * google_search_console_verification from migration 20261119000400
  * (same two places), plus bkash_number / nagad_number from migration
- * 20261206000100 (public policy + admin_set_setting, BD-phone validated).
+ * 20261206000100 (public policy + admin_set_setting, BD-phone validated),
+ * plus homepage_sections from migration 20261206000200 (public policy +
+ * admin_set_setting, JSON layout validated in lib/homepage-sections).
  * SMS settings were removed: no provider was ever
  * connected and nothing was sent, so sms_provider / sms_sender_id /
  * sms_enabled are deliberately NOT setting keys any more.
@@ -33,6 +35,8 @@ export const SETTING_KEYS = [
   // Payment receiving numbers (migration 20261206000100).
   "bkash_number",
   "nagad_number",
+  // Homepage section layout (migration 20261206000200).
+  "homepage_sections",
   "social_facebook",
   "social_instagram",
   "social_youtube",
