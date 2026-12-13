@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { homepageSections } from "@/config/homepage";
 import {
   HOMEPAGE_SECTIONS_SCHEMA,
+  MAX_SECTION_PRODUCTS,
+  builtinSectionIsEditable,
   defaultHomepageSectionsConfig,
   homepageSectionsConfigOrDefault,
   parseHomepageSectionsConfig,
@@ -158,5 +160,90 @@ describe("homepage sections config", () => {
 
   it("accepts the default layout as a valid save payload", () => {
     expect(HOMEPAGE_SECTIONS_SCHEMA.safeParse(defaultHomepageSectionsConfig()).success).toBe(true);
+  });
+
+  it("accepts old built-in entries without productIds and defaults them to empty picks", () => {
+    const parsed = HOMEPAGE_SECTIONS_SCHEMA.safeParse({
+      version: 1,
+      sections: [{ kind: "builtin", id: "new-arrivals", enabled: true }],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.sections[0]).toEqual({
+        kind: "builtin",
+        id: "new-arrivals",
+        enabled: true,
+        productIds: [],
+      });
+    }
+    const resolved = resolveHomepageSections({
+      version: 1,
+      sections: [{ kind: "builtin", id: "featured", enabled: true }],
+    });
+    const featured = resolved.find((section) => section.id === "featured");
+    // No admin picks: the config's preview curation ids stand, unflagged.
+    expect(featured?.pickedProductIds).toBeUndefined();
+    expect(featured?.productIds).toEqual([
+      "p002", "p102", "p202", "p301", "p402", "p502", "p003", "p105", "p203", "p503",
+    ]);
+  });
+
+  it("resolves stored picks for New Arrivals and Featured Picks, overriding the config", () => {
+    const resolved = resolveHomepageSections({
+      version: 1,
+      sections: [
+        { kind: "builtin", id: "new-arrivals", enabled: true, productIds: ["p003", "p001"] },
+        { kind: "builtin", id: "featured", enabled: true, productIds: ["p002"] },
+      ],
+    });
+    const arrivals = resolved.find((section) => section.id === "new-arrivals");
+    expect(arrivals?.productIds).toEqual(["p003", "p001"]);
+    expect(arrivals?.pickedProductIds).toEqual(["p003", "p001"]);
+    const featured = resolved.find((section) => section.id === "featured");
+    expect(featured?.productIds).toEqual(["p002"]);
+    expect(featured?.pickedProductIds).toEqual(["p002"]);
+  });
+
+  it("only New Arrivals and Featured Picks can have picked products", () => {
+    expect(builtinSectionIsEditable("new-arrivals")).toBe(true);
+    expect(builtinSectionIsEditable("featured")).toBe(true);
+    for (const id of ["hero", "categories", "sizes", "trending", "most-popular", "newsletter"]) {
+      expect(builtinSectionIsEditable(id)).toBe(false);
+    }
+    const invalid: unknown[] = [
+      // Picks on a non-editable built-in section.
+      {
+        version: 1,
+        sections: [{ kind: "builtin", id: "trending", enabled: true, productIds: ["p001"] }],
+      },
+      // Same product picked twice in one section.
+      {
+        version: 1,
+        sections: [{ kind: "builtin", id: "featured", enabled: true, productIds: ["p001", "p001"] }],
+      },
+      // More picks than the picker allows.
+      {
+        version: 1,
+        sections: [
+          {
+            kind: "builtin",
+            id: "new-arrivals",
+            enabled: true,
+            productIds: Array.from({ length: MAX_SECTION_PRODUCTS + 1 }, (_, i) => `p${i}`),
+          },
+        ],
+      },
+    ];
+    for (const value of invalid) {
+      expect(HOMEPAGE_SECTIONS_SCHEMA.safeParse(value).success).toBe(false);
+      expect(parseHomepageSectionsConfig(value)).toBeNull();
+    }
+    // Picks on an editable section validate.
+    expect(
+      HOMEPAGE_SECTIONS_SCHEMA.safeParse({
+        version: 1,
+        sections: [{ kind: "builtin", id: "new-arrivals", enabled: true, productIds: ["p003", "p001"] }],
+      }).success,
+    ).toBe(true);
   });
 });
