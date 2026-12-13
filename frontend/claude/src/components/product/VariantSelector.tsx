@@ -172,7 +172,7 @@ export function SizeSelector({ sizes, labels, locked = false, value, onChange, i
                 "aa-press relative h-9 min-w-11 px-2 rounded-control border text-xs transition-colors sm:h-11 sm:min-w-14 sm:px-3 sm:text-sm",
                 active ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:border-ink/50",
                 !available && locked && "opacity-40",
-                !available && !locked && "cursor-not-allowed text-ink-muted/50 line-through decoration-ink-muted/50 hover:border-line",
+                !available && !locked && "cursor-not-allowed text-ink-muted/50 hover:border-line",
               )}
             >
               {labels?.[s] ?? labels?.[canonicalSize(s) ?? s] ?? canonicalSize(s) ?? s}
