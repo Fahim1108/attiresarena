@@ -59,13 +59,31 @@ export function ColorSelector({ colors, value, onChange }: { colors: ColorOption
   );
 }
 
+/**
+ * Sizes the shopper actually sees as buttons: only sizes that are
+ * available for the current colour (2026-12-13, Fahim: a product with
+ * only an S variant showed the whole S–10XL template list — hide the
+ * sizes the product does not have entirely, do not just grey them
+ * out). The currently selected size is always kept visible, so a
+ * selection never vanishes when the shopper switches colour to one
+ * where that size is sold out. Original order is preserved.
+ */
+export function visibleSizes(
+  sizes: string[],
+  value: string | undefined,
+  isAvailable: (s: string) => boolean,
+): string[] {
+  return sizes.filter((s) => isAvailable(s) || (value !== undefined && s === value));
+}
+
 export function SizeSelector({ sizes, labels, locked = false, value, onChange, isAvailable, onSizeGuide, measurements, error }: { sizes: string[]; locked?: boolean; labels?: Record<string, string>; value?: string; onChange: (s: string) => void; isAvailable: (s: string) => boolean; onSizeGuide?: () => void; measurements?: Record<string, string>; error?: string }) {
   const labelId = useId();
   const errorId = useId();
   if (sizes.length === 1 && sizes[0] === "One Size") {
     return <p className="text-sm text-ink">Size: <span className="font-medium">One Size</span></p>;
   }
-  const firstEnabled = sizes.findIndex((s) => !locked && isAvailable(s));
+  const visible = visibleSizes(sizes, value, isAvailable);
+  const firstEnabled = visible.findIndex((s) => !locked && isAvailable(s));
   // The selected size with its guide measurements, shown beside the
   // "Size:" line — "Size: M (Chest 40, Length 28–29)". Just the one size;
   // the option buttons below stay plain labels with nothing written in
@@ -74,14 +92,17 @@ export function SizeSelector({ sizes, labels, locked = false, value, onChange, i
     ? labels?.[value] ?? labels?.[canonicalSize(value) ?? value] ?? canonicalSize(value) ?? value
     : null;
   const selectedMeasurement = value ? measurements?.[value] : undefined;
-  const sizeLine = selectedLabel
-    ? selectedMeasurement
-      ? `${selectedLabel} (${selectedMeasurement})`
+  const sizeLine =
+    visible.length === 0
+      ? "Out of stock"
       : selectedLabel
-    : "Select a size";
+        ? selectedMeasurement
+          ? `${selectedLabel} (${selectedMeasurement})`
+          : selectedLabel
+        : "Select a size";
   return (
     <div>
-      <div className="mb-2.5 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between sm:mb-2.5">
         <p id={labelId} className="text-sm text-ink">
           Size: <span className="font-medium">{sizeLine}</span>
         </p>
@@ -91,8 +112,8 @@ export function SizeSelector({ sizes, labels, locked = false, value, onChange, i
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby={labelId} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} onKeyDown={onRadioGroupKeyDown}>
-        {sizes.map((s, i) => {
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-labelledby={labelId} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} onKeyDown={onRadioGroupKeyDown}>
+        {visible.map((s, i) => {
           const available = isAvailable(s);
           const active = s === value;
           return (
@@ -106,7 +127,9 @@ export function SizeSelector({ sizes, labels, locked = false, value, onChange, i
               tabIndex={active || (!value && i === firstEnabled) ? 0 : -1}
               onClick={() => { if (!locked) onChange(s); }}
               className={cn(
-                "aa-press relative h-11 min-w-14 px-3 rounded-control border text-sm transition-colors",
+                // Compact on phones (Fahim, 2026-12-13): smaller,
+                // tighter buttons; desktop keeps the current size.
+                "aa-press relative h-9 min-w-11 px-2 rounded-control border text-xs transition-colors sm:h-11 sm:min-w-14 sm:px-3 sm:text-sm",
                 active ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:border-ink/50",
                 !available && locked && "opacity-40",
                 !available && !locked && "cursor-not-allowed text-ink-muted/50 hover:border-line",
