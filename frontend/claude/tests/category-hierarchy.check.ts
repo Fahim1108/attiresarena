@@ -85,13 +85,19 @@ const FORMAL_ID = "40000000-0000-4000-8000-000000000002";
 const CHECK_ID = "40000000-0000-4000-8000-000000000003";
 
 describe("shirt sub-category mapping", () => {
-  it("matches the four shirt types by slug, and by name as a fallback", () => {
+  it("matches the four shirt types by slug, and by name only for staging-generated slugs", () => {
     expect(isShirtSubcategory({ slug: "casual-shirt", name: "Casual shirt" })).toBe(true);
     expect(isShirtSubcategory({ slug: "formal-shirt", name: "Formal shirt" })).toBe(true);
     expect(isShirtSubcategory({ slug: "denim-shirt", name: "Denim shirt" })).toBe(true);
     expect(isShirtSubcategory({ slug: "check-shirt", name: "Check shirt" })).toBe(true);
     expect(shirtSubKey({ slug: "denim-shirt", name: "Denim shirt" })).toBe("denim");
-    expect(isShirtSubcategory({ slug: "something-else", name: "Formal shirt" })).toBe(true);
+    // Name fallback is only for rows whose slug carries no identity
+    // (staging-generated slugs): a real slug wins over the name, so
+    // a new primary that merely shares a canonical type's name
+    // (live 2026-12-13: "Denim shirt", slug denim-shirt-test) is
+    // NOT a shirt secondary.
+    expect(isShirtSubcategory({ slug: "something-else", name: "Formal shirt" })).toBe(false);
+    expect(isShirtSubcategory({ slug: "denim-shirt-test", name: "Denim shirt" })).toBe(false);
     expect(isShirtSubcategory({ slug: "hoodies", name: "Hoodies" })).toBe(false);
     expect(isShirtSubcategory({ slug: "shirts", name: "Shirts" })).toBe(false);
   });
@@ -101,7 +107,9 @@ describe("shirt sub-category mapping", () => {
     // "Formal shirts" duplicate (slug formal-shirts) and a "Casual
     // shirt" row whose slug is "staging-category-f7a3f419-…".
     expect(shirtSubKey({ slug: "formal-shirts", name: "Formal shirts" })).toBe("formal");
-    expect(shirtSubKey({ slug: "something-else", name: "Formal shirts" })).toBe("formal");
+    // A real (non-staging) slug wins over the name — see the test
+    // above. Only a staging-generated slug falls back to the name.
+    expect(shirtSubKey({ slug: "something-else", name: "Formal shirts" })).toBeNull();
     expect(shirtSubKey({ slug: "staging-category-f7a3f419-40c8-42aa-a39c-cad87677c4c7", name: "Casual shirt" })).toBe("casual");
     expect(shirtSubKey({ slug: "check-shirt", name: "check shirt" })).toBe("check");
     expect(shirtSubKey({ slug: "hoodies", name: "Hoodies" })).toBe(null);
@@ -305,6 +313,12 @@ describe("review mode (Preview) uses the DB-merged categories — round-2 regres
     row({ id: CASUAL_ID, name: "Casual shirt", slug: "casual-shirt", sort_position: 1 }),
     row({ id: FORMAL_ID, name: "Formal shirt", slug: "formal-shirt", sort_position: 2 }),
     row({ id: CHECK_ID, name: "Check shirt", slug: "check-shirt", sort_position: 3 }),
+    // Hide fix 2026-12-13: a successful categories read is now
+    // authoritative, so a primary with no published row is dropped
+    // from the shop — Pants/Sneakers must be PRESENT rows here for
+    // the "keeps non-shirts coming soon" assertion to mean anything.
+    row({ id: "90000000-0000-4000-8000-000000000001", name: "Pants", slug: "pants", sort_position: 4 }),
+    row({ id: "90000000-0000-4000-8000-000000000002", name: "Sneakers", slug: "sneakers", sort_position: 5 }),
   ];
   function feeds(categoryRows: unknown[], admin: unknown[]) {
     vi.stubGlobal(
@@ -341,8 +355,22 @@ describe("review mode (Preview) uses the DB-merged categories — round-2 regres
     expect(shirts.items.map((p) => p.slug)).toContain("casual-admin-1");
   });
 
-  it("keeps sub-category pages available (honestly empty) when the categories read returns nothing", async () => {
-    feeds([], [adminRow]);
+  it("keeps sub-category pages available (honestly empty) when the categories read fails", async () => {
+    // Hide fix 2026-12-13: a SUCCESSFUL empty read now means nothing
+    // is published (the static fallback is gone), so this resilience
+    // case is a FAILED read — the categories request rejects while
+    // the admin feed still serves, and the static list keeps the
+    // sub-category pages available.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/rest/v1/categories"))
+          throw new Error("offline");
+        if (url.includes("/rpc/published_admin_catalogue"))
+          return new Response(JSON.stringify([adminRow]), { status: 200 });
+        return new Response(JSON.stringify([]), { status: 200 });
+      }),
+    );
     expect((await dataSource.getCategoryBySlug("casual-shirt"))?.available).toBe(true);
     expect((await dataSource.getProducts({ categorySlugs: ["casual-shirt"] })).total).toBe(0);
   });
@@ -399,6 +427,37 @@ describe("review mode with real staging rows (plural + mis-slugged)", () => {
       seo_title: null,
       seo_description: null,
       sort_position: 3,
+    },
+    // Hide fix 2026-12-13: a successful categories read is now
+    // authoritative, so the canonical slugs need proper DB rows too
+    // (real staging has both the proper rows and the messy ones —
+    // the messy rows are what the products are assigned to, and the
+    // canonical-key fallback still resolves them).
+    {
+      id: CASUAL_ID,
+      parent_id: null,
+      name: "Casual shirt",
+      slug: "casual-shirt",
+      published: true,
+      description: "",
+      image_storage_path: null,
+      banner_storage_path: null,
+      seo_title: null,
+      seo_description: null,
+      sort_position: 4,
+    },
+    {
+      id: FORMAL_ID,
+      parent_id: null,
+      name: "Formal shirt",
+      slug: "formal-shirt",
+      published: true,
+      description: "",
+      image_storage_path: null,
+      banner_storage_path: null,
+      seo_title: null,
+      seo_description: null,
+      sort_position: 5,
     },
   ];
   function stagingAdmin(id: string, slug: string, categoryId: string) {
@@ -548,7 +607,12 @@ describe("client feedback 2026-11-24 items 3 + 4: secondaries never top-level, D
     expect(top).not.toContain("white-sneakers");
     expect(top).not.toContain("black-sneakers");
     expect(top).toEqual(["sneakers"]);
-    expect(childCategories(merged, SNEAKERS_ID).map((c) => c.slug)).toEqual([
+    // Hide/visible fix 2026-12-13: the merge translates a child's
+    // parent_id from the parent's DB uuid to the parent's MERGED id
+    // (primaries keep their static id), so children are found via
+    // the merged primary id — secondary lists, nav and chips all
+    // look children up that way.
+    expect(childCategories(merged, "cat-sneakers").map((c) => c.slug)).toEqual([
       "white-sneakers",
       "black-sneakers",
     ]);
