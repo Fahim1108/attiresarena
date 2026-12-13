@@ -10,9 +10,11 @@ import type { Product } from "../src/types";
 /**
  * Size selector regressions (diagnosed live 2026-12-13, Fahim):
  * the product page for a shirt with only an S variant showed the whole
- * S–10XL template list. Only sizes the product actually has may show
- * — the rest are hidden entirely, not greyed out — and the buttons
- * must be compact on phones.
+ * S–10XL template list, then only a single lonely "S" button. The row
+ * now shows a window of 5 sizes around the anchor (selected size, else
+ * first available): available sizes enabled, neighbours shown disabled
+ * — never the whole 13-list — and the buttons must be compact on
+ * phones.
  */
 
 function stockProduct(stockBySize: Record<string, number>): Product {
@@ -51,16 +53,16 @@ function stockProduct(stockBySize: Record<string, number>): Product {
 }
 
 describe("visibleSizes", () => {
-  it("shows only the sizes that are available, in template order", () => {
+  it("shows a 5-size window around the only available size, neighbours disabled", () => {
     expect(
       visibleSizes([...APPAREL_SIZES], undefined, (s) => s === "S"),
-    ).toEqual(["S"]);
+    ).toEqual(["S", "M", "L", "XL", "2XL"]);
   });
 
-  it("keeps the selected size visible even when it is not available", () => {
+  it("keeps the selected size visible even when it is not available, windowed on it", () => {
     expect(
       visibleSizes([...APPAREL_SIZES], "M", (s) => s === "S"),
-    ).toEqual(["S", "M"]);
+    ).toEqual(["S", "M", "L", "XL", "2XL"]);
   });
 
   it("shows nothing when no size is available and none is selected", () => {
@@ -69,33 +71,34 @@ describe("visibleSizes", () => {
     ).toEqual([]);
   });
 
-  it("shows every available size and preserves order", () => {
+  it("shows every available size and preserves order, filling the window with neighbours", () => {
     expect(
       visibleSizes([...APPAREL_SIZES], undefined, (s) =>
         ["S", "L", "XL"].includes(s),
       ),
-    ).toEqual(["S", "L", "XL"]);
+    ).toEqual(["S", "M", "L", "XL", "2XL"]);
   });
 });
 
 describe("product page size filter (live case: only an S variant)", () => {
-  it("a product with only an S variant shows only S", () => {
+  it("a product with only an S variant shows S plus disabled neighbours, not just S", () => {
     const product = stockProduct({ S: 1 });
     // The panel still receives the full template list …
     expect(displayedSizes(product)).toEqual([...APPAREL_SIZES]);
-    // … but the selector only shows the available ones.
+    // … and the selector shows a 5-size window: S enabled, the rest
+    // disabled fillers — never the whole 13-list.
     const visible = visibleSizes(displayedSizes(product), undefined, (s) =>
       isSizeAvailable(product, "standard", s),
     );
-    expect(visible).toEqual(["S"]);
+    expect(visible).toEqual(["S", "M", "L", "XL", "2XL"]);
   });
 
-  it("a sold-out size is hidden too (availability means in stock)", () => {
+  it("a sold-out size shows as a disabled filler (availability means in stock)", () => {
     const product = stockProduct({ S: 1, M: 0 });
     const visible = visibleSizes(displayedSizes(product), undefined, (s) =>
       isSizeAvailable(product, "standard", s),
     );
-    expect(visible).toEqual(["S"]);
+    expect(visible).toEqual(["S", "M", "L", "XL", "2XL"]);
   });
 });
 
