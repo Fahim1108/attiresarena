@@ -1,5 +1,5 @@
 "use client";
-import { canonicalSize } from "@/lib/catalogue-dimensions";
+import { APPAREL_SIZES, canonicalSize } from "@/lib/catalogue-dimensions";
 
 import { Check } from "lucide-react";
 import { useId } from "react";
@@ -60,20 +60,60 @@ export function ColorSelector({ colors, value, onChange }: { colors: ColorOption
 }
 
 /**
- * Sizes the shopper actually sees as buttons: only sizes that are
- * available for the current colour (2026-12-13, Fahim: a product with
- * only an S variant showed the whole S–10XL template list — hide the
- * sizes the product does not have entirely, do not just grey them
- * out). The currently selected size is always kept visible, so a
+ * Sizes the shopper actually sees as buttons: a window of 5 around the
+ * anchor size (2026-12-13, Fahim: a product with only an S variant
+ * showed a single lonely "S" button — the row must always show ~5
+ * sizes, the available ones enabled, neighbours shown disabled so they
+ * read as "not available" without being selectable). Every available
+ * size is always rendered, wherever it sits; unavailable neighbours
+ * fill the 5-window around the anchor (the selected size, else the
+ * first available size), clamped to the list edges — S → S, M, L, XL,
+ * 2XL; 10XL → 6XL, 7XL, 8XL, 9XL, 10XL. Only canonical apparel size
+ * lists get a window; anything else keeps the old available-only
+ * behaviour. The currently selected size is always kept visible, so a
  * selection never vanishes when the shopper switches colour to one
  * where that size is sold out. Original order is preserved.
  */
+const SIZE_WINDOW = 5;
+
 export function visibleSizes(
   sizes: string[],
   value: string | undefined,
   isAvailable: (s: string) => boolean,
 ): string[] {
-  return sizes.filter((s) => isAvailable(s) || (value !== undefined && s === value));
+  // Canonical index of each size, or -1 when the list is not a canonical
+  // apparel list (non-apparel / free-size products): no window there.
+  const canonicalIndexes = sizes.map((s) => {
+    const canonical = canonicalSize(s);
+    return canonical === undefined ? -1 : APPAREL_SIZES.indexOf(canonical);
+  });
+  const canonicalList =
+    canonicalIndexes.every((i) => i >= 0) &&
+    canonicalIndexes.every((v, i, arr) => i === 0 || v > (arr[i - 1] ?? -1));
+  if (!canonicalList) {
+    return sizes.filter((s) => isAvailable(s) || (value !== undefined && s === value));
+  }
+  const available = sizes.filter((s) => isAvailable(s));
+  if (available.length === 0) {
+    // Nothing in stock: keep only a selected size (existing behaviour),
+    // otherwise the "Out of stock" state.
+    return value !== undefined ? sizes.filter((s) => s === value) : [];
+  }
+  const anchor = value !== undefined && sizes.includes(value) ? value : available[0]!;
+  const anchorIndex = canonicalIndexes[sizes.indexOf(anchor)]!;
+  const half = Math.floor(SIZE_WINDOW / 2);
+  let start = Math.max(0, anchorIndex - half);
+  let end = Math.min(APPAREL_SIZES.length - 1, anchorIndex + half);
+  if (end - start + 1 < SIZE_WINDOW) {
+    if (start === 0) end = Math.min(APPAREL_SIZES.length - 1, start + SIZE_WINDOW - 1);
+    else start = Math.max(0, end - SIZE_WINDOW + 1);
+  }
+  return sizes.filter(
+    (s, i) =>
+      isAvailable(s) ||
+      s === value ||
+      (canonicalIndexes[i]! >= start && canonicalIndexes[i]! <= end),
+  );
 }
 
 export function SizeSelector({ sizes, labels, locked = false, value, onChange, isAvailable, onSizeGuide, measurements, error }: { sizes: string[]; locked?: boolean; labels?: Record<string, string>; value?: string; onChange: (s: string) => void; isAvailable: (s: string) => boolean; onSizeGuide?: () => void; measurements?: Record<string, string>; error?: string }) {
@@ -125,14 +165,14 @@ export function SizeSelector({ sizes, labels, locked = false, value, onChange, i
               aria-label={available ? `Size ${s}` : `Size ${s}, ${locked ? "not available for this item" : "sold out"}`}
               disabled={locked || !available}
               tabIndex={active || (!value && i === firstEnabled) ? 0 : -1}
-              onClick={() => { if (!locked) onChange(s); }}
+              onClick={() => { if (!locked && available) onChange(s); }}
               className={cn(
                 // Compact on phones (Fahim, 2026-12-13): smaller,
                 // tighter buttons; desktop keeps the current size.
                 "aa-press relative h-9 min-w-11 px-2 rounded-control border text-xs transition-colors sm:h-11 sm:min-w-14 sm:px-3 sm:text-sm",
                 active ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:border-ink/50",
                 !available && locked && "opacity-40",
-                !available && !locked && "cursor-not-allowed text-ink-muted/50 hover:border-line",
+                !available && !locked && "cursor-not-allowed text-ink-muted/50 line-through decoration-ink-muted/50 hover:border-line",
               )}
             >
               {labels?.[s] ?? labels?.[canonicalSize(s) ?? s] ?? canonicalSize(s) ?? s}
