@@ -448,9 +448,9 @@ function buttonTag(html: string, ariaLabel: string): string | null {
 }
 
 describe("size selector unlock (sizes build)", () => {
-  // 2026-12-13 (Fahim): only sizes the product actually has may show.
-  // Out-of-stock sizes are hidden entirely — not rendered disabled.
-  it("unlocks in-stock sizes on a verified product and hides out-of-stock sizes", () => {
+  // 2026-12-13 (Fahim): the size row shows a window of 5 — available
+  // sizes enabled, neighbours shown disabled, never the whole list.
+  it("unlocks in-stock sizes on a verified product and shows out-of-stock neighbours disabled", () => {
     const html = renderPanel(mainSizesProduct());
     const s = buttonTag(html, "Size S");
     const m = buttonTag(html, "Size M");
@@ -458,12 +458,23 @@ describe("size selector unlock (sizes build)", () => {
     expect(m).not.toBe(null);
     expect(s).not.toContain("disabled");
     expect(m).not.toContain("disabled");
-    // L is out of stock: no button at all (not a disabled one).
-    expect(buttonTag(html, "Size L, sold out")).toBe(null);
+    // L is out of stock: shown as a disabled window filler.
+    const l = buttonTag(html, "Size L, sold out");
+    expect(l).not.toBe(null);
+    expect(l).toContain("disabled");
     expect(buttonTag(html, "Size L")).toBe(null);
+    // The window stops at 2XL: XL and 2XL are disabled fillers,
+    // 3XL is not shown.
+    for (const label of ["Size XL, sold out", "Size 2XL, sold out"]) {
+      const tag = buttonTag(html, label);
+      expect(tag).not.toBe(null);
+      expect(tag).toContain("disabled");
+    }
+    expect(buttonTag(html, "Size 3XL, sold out")).toBe(null);
+    expect(buttonTag(html, "Size 3XL")).toBe(null);
   });
 
-  it("stays locked for review-only products: available sizes disabled, unavailable hidden", () => {
+  it("stays locked for review-only products: available sizes disabled, neighbours shown disabled too", () => {
     const html = renderPanel(mainSizesProduct({ reviewOnly: true }));
     // Locked buttons stay disabled even when the size is in stock.
     for (const label of ["Size S", "Size M"]) {
@@ -471,12 +482,14 @@ describe("size selector unlock (sizes build)", () => {
       expect(tag).not.toBe(null);
       expect(tag).toContain("disabled");
     }
-    // L is unavailable: hidden, like in the unlocked selector.
-    expect(buttonTag(html, "Size L, not available for this item")).toBe(null);
+    // L is unavailable: shown as a disabled window filler, not hidden.
+    const l = buttonTag(html, "Size L, not available for this item");
+    expect(l).not.toBe(null);
+    expect(l).toContain("disabled");
     expect(buttonTag(html, "Size L")).toBe(null);
   });
 
-  it("hides sold-out sizes once unlocked; locked sizes stay rendered but disabled", () => {
+  it("shows sold-out neighbours disabled once unlocked; locked sizes stay rendered but disabled", () => {
     const unlocked = renderToStaticMarkup(
       createElement(SizeSelector, {
         sizes: ["S", "M"],
@@ -487,7 +500,10 @@ describe("size selector unlock (sizes build)", () => {
       }),
     );
     expect(buttonTag(unlocked, "Size S")).not.toContain("disabled");
-    expect(buttonTag(unlocked, "Size M, sold out")).toBe(null);
+    // M is sold out: shown as a disabled window filler.
+    const m = buttonTag(unlocked, "Size M, sold out");
+    expect(m).not.toBe(null);
+    expect(m).toContain("disabled");
     expect(buttonTag(unlocked, "Size M")).toBe(null);
     const locked = renderToStaticMarkup(
       createElement(SizeSelector, {
