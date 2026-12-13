@@ -15,8 +15,8 @@ import {toMerchandisingCandidates} from '@/lib/merchandising';
 import {storeCategories} from '@/config/catalogue';
 import {defaultStorefrontSettings} from '@/config';
 import {queryProducts} from '@/lib/catalog-query';
-import {isShirtSubcategory} from '@/lib/category-hierarchy';
-import {getPublishedCategories,mergeDbCategories,getStorefrontContent,settingText} from '@/lib/store-settings';
+import {isProductListingCategory} from '@/lib/category-hierarchy';
+import {getPublishedCategoriesResult,mergeDbCategories,getStorefrontContent,settingText} from '@/lib/store-settings';
 import {publishedAvailable} from '@/lib/catalogue-dimensions';
 import {categoryNavItems} from '@/lib/category-hierarchy';
 import type {Category,Product} from '@/types';
@@ -53,16 +53,27 @@ export async function browsableShirts(options:{liveReview?:boolean}={}){
  * applyCategoryAvailability keeps every non-shirt category
  * "coming soon" by design. */
 async function liveCategories():Promise<Category[]>{
- return mergeDbCategories(storeCategories,await getPublishedCategories());
+ // Hide (2026-12-13): the merge must know whether the categories read
+ // succeeded — only a successful read may drop a static category, so
+ // an unpublished primary really hides everywhere; a failed read
+ // keeps the static fallback (see mergeDbCategories).
+ const { rows, ok } = await getPublishedCategoriesResult();
+ return mergeDbCategories(storeCategories, rows, { readOk: ok });
 }
 
 /** Shirts-only availability + the Shirts photo override, applied on top of the merged list. The adapter photo override always wins for Shirts, even when the DB row has a stored photo. The override image must match the promoted Shirts photo (check-shirts mockup, b994a81) — do not revert it to the old portrait.
  * Hierarchy (2026-11-20): the shirt sub-categories (Casual/Formal/
  * Check) are available too — they render as sub-options inside Shirts
  * and as their own listing pages — while every other non-shirt
- * category stays "coming soon" by design. */
+ * category stays "coming soon" by design. Hide/visible fix
+ * (2026-12-13): "available" means "this page lists products", not
+ * "this category is visible" — nav/chips/tiles never check it. Any
+ * secondary under Shirts lists products once the catalogue is
+ * non-empty, including secondaries added in admin after the
+ * canonical four (see isProductListingCategory); a secondary under
+ * any other primary stays coming soon by design. */
 function applyCategoryAvailability(cats:Category[],hasPublished:boolean,catalogueUnavailable:boolean):Category[]{
- return cats.map(c=>({...c,available:(c.slug==='shirts'||isShirtSubcategory(c))&&hasPublished,catalogueUnavailable,...(c.slug==='shirts'?{image:{src:'/images/mockup/category-shirts-check.svg',alt:'Check shirts in white and maroon'},thumbnail:{src:'/images/mockup/category-shirts-check.svg',alt:'Check shirts in white and maroon'}}:{})}));
+ return cats.map(c=>({...c,available:isProductListingCategory(c)&&hasPublished,catalogueUnavailable,...(c.slug==='shirts'?{image:{src:'/images/mockup/category-shirts-check.svg',alt:'Check shirts in white and maroon'},thumbnail:{src:'/images/mockup/category-shirts-check.svg',alt:'Check shirts in white and maroon'}}:{})}));
 }
 
 /** Explicit owner inventory curation. Source order is not represented as a publication timestamp. Real publications sort newest-first by createdAt (the projector's published_at); design-review fixtures keep slug order after them. Featured prefers products badged "Featured Product" in admin; the fixture preview slice remains only when nothing is flagged. */
