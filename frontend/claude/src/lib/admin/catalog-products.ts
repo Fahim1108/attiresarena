@@ -1443,11 +1443,19 @@ export async function updateCatalogProduct(
     return state;
   }
   const flags: string[] = [];
+  // admin_update_product returns the saved updated_at: hand it to the
+  // assign step instead of re-reading the row, so a stale re-read
+  // cannot trip the assign RPC's PT409 check (2026-12-13). If the RPC
+  // ever returns no timestamp, the assign step falls back to the
+  // re-read, as before.
+  const savedUpdatedAt =
+    typeof result.data === "string" ? result.data : undefined;
   const outcome = await saveProductCategoryAssignment(
     session.client,
     id,
     data.category_id,
     data.secondary_category_id,
+    savedUpdatedAt,
   );
   if (outcome === "failed") flags.push("categories=failed");
   else if (outcome === "unverified") flags.push("categories=unverified");
@@ -1488,32 +1496,57 @@ async function readProductRevision(
     : null;
 }
 
+export type CategoryAssignResult = {
+  ok: boolean;
+  code?: string;
+  message?: string;
+};
+
 /**
  * Set the product's primary + secondary categories atomically via
- * migration 009. Returns false when the revision cannot be read, the
+ * migration 009. Returns ok:false when the revision cannot be read, the
  * RPC fails (including when migration 009 is unapplied), or the call
- * rejects. False does NOT prove the assignment was lost — the product
- * save RPC already persists category_id — so callers must verify via
+ * rejects — with the RPC error detail attached so the failure is
+ * diagnosable instead of vanishing (2026-12-13: the live secondary
+ * save failed silently with categories=failed and no logged cause).
+ * False does NOT prove the assignment was lost — the product save RPC
+ * already persists category_id — so callers must verify via
  * saveProductCategoryAssignment instead of reporting failure directly.
+ * When expectedUpdatedAt is provided (the timestamp the save RPC just
+ * returned), the re-read round-trip is skipped: the re-read could go
+ * stale and trip the assign RPC's PT409 check for no reason.
  */
-async function assignProductCategories(
+export async function assignProductCategories(
   client: Awaited<ReturnType<typeof staffSession>>["client"],
   productId: string,
   primaryId: string | null,
   secondaryId: string | null,
-): Promise<boolean> {
-  const revision = await readProductRevision(client, productId);
-  if (!revision) return false;
+  expectedUpdatedAt?: string,
+): Promise<CategoryAssignResult> {
+  const updatedAt =
+    expectedUpdatedAt ??
+    (await readProductRevision(client, productId))?.updatedAt;
+  if (!updatedAt) return { ok: false, code: "revision-unreadable" };
   try {
     const result = await client.rpc("admin_assign_product_categories", {
       target_id: productId,
-      expected_updated_at: revision.updatedAt,
+      expected_updated_at: updatedAt,
       primary_category_id: primaryId,
       secondary_category_id: secondaryId,
     });
-    return !result.error;
+    if (result.error) {
+      return {
+        ok: false,
+        code: rpcErrorCode(result.error) ?? "rpc-error",
+        message: rpcErrorMessage(
+          result.error,
+          "Category assignment failed.",
+        ),
+      };
+    }
+    return { ok: true };
   } catch {
-    return false;
+    return { ok: false, code: "thrown" };
   }
 }
 
@@ -1566,19 +1599,30 @@ export type CategoryAssignmentOutcome = "saved" | "failed" | "unverified";
  * genuine failure; an unreadable read-back is "unverified", never a
  * false "could not be saved" claim.
  */
-async function saveProductCategoryAssignment(
+export async function saveProductCategoryAssignment(
   client: Awaited<ReturnType<typeof staffSession>>["client"],
   productId: string,
   primaryId: string | null,
   secondaryId: string | null,
+  expectedUpdatedAt?: string,
 ): Promise<CategoryAssignmentOutcome> {
   const assigned = await assignProductCategories(
     client,
     productId,
     primaryId,
     secondaryId,
+    expectedUpdatedAt,
   );
-  if (assigned) return "saved";
+  if (assigned.ok) return "saved";
+  // Log the assign failure with its cause before the read-back: the
+  // read-back decides the flag, but without this log a genuine failure
+  // is invisible (2026-12-13: secondary save failed live and the only
+  // trace was categories=failed in the URL).
+  console.error("[catalog] category assignment RPC failed", {
+    productId,
+    code: assigned.code,
+    message: assigned.message,
+  });
   const stored = await readProductCategoryPair(client, productId);
   if (!stored) return "unverified";
   return stored.categoryId === primaryId &&
