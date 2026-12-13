@@ -94,9 +94,10 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   // Hierarchy (client feedback 2026-11-24 item 3): inside ANY
   // primary's page its secondaries are selectable sub-options (with
   // live counts); on a secondary's own page an "All <Parent>" chip
-  // leads back alongside its siblings. Shirts keeps its canonical
-  // deduped list (Casual/Formal/Check); every other category uses
-  // its real DB children by parentId (see subcategoryChipGroup).
+  // leads back alongside its siblings. Shirts shows its canonical
+  // deduped list first, then any secondary added in admin; every
+  // other category uses its real DB children by parentId (see
+  // subcategoryChipGroup).
   const chipGroup = subcategoryChipGroup(category, allCategories);
   const subs = chipGroup?.items ?? [];
   // Chip counts come from the canonical sub-page query itself, not
