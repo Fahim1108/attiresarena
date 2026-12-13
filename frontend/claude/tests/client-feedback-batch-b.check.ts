@@ -42,7 +42,9 @@ vi.mock("next/navigation", () => ({
  *   section below the accordion. CORRECTED AGAIN 2026-11-25 (Fahim): the
  *   guide table is removed from the reviewOnly "Product details" section
  *   too, and the Size Guide button is a solid primary button so it stands
- *   out.
+ *   out. CORRECTED AGAIN 2026-12-13 (Fahim): the Size Guide is NOT a
+ *   button at all — an underlined text link below the size selector that
+ *   opens the same table inline.
  */
 
 function src(rel: string): string {
@@ -228,7 +230,7 @@ describe("item 12: accordion without Details & Care", () => {
     expect(page).toContain('id: "delivery"');
   });
 
-  it("size guide is a button below the size selector, not a standalone section (Fahim, 2026-11-25)", () => {
+  it("size guide is an underlined text link below the size selector, not a standalone section (Fahim, 2026-12-13)", () => {
     const page = src("app/(store)/product/[slug]/page.tsx");
     expect(page).not.toContain('aria-labelledby="size-guide"');
     expect(page).not.toContain('<h2 id="size-guide"');
@@ -237,7 +239,7 @@ describe("item 12: accordion without Details & Care", () => {
     expect(page).not.toContain("SizeGuideTable");
     expect(page).toContain('id="review-details"');
     const panel = src("components/product/ProductPurchasePanel.tsx");
-    // The button sits right after the size selector and toggles the table.
+    // The link sits right after the size selector and toggles the table.
     // (lastIndexOf: the first "Size Guide" mention is the state comment.)
     expect(panel.lastIndexOf("Size Guide")).toBeGreaterThan(
       panel.indexOf("<SizeSelector"),
@@ -250,7 +252,7 @@ describe("item 12: accordion without Details & Care", () => {
 });
 
 /* eslint-disable react/no-children-prop -- React 19 types require children in the props object for createElement with these providers. */
-describe("item 12 (size guide button): toggle renders collapsed", () => {
+describe("item 12 (size guide link): toggle renders collapsed", () => {
   function guideProduct(): Product {
     return {
       id: "11111111-1111-4111-8111-111111111111",
@@ -295,7 +297,7 @@ describe("item 12 (size guide button): toggle renders collapsed", () => {
     };
   }
 
-  it("shows the Size Guide button collapsed, with no table until opened", () => {
+  it("shows the Size Guide link collapsed, with no table until opened", () => {
     const product = guideProduct();
     const html = renderToStaticMarkup(
       createElement(ToastProvider, {
@@ -317,14 +319,17 @@ describe("item 12 (size guide button): toggle renders collapsed", () => {
     );
     expect(html).toContain("Size Guide");
     expect(html).toContain('aria-expanded="false"');
-    // The Size Guide button is a solid primary button so it stands out
-    // (Fahim, 2026-11-25: "size guide button ta arektu noticable koro").
+    // The Size Guide is an underlined text link, not a filled button
+    // (Fahim, 2026-12-13: no complete button, underlined text instead).
+    // It is still a <button> element (it toggles the table), only styled
+    // as text — so the toggle behaviour and aria wiring are unchanged.
     const button = html.match(
       /<button[^>]*aria-controls="product-size-guide"[^>]*>Size Guide<\/button>/,
     );
     expect(button).not.toBeNull();
-    expect(button?.[0]).toContain("bg-primary");
-    // The guide table stays hidden until the button is opened.
+    expect(button?.[0]).toContain("underline");
+    expect(button?.[0]).not.toContain("bg-primary");
+    // The guide table stays hidden until the link is opened.
     expect(html).not.toContain(officialShirtSizeGuide.title);
   });
 });
