@@ -118,9 +118,9 @@ export interface StorefrontContent {
   layout: Partial<Record<LayoutSettingKey, unknown>>;
 }
 
-async function readRows(path: string): Promise<unknown[]> {
+async function readRowsResult(path: string): Promise<{ rows: unknown[]; ok: boolean }> {
   const config = publicSupabaseConfiguration();
-  if (!config) return [];
+  if (!config) return { rows: [], ok: false };
   try {
     const response = await fetch(`${config.url}${path}`, {
       headers: {
@@ -133,12 +133,25 @@ async function readRows(path: string): Promise<unknown[]> {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return [];
+    if (!response.ok) return { rows: [], ok: false };
     const result: unknown = await response.json();
-    return Array.isArray(result) ? result : [];
+    return Array.isArray(result) ? { rows: result, ok: true } : { rows: [], ok: false };
   } catch {
-    return [];
+    return { rows: [], ok: false };
   }
+}
+
+/**
+ * Same read as readRowsResult, rows only. A missing configuration, a
+ * network error, a non-OK response, or a non-array body is a failure
+ * (ok: false); a 200 with an empty array is a SUCCESS with zero rows
+ * (ok: true). getPublishedCategories needs the distinction: hiding a
+ * category must drop it from the shop, which only works when a
+ * successful read proves the row is unpublished — a failed read must
+ * keep the static fallback instead (see mergeDbCategories).
+ */
+async function readRows(path: string): Promise<unknown[]> {
+  return (await readRowsResult(path)).rows;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -355,8 +368,12 @@ function splitBlockParagraphs(body: string): string[] {
  * public-safe pattern as getStorefrontContent (publishable REST client,
  * `cache: "no-store"`, empty on any failure). The anon RLS policy
  * `category_public` returns published rows only, so an unpublished row
- * is indistinguishable from a missing one over this read — the merge
- * below therefore never hides a static category on unpublish alone.
+ * is indistinguishable from a missing one over this read — which is
+ * exactly what the merge wants: either way the category is not
+ * published, so a successful read drops it from the shop (see
+ * mergeDbCategories). A failed read is the only case that keeps the
+ * static fallback, and getPublishedCategoriesResult reports it via
+ * its `ok` flag so the two cases are never confused.
  */
 export interface CategoryRow {
   id: string;
@@ -443,28 +460,51 @@ export function parseCategoryRows(rows: unknown[]): CategoryRow[] {
 }
 
 /**
- * Published categories for the storefront. Empty on any failure, so the
- * caller falls back to the static config unchanged.
+ * Published categories for the storefront, with the read-success flag.
+ * Rows are empty on any failure, so a rows-only caller falls back to
+ * the static config unchanged; `ok` tells a merging caller whether
+ * the empty set is real (hide applies) or a failed read (fall back).
  * SPEED (round 2): per-request memo — the homepage and every category
  * page read categories twice (getCategories + getProducts, each via
  * liveCategories); without this the categories REST read ran twice.
  * React cache() dedupes within ONE request only.
  * SPEED (round 3 — page cache): also shared across requests for 60s
  * via src/lib/cached-loader; invalidated with the store content above.
+ * A failed read is never cached (same rule as the store-content
+ * loader): a transient Supabase blip retries on the next request
+ * instead of pinning the static fallback for a minute.
  */
-const getPublishedCategoriesUncached = async (): Promise<CategoryRow[]> => {
-  const rows = await readRows(
+export interface PublishedCategoriesRead {
+  rows: CategoryRow[];
+  /** False when the read failed — the caller must fall back, never hide. */
+  ok: boolean;
+}
+
+const getPublishedCategoriesUncached = async (): Promise<PublishedCategoriesRead> => {
+  const { rows, ok } = await readRowsResult(
     "/rest/v1/categories?select=id,parent_id,name,slug,published,description,image_storage_path,banner_storage_path,seo_title,seo_description,sort_position&published=eq.true&order=sort_position.asc,created_at.asc",
   );
-  return parseCategoryRows(rows).filter((row) => row.published);
+  return {
+    rows: ok ? parseCategoryRows(rows).filter((row) => row.published) : [],
+    ok,
+  };
 };
 const publishedCategoriesTtl = createCachedLoader(
   getPublishedCategoriesUncached,
   STOREFRONT_CACHE_TTL_MS,
+  { cacheable: (value) => value.ok },
 );
 const getPublishedCategoriesCached = cache(() => publishedCategoriesTtl.load());
-export async function getPublishedCategories(): Promise<CategoryRow[]> {
+/**
+ * Published categories with the read-success flag. Prefer this over
+ * getPublishedCategories when the caller merges (see
+ * mergeDbCategories): only `ok: true` may hide a static category.
+ */
+export async function getPublishedCategoriesResult(): Promise<PublishedCategoriesRead> {
   return getPublishedCategoriesCached();
+}
+export async function getPublishedCategories(): Promise<CategoryRow[]> {
+  return (await getPublishedCategoriesCached()).rows;
 }
 
 /**
@@ -499,8 +539,11 @@ export function categoryMediaUrl(
  * Merge published DB categories over the static config.
  *
  * - Returns the static list unchanged (same reference) when no
- *   published row is given, so a failed or empty read renders exactly
- *   as before.
+ *   published row is given AND the caller does not report a
+ *   successful read (legacy callers, tests). When the read succeeded
+ *   (`options.readOk: true`), an empty published set means nothing
+ *   is published, so the merged list is empty — the static fallback
+ *   is kept ONLY for a failed read.
  * - A DB row matching a static slug overrides name, description, SEO
  *   and photo/banner — but NEVER the static `id`: product filtering
  *   and the size guide key off the static ids, and admin products keep
@@ -524,18 +567,28 @@ export function categoryMediaUrl(
  *   each followed by its children); a row whose parent is not among
  *   the published rows is treated as top-level. Static categories
  *   with no DB row keep their relative order after the DB-driven
- *   ones — UNLESS the DB owns the taxonomy (dbOwnsTaxonomy: the
- *   primary-seed migration applied), in which case a static category
- *   with no published DB row is dropped, so an admin delete really
- *   removes the tile (item 4).
+ *   ones — UNLESS the DB read succeeded, in which case a static
+ *   category with no published DB row is dropped, so unpublishing
+ *   it in admin really hides it everywhere (hide fix 2026-12-13:
+ *   hide is a rule now, not the old dbOwnsTaxonomy accident — the
+ *   gate below is kept only for callers that do not report read
+ *   success).
+ * - A merged child's parentId points at its parent's MERGED id, not
+ *   the parent's DB uuid: primaries keep their static id, so a child
+ *   whose DB parent_id is the primary's DB uuid is translated to the
+ *   static id — otherwise childCategories(categories, primary.id)
+ *   could never find DB-parented secondaries (hide/visible fix
+ *   2026-12-13). A parent id with no merged row is left untouched,
+ *   so the child stays hidden from top-level tiles.
  * - Unpublished rows are ignored here (and invisible to the anon
- *   read anyway): unpublishing a category that also exists in the
- *   static config does NOT remove it from the shop — that needs a
- *   follow-up read that can see unpublished rows.
+ *   read anyway): with a successful read, unpublishing a category
+ *   that also exists in the static config removes it from the shop.
+ *   Only a failed read keeps the static fallback.
  */
 export function mergeDbCategories(
   staticCategories: Category[],
   dbRows: CategoryRow[],
+  options?: { readOk?: boolean },
 ): Category[] {
   // Re-validate: the merge must never trust an unparsed row (bad slugs,
   // missing names) even when called outside getPublishedCategories.
@@ -543,7 +596,14 @@ export function mergeDbCategories(
     const parsed = parseCategoryRow(value);
     return parsed && parsed.published ? [parsed] : [];
   });
-  if (rows.length === 0) return staticCategories;
+  // Hide (2026-12-13): whether the DB read succeeded decides what an
+  // absent row means. A successful read proves the category is not
+  // published, so its static row must go; only a FAILED read keeps
+  // the static fallback. Callers that do not know (legacy paths,
+  // tests) keep the old behaviour: an empty read returns the static
+  // list unchanged.
+  const dbIsAuthoritative = options?.readOk === true;
+  if (rows.length === 0) return dbIsAuthoritative ? [] : staticCategories;
   /**
    * Client feedback 2026-11-24 item 4: the DB owns the taxonomy
    * once the primary-seed migration (20261124000400) has been
@@ -601,6 +661,8 @@ export function mergeDbCategories(
 
   const merged: Category[] = [];
   const usedSlugs = new Set<string>();
+  // DB row id -> merged id, for the parentId translation below.
+  const dbIdToMergedId = new Map<string, string>();
   for (const row of ordered) {
     if (usedSlugs.has(row.slug)) continue;
     usedSlugs.add(row.slug);
@@ -631,6 +693,9 @@ export function mergeDbCategories(
     const seoTitle = nonBlankText(row.seo_title);
     const seoDescription = nonBlankText(row.seo_description);
     if (base) {
+      // The merged id is the static id, except shirt sub-categories
+      // which take the DB row's id (see above).
+      dbIdToMergedId.set(row.id, isShirtSubcategory(row) ? row.id : base.id);
       merged.push({
         ...base,
         // Shirt sub-categories: admin products keep the DB category UUID
@@ -661,6 +726,7 @@ export function mergeDbCategories(
         sortOrder: 0,
       });
     } else {
+      dbIdToMergedId.set(row.id, row.id);
       merged.push({
         id: row.id,
         slug: row.slug,
@@ -684,14 +750,29 @@ export function mergeDbCategories(
       });
     }
   }
+  // Translate a merged child's parentId from its parent's DB uuid to
+  // the parent's merged id (see the docstring): primaries keep their
+  // static id, so without this a DB-parented secondary could never be
+  // found via childCategories(categories, primary.id). A parent id
+  // with no merged row (parent unpublished, deleted, or never merged)
+  // is left untouched, so the child stays hidden from top-level tiles.
+  for (const category of merged) {
+    const parentId = category.parentId ?? null;
+    if (parentId !== null) {
+      const mergedParentId = dbIdToMergedId.get(parentId);
+      if (mergedParentId !== undefined) category.parentId = mergedParentId;
+    }
+  }
   for (const base of staticCategories) {
-    // Client feedback 2026-11-24 item 4: once the DB owns the
-    // taxonomy (see dbOwnsTaxonomy below), the DB is the source of
-    // truth — a static category with no published DB row is NOT
-    // re-appended, so deleting it in admin really removes its tile
-    // instead of resurrecting it from the static fallback. Until
-    // then (read failed, or the primary-seed migration not yet
-    // applied) the static rows fill the gaps exactly as before.
+    // Hide (2026-12-13): once the DB read has succeeded, the DB is
+    // the source of truth — a static category with no published DB
+    // row is NOT re-appended, so unpublishing it in admin really
+    // hides it instead of resurrecting it from the static fallback.
+    // The dbOwnsTaxonomy gate below is kept only for callers that do
+    // not report read success (legacy/tests): on that path it
+    // preserves the delete behaviour from client feedback 2026-11-24
+    // item 4, and the static rows fill the gaps exactly as before.
+    if (dbIsAuthoritative) continue;
     if (dbOwnsTaxonomy) continue;
     if (!usedSlugs.has(base.slug)) merged.push({ ...base, sortOrder: 0 });
   }

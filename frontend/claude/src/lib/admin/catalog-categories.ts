@@ -15,9 +15,11 @@
  * Published categories drive the storefront (name, description, photo,
  * banner, SEO, order) through the public read in lib/store-settings.ts;
  * photos/banners additionally need the published-category media policy
- * (migration 20261119001000). Unpublishing a category that also exists
- * in the static config does not remove it from the shop yet — the anon
- * storefront read cannot see unpublished rows.
+ * (migration 20261119001000). Unpublishing a category hides it from
+ * the shop everywhere (hide fix 2026-12-13): the storefront merge
+ * drops static rows with no published DB row once the categories read
+ * succeeds, so every save/delete/reorder here invalidates the
+ * storefront cache alongside its revalidatePath() calls.
  *
  * LEVELS: Primary = depth 1, Secondary = depth 2. Two levels only
  * (owner decision 2026-12-04: sub-category removed; legacy depth-3
@@ -35,6 +37,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { invalidateStorefrontContentCache } from "../store-settings";
 import { staffSession } from "./access";
 import {
   actionError,
@@ -442,10 +445,91 @@ export async function saveCategory(
   }
   revalidatePath("/admin/catalog/categories");
   revalidatePath("/admin/catalog/products");
+  // Hide applies immediately: the storefront caches published
+  // categories for 60s, so a save that flips visibility must clear
+  // that cache on this instance (other instances pick it up within
+  // the TTL at most).
+  invalidateStorefrontContentCache();
   return {
     ok: true,
     message: isUpdate ? "Category saved." : "Category created.",
   };
+}
+
+/**
+ * Hide/Unhide toggle for one category (hide fix 2026-12-13): the
+ * per-row Hide button in the category list calls this instead of
+ * opening the edit form. It re-reads the row server-side and calls
+ * the unchanged admin_save_category RPC with every field as stored
+ * except `published` flipped, so no client-sent value is trusted
+ * and the optimistic-concurrency (PT409) check still applies. The
+ * RPC enforces admin + MFA, cycle rejection and max depth; flipping
+ * visibility changes none of those, so a flip can only fail when the
+ * row changed under the reader or the RPC rejects. No migration.
+ */
+export async function toggleCategoryVisibility(
+  categoryId: string,
+): Promise<AdminActionResult> {
+  const session = await requireStaff(areaRoles("catalogue"));
+  if (!z.uuid().safeParse(categoryId).success) {
+    return actionError("Invalid category.");
+  }
+  let existing: { data: unknown; error: unknown };
+  try {
+    existing = await session.client
+      .from("categories")
+      .select(
+        "id,parent_id,name,slug,published,description,image_storage_path," +
+          "banner_storage_path,seo_title,seo_description,sort_position,updated_at",
+      )
+      .eq("id", categoryId)
+      .maybeSingle();
+  } catch {
+    return actionError("Category could not be read. Reload and try again.");
+  }
+  if (existing.error || !existing.data) {
+    return actionError("Category could not be read. Reload and try again.");
+  }
+  const parsed = categoryRowSchema.safeParse(existing.data);
+  if (!parsed.success) {
+    return actionError("Category could not be read. Reload and try again.");
+  }
+  const row = parsed.data;
+  let result: { data: unknown; error: unknown };
+  try {
+    result = await session.client.rpc("admin_save_category", {
+      p: {
+        id: row.id,
+        expected_updated_at: row.updated_at,
+        name: row.name,
+        slug: row.slug,
+        parent_id: row.parent_id,
+        published: !row.published,
+        description: row.description,
+        image_storage_path: row.image_storage_path,
+        banner_storage_path: row.banner_storage_path,
+        seo_title: row.seo_title,
+        seo_description: row.seo_description,
+        sort_position: row.sort_position,
+      },
+    });
+  } catch {
+    return actionError(
+      "Category visibility could not be changed. Reload and try again.",
+    );
+  }
+  if (result.error) {
+    if (rpcCode(result.error) === "PT409") {
+      return actionError("This category changed. Reload before saving.");
+    }
+    return actionError(
+      rpcMessage(result.error, "Category visibility could not be changed."),
+    );
+  }
+  invalidateStorefrontContentCache();
+  revalidatePath("/admin/catalog/categories");
+  revalidatePath("/admin/catalog/products");
+  return actionOk(row.published ? "Category hidden." : "Category visible.");
 }
 
 export async function deleteCategory(
@@ -497,6 +581,7 @@ export async function deleteCategory(
   }
   revalidatePath("/admin/catalog/categories");
   revalidatePath("/admin/catalog/products");
+  invalidateStorefrontContentCache();
   return actionOk("Category deleted.");
 }
 
@@ -521,6 +606,7 @@ export async function reorderCategories(
     return actionError(rpcMessage(result.error, "Categories could not be reordered."));
   }
   revalidatePath("/admin/catalog/categories");
+  invalidateStorefrontContentCache();
   return actionOk("Category order saved.");
 }
 
@@ -587,6 +673,7 @@ export async function normalizeCategoryOrder(): Promise<AdminActionResult> {
     return actionOk("Category order is already normalized.");
   }
   revalidatePath("/admin/catalog/categories");
+  invalidateStorefrontContentCache();
   return actionOk(
     `Normalized order in ${normalized} group${normalized === 1 ? "" : "s"}.`,
   );

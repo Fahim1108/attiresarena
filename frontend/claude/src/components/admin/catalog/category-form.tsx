@@ -439,12 +439,12 @@ export function CategoryForm({
             <input
               type="checkbox"
               name="published"
-              defaultChecked={category?.published ?? false}
+              defaultChecked={category?.published ?? true}
             />
-            Visible (published)
+            Show on website
           </label>
           <p className="aa-hint">
-            Show or hide category.
+            Uncheck to hide this category everywhere on the shop.
           </p>
         </div>
       </div>
