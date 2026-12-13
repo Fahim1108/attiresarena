@@ -110,7 +110,7 @@ describe("size window (visibleSizes)", () => {
 });
 
 describe("size window (rendered SizeSelector)", () => {
-  it("S-only product renders 5 buttons: S enabled, M/L/XL/2XL disabled with strikethrough", () => {
+  it("S-only product renders 5 buttons: S enabled, M/L/XL/2XL disabled, greyed out, no strikethrough (Fahim, 2026-12-13)", () => {
     const html = renderSelector(["S"]);
     const s = buttonTag(html, "Size S");
     expect(s).not.toBe(null);
@@ -124,7 +124,9 @@ describe("size window (rendered SizeSelector)", () => {
       const tag = buttonTag(html, label);
       expect(tag).not.toBe(null);
       expect(tag).toContain("disabled");
-      expect(tag).toContain("line-through");
+      expect(tag).toContain("cursor-not-allowed");
+      expect(tag).toContain("text-ink-muted/50");
+      expect(tag).not.toContain("line-through");
     }
     expect(buttonTag(html, "Size 3XL, sold out")).toBe(null);
     expect(buttonTag(html, "Size 3XL")).toBe(null);
