@@ -9,6 +9,7 @@ import {
   deleteCategory,
   normalizeCategoryOrder,
   reorderCategories,
+  toggleCategoryVisibility,
   type CategoryWithUrls,
 } from "@/lib/admin/catalog-categories";
 import {
@@ -52,6 +53,14 @@ export function CategoryList({
     const result = await deleteCategory(id);
     setMessage(result.ok ? { text: result.message, kind: "info" } : { text: result.error, kind: "error" });
     setConfirmDeleteId(null);
+    setBusy(false);
+    if (result.ok) router.refresh();
+  };
+
+  const runToggle = async (id: string) => {
+    setBusy(true);
+    const result = await toggleCategoryVisibility(id);
+    setMessage(result.ok ? { text: result.message, kind: "info" } : { text: result.error, kind: "error" });
     setBusy(false);
     if (result.ok) router.refresh();
   };
@@ -159,6 +168,20 @@ export function CategoryList({
                   >
                     <ArrowDown className="h-4 w-4" aria-hidden="true" />
                     Down
+                  </button>
+                  <button
+                    type="button"
+                    className="aa-secondary"
+                    disabled={busy}
+                    aria-label={`${node.published ? "Hide" : "Unhide"} ${node.name}`}
+                    title={
+                      node.published
+                        ? "Hide this category everywhere on the shop"
+                        : "Show this category on the shop again"
+                    }
+                    onClick={() => void runToggle(node.id)}
+                  >
+                    {node.published ? "Hide" : "Unhide"}
                   </button>
                   {confirmDeleteId === node.id ? (
                     <>
