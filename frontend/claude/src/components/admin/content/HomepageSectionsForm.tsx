@@ -7,6 +7,7 @@ import {
   EMPTY_PRONE_BUILTIN_IDS,
   HOMEPAGE_SECTIONS_SCHEMA,
   MAX_CUSTOM_SECTIONS,
+  builtinSectionIsEditable,
   builtinSectionLabel,
   type HomepageSectionEntry,
   type HomepageSectionsConfig,
@@ -188,6 +189,13 @@ export function HomepageSectionsForm({
               </span>
             </div>
 
+            {entry.kind === "builtin" && builtinSectionIsEditable(entry.id) ? (
+              <BuiltinProductFields
+                entry={entry}
+                products={products}
+                onChange={(patch) => update(index, patch)}
+              />
+            ) : null}
             {entry.kind === "custom-products" ? (
               <CustomProductFields
                 entry={entry}
@@ -264,6 +272,102 @@ export function HomepageSectionsForm({
   );
 }
 
+function BuiltinProductFields({
+  entry,
+  products,
+  onChange,
+}: {
+  entry: Extract<HomepageSectionEntry, { kind: "builtin" }>;
+  products: SectionProductOption[];
+  onChange: (patch: Partial<HomepageSectionEntry>) => void;
+}) {
+  function toggleProduct(id: string, checked: boolean) {
+    onChange({
+      productIds: checked
+        ? [...entry.productIds, id]
+        : entry.productIds.filter((productId) => productId !== id),
+    });
+  }
+
+  return (
+    <div className="aa-form-grid mt-3">
+      <ProductPicker
+        entryId={entry.id}
+        products={products}
+        productIds={entry.productIds}
+        onToggle={toggleProduct}
+        hint="Picked products show in pick order (up to 8 on the homepage). Leave all unpicked to use the automatic picks."
+      />
+      {entry.productIds.length > 0 ? (
+        <div className="aa-field aa-field--full">
+          <button
+            type="button"
+            className="aa-row-action min-h-11"
+            onClick={() => onChange({ productIds: [] })}
+          >
+            Clear picks — use automatic picks
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Searchable product checklist, shared by editable built-in sections and
+ * custom product sections. Same rows, same 44px touch targets, same
+ * 60-result cap — one pattern to learn on a phone.
+ */
+function ProductPicker({
+  entryId,
+  products,
+  productIds,
+  onToggle,
+  hint,
+}: {
+  entryId: string;
+  products: SectionProductOption[];
+  productIds: string[];
+  onToggle: (id: string, checked: boolean) => void;
+  hint: string;
+}) {
+  const [search, setSearch] = useState("");
+  const visible = products
+    .filter((product) => product.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .slice(0, 60);
+
+  return (
+    <div className="aa-field aa-field--full">
+      <label htmlFor={`${entryId}-search`}>
+        Pick products ({productIds.length} picked)
+      </label>
+      <input
+        id={`${entryId}-search`}
+        value={search}
+        placeholder="Search products…"
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <div className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-admin-card border border-admin-border p-2">
+        {visible.length === 0 ? (
+          <p className="aa-hint">No products match.</p>
+        ) : (
+          visible.map((product) => (
+            <label key={product.id} className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={productIds.includes(product.id)}
+                onChange={(event) => onToggle(product.id, event.target.checked)}
+              />
+              {product.name}
+            </label>
+          ))
+        )}
+      </div>
+      <p className="aa-hint">{hint}</p>
+    </div>
+  );
+}
+
 function CustomProductFields({
   entry,
   products,
@@ -275,11 +379,6 @@ function CustomProductFields({
   categories: SectionCategoryOption[];
   onChange: (patch: Partial<HomepageSectionEntry>) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const visible = products
-    .filter((product) => product.name.toLowerCase().includes(search.trim().toLowerCase()))
-    .slice(0, 60);
-
   function toggleProduct(id: string, checked: boolean) {
     onChange({
       productIds: checked
@@ -340,36 +439,13 @@ function CustomProductFields({
         />
         <p className="aa-hint">Each page of this section shows this many products; shoppers use the page numbers below the grid to see the rest.</p>
       </div>
-      <div className="aa-field aa-field--full">
-        <label htmlFor={`${entry.id}-search`}>
-          Pick products ({entry.productIds.length} picked)
-        </label>
-        <input
-          id={`${entry.id}-search`}
-          value={search}
-          placeholder="Search products…"
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <div className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-admin-card border border-admin-border p-2">
-          {visible.length === 0 ? (
-            <p className="aa-hint">No products match.</p>
-          ) : (
-            visible.map((product) => (
-              <label key={product.id} className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={entry.productIds.includes(product.id)}
-                  onChange={(event) => toggleProduct(product.id, event.target.checked)}
-                />
-                {product.name}
-              </label>
-            ))
-          )}
-        </div>
-        <p className="aa-hint">
-          Picked products show in pick order. Leave all unpicked to use the category above.
-        </p>
-      </div>
+      <ProductPicker
+        entryId={entry.id}
+        products={products}
+        productIds={entry.productIds}
+        onToggle={toggleProduct}
+        hint="Picked products show in pick order. Leave all unpicked to use the category above."
+      />
     </div>
   );
 }

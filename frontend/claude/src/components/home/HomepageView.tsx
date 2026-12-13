@@ -4,7 +4,7 @@ import { ShopBySize } from "./ShopBySize";
 import { primaryCategoryGroups } from "@/lib/category-hierarchy";
 import { HomepageProductRail } from "./HomepageProductRail";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import { resolveLook, selectHomepageCollections, type MerchandisingCandidate } from "@/lib/merchandising";
+import { resolveLook, resolvePickedProducts, selectHomepageCollections, type MerchandisingCandidate } from "@/lib/merchandising";
 import styles from "./MerchandisingSection.module.css";
 import { Reveal, SectionHeading, SmartImage } from "@/components/ui";
 import type { Brand, Category, HomepageSection, Product, StorefrontSettings } from "@/types";
@@ -50,10 +50,32 @@ export function HomepageView({ settings, data, widgets = [] }: { settings: Homep
   // paginates (Fahim, 2026-12-13), so products past the old 8-item cap
   // are reachable on the homepage instead of hidden behind "View All".
   const selected = selectHomepageCollections(settings.homepage, data.candidates ?? [], { uncapped: true });
-  // Explicit review curation uses real imported photos; never fabricate publication dates.
+  // New Arrivals / Featured Picks with admin-picked products show those
+  // picks, in pick order, instead of the automatic collection. Anything
+  // already shown by an earlier section is skipped, the same dedup the
+  // automatic rails apply — so a product never appears twice on the page.
+  // With no picks, the automatic collection stands exactly as before.
+  // (Explicit review curation uses real imported photos; never fabricate
+  // publication dates.)
+  const shownIds = new Set<string>();
   for (const section of settings.homepage) {
-    const products = section.type === 'new-arrivals' ? data.newArrivals : section.type === 'featured' ? data.featured : undefined;
-    if (products?.length) selected.set(section.id, products);
+    if (section.type !== "new-arrivals" && section.type !== "featured") continue;
+    if (section.pickedProductIds?.length) {
+      const products = resolvePickedProducts(
+        section.pickedProductIds,
+        data.candidates ?? [],
+        24,
+        shownIds,
+      );
+      selected.set(section.id, products);
+      products.forEach((product) => shownIds.add(product.id));
+      continue;
+    }
+    const products = section.type === "new-arrivals" ? data.newArrivals : data.featured;
+    if (products?.length) {
+      selected.set(section.id, products);
+      products.forEach((product) => shownIds.add(product.id));
+    }
   }
   // Custom product sections (admin Content → Homepage): picked products in
   // pick order, else the chosen category (incl. its sub-categories), else

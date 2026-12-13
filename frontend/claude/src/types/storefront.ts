@@ -106,6 +106,11 @@ export interface HomepageSection extends MerchandisingRules {
   /** Label used in the Appearance Editor. */
   adminLabel: string;
   enabled: boolean;
+  /** Products hand-picked in admin for this built-in section (New Arrivals /
+   * Featured Picks). When set, they replace the automatic picks, in pick
+   * order. Absent when the section uses its automatic picks (or the
+   * config's preview curation ids in `productIds`). */
+  pickedProductIds?: string[];
   title?: string;
   /** Optional shorter title used on phones (e.g. "Top Brands"). */
   mobileTitle?: string;
