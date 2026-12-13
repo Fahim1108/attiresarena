@@ -71,8 +71,13 @@ async function HomepageCatalogue({
   promoBanners: StorefrontSettings["promoBanners"];
   sections: HomepageSection[];
 }) {
+  // The rails paginate on the homepage itself (1, 2, 3 below the grid),
+  // so New Arrivals / Featured are fetched whole here (up to the 500
+  // catalogue ceiling) instead of the old 8-item rails — the rail shows
+  // `section.limit ?? 8` per page. Collection pages still take the
+  // default 8 through getCollection's own default.
   const [categories, brands, candidates, newArrivals, featured, catalogue, widgets] = await Promise.all([
-    getCategories(), getBrands(), getHomepageProducts(), getCollection('new-arrivals'), getCollection('featured'), getProducts({pageSize:500}), getActiveHomepageWidgets(),
+    getCategories(), getBrands(), getHomepageProducts(), getCollection('new-arrivals', 500), getCollection('featured', 500), getProducts({pageSize:500}), getActiveHomepageWidgets(),
   ]);
   // A failed data call is not an empty collection: show the honest
   // unavailable state instead of "coming soon". A genuinely empty

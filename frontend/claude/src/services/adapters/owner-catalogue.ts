@@ -79,7 +79,10 @@ function applyCategoryAvailability(cats:Category[],hasPublished:boolean,catalogu
 /** Explicit owner inventory curation. Source order is not represented as a publication timestamp. Real publications sort newest-first by createdAt (the projector's published_at); design-review fixtures keep slug order after them. Featured prefers products badged "Featured Product" in admin; the fixture preview slice remains only when nothing is flagged. */
 export function curatedInventoryCollection(products:Product[],kind:'new-arrivals'|'featured'|'best-sellers',limit=8){
  if(kind==='best-sellers')return [];
- const capped=Math.max(0,Math.min(limit,8));
+ // The limit is the caller's: it defaults to 8 (one rail), but a caller
+ // that paginates (the homepage) may ask for the whole pool — the hard
+ // ceiling is 500, the same ceiling the homepage catalogue fetch uses.
+ const capped=Math.max(0,Math.min(limit,500));
  const fixtures=products.filter(p=>/^aa-shirt-\d{3}$/.test(p.slug)).sort((a,b)=>a.slug.localeCompare(b.slug));
  const real=products.filter(p=>!p.reviewOnly);
  const byRecency=(a:Product,b:Product)=>{

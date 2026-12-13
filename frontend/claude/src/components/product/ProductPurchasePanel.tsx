@@ -33,8 +33,9 @@ export function ProductPurchasePanel({ product, brandName, colorId, compact, onA
   const [size, setSize] = useState<string | undefined>(oneSize ? product.sizes[0] : undefined);
   const [qty, setQty] = useState(1);
   const [sizeError, setSizeError] = useState<string>();
-  // Size Guide opens from a button just below the size selector (Fahim,
-  // 2026-11-25) — the table is hidden until the shopper asks for it.
+  // Size Guide opens from an underlined text link just below the size
+  // selector (Fahim, 2026-12-13 — not a filled button) — the table is
+  // hidden until the shopper asks for it.
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   // Share row is client-only: the page URL comes from the browser, with an
   // empty server snapshot so server rendering never sees a mismatched href.
@@ -139,7 +140,7 @@ export function ProductPurchasePanel({ product, brandName, colorId, compact, onA
             onClick={() => setSizeGuideOpen((open) => !open)}
             aria-expanded={sizeGuideOpen}
             aria-controls="product-size-guide"
-            className={buttonClasses({ variant: "primary", size: "sm" })}
+            className="text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Size Guide
           </button>

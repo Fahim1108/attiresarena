@@ -327,7 +327,7 @@ function CustomProductFields({
         <p className="aa-hint">Used when no products are picked below.</p>
       </div>
       <div className="aa-field">
-        <label htmlFor={`${entry.id}-limit`}>How many products</label>
+        <label htmlFor={`${entry.id}-limit`}>Products per page</label>
         <input
           id={`${entry.id}-limit`}
           type="number"
@@ -338,6 +338,7 @@ function CustomProductFields({
             onChange({ limit: Math.min(12, Math.max(1, Number(event.target.value) || 8)) })
           }
         />
+        <p className="aa-hint">Each page of this section shows this many products; shoppers use the page numbers below the grid to see the rest.</p>
       </div>
       <div className="aa-field aa-field--full">
         <label htmlFor={`${entry.id}-search`}>

@@ -51,14 +51,18 @@ export function toMerchandisingCandidates(products: Product[]): MerchandisingCan
     }));
 }
 
-/** Rank first, apply a soft category cap, then redistribute unused slots. No randomness. */
+/** Rank first, apply a soft category cap, then redistribute unused slots. No randomness.
+ * The limit is the caller's: it defaults to 8 (one rail), but a caller that
+ * paginates (the homepage) may ask for the whole ranked pool — the hard
+ * ceiling is 500, the same ceiling the homepage catalogue fetch uses, so a
+ * single rail never pulls an unbounded list. */
 export function selectMixedProducts(candidates: MerchandisingCandidate[], options: MerchandisingRules & {
   kind: CollectionKind;
   limit?: number;
   avoidIds?: string[];
   now?: number;
 }): Product[] {
-  const limit = Math.max(0, Math.min(8, Math.floor(options.limit ?? 8)));
+  const limit = Math.max(0, Math.min(500, Math.floor(options.limit ?? 8)));
   if (!Number.isFinite(limit) || limit === 0) return [];
   const order = new Map((options.productIds ?? []).map((id, index) => [id, index]));
   const avoid = new Set(options.avoidIds);
@@ -103,13 +107,21 @@ export function resolveLook(look: CompleteLook, candidates: MerchandisingCandida
   return products.every((p): p is Product => Boolean(p && isAvailable(p))) ? products : [];
 }
 
-export function selectHomepageCollections(sections: import("@/types").HomepageSection[], candidates: MerchandisingCandidate[]) {
+/**
+ * Picks each enabled collection section's products from the same ranked
+ * pool, avoiding repeats across sections. By default every section is
+ * capped at its own limit (8 when unset) — the rail look. Pass
+ * `{ uncapped: true }` when the caller paginates the rail itself (the
+ * homepage): each section then gets its whole ranked pool and the rail
+ * shows it page by page instead of hiding everything past the cap.
+ */
+export function selectHomepageCollections(sections: import("@/types").HomepageSection[], candidates: MerchandisingCandidate[], options?: { uncapped?: boolean }) {
   const selected = new Map<string, Product[]>();
   let previous: string[] = [];
   for (const section of sections.filter(s => s.enabled)) {
     if (!["new-arrivals", "featured", "trending", "most-popular", "best-sellers"].includes(section.type)) continue;
     const kind = section.type === "best-sellers" ? "most-popular" : section.type as CollectionKind;
-    const products = selectMixedProducts(candidates, { ...section, kind, avoidIds: previous });
+    const products = selectMixedProducts(candidates, { ...section, kind, avoidIds: previous, limit: options?.uncapped ? 500 : section.limit });
     selected.set(section.id, products);
     if (products.length) previous = products.map(p => p.id);
   }

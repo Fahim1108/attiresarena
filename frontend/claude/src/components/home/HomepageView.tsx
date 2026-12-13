@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { ShirtStyles } from "./ShirtStyles";
 import { ShopBySize } from "./ShopBySize";
 import { primaryCategoryGroups } from "@/lib/category-hierarchy";
+import { HomepageProductRail } from "./HomepageProductRail";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { resolveLook, selectHomepageCollections, type MerchandisingCandidate } from "@/lib/merchandising";
 import styles from "./MerchandisingSection.module.css";
@@ -45,11 +46,14 @@ type HomepageSettings = Pick<StorefrontSettings, "homepage" | "hero" | "promoBan
  * output is byte-identical to before.
  */
 export function HomepageView({ settings, data, widgets = [] }: { settings: HomepageSettings; data: HomepageData; widgets?: Widget[] }) {
-  const selected = selectHomepageCollections(settings.homepage, data.candidates ?? []);
+  // Uncapped: each rail gets its whole ranked pool — the rail itself
+  // paginates (Fahim, 2026-12-13), so products past the old 8-item cap
+  // are reachable on the homepage instead of hidden behind "View All".
+  const selected = selectHomepageCollections(settings.homepage, data.candidates ?? [], { uncapped: true });
   // Explicit review curation uses real imported photos; never fabricate publication dates.
   for (const section of settings.homepage) {
     const products = section.type === 'new-arrivals' ? data.newArrivals : section.type === 'featured' ? data.featured : undefined;
-    if (products?.length) selected.set(section.id, products.slice(0, section.limit ?? 8));
+    if (products?.length) selected.set(section.id, products);
   }
   // Custom product sections (admin Content → Homepage): picked products in
   // pick order, else the chosen category (incl. its sub-categories), else
@@ -79,7 +83,7 @@ export function HomepageView({ settings, data, widgets = [] }: { settings: Homep
     } else {
       picked = pool;
     }
-    selected.set(section.id, picked.slice(0, section.limit ?? 8));
+    selected.set(section.id, picked);
   }
   // Enabled-but-empty sections never render a shell: product rails with no
   // products, categories/sizes with no data, promo banners with no banners.
@@ -135,10 +139,14 @@ function SectionRenderer({ section, settings, data, products }: { section: Homep
     case "trending":
     case "most-popular":
     case "best-sellers":
+      // Paginated rail (Fahim, 2026-12-13): page numbers 1, 2, 3 below
+      // the grid, no "View All" link — the section's limit is now the
+      // page size, so page 1 is exactly the rail the homepage showed
+      // before and the rest is one tap away on the same page.
       return (
         <section className="container" aria-label={title}>
-          <SectionHeading title={title} subtitle={section.subtitle} cta={section.cta} />
-          <ProductGrid products={products} brands={data.brands} columns={4} className={styles.grid} priorityCount={0} />
+          <SectionHeading title={title} subtitle={section.subtitle} />
+          <HomepageProductRail products={products} brands={data.brands} pageSize={section.limit ?? 8} sectionId={section.id} />
         </section>
       );
     case "complete-look":
@@ -166,8 +174,8 @@ function SectionRenderer({ section, settings, data, products }: { section: Homep
     case "custom-products":
       return (
         <section className="container" aria-label={title}>
-          <SectionHeading title={title} subtitle={section.subtitle} cta={section.cta} />
-          <ProductGrid products={products} brands={data.brands} columns={4} className={styles.grid} priorityCount={0} />
+          <SectionHeading title={title} subtitle={section.subtitle} />
+          <HomepageProductRail products={products} brands={data.brands} pageSize={section.limit ?? 8} sectionId={section.id} />
         </section>
       );
     case "custom-text":
