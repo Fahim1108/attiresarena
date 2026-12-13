@@ -98,6 +98,39 @@ export function selectMixedProducts(candidates: MerchandisingCandidate[], option
   }
   return result;
 }
+/**
+ * Resolve admin-picked products for an editable built-in section (New
+ * Arrivals / Featured Picks), in pick order. Only real publications that
+ * are in stock qualify: unpublished, deleted, duplicate, already-shown
+ * (`avoidIds`), or out-of-stock picks are skipped, never substituted.
+ * At most `limit` products (admin can pick up to 24; homepage rails
+ * paginate 8 per page, collection pages show the whole list); an empty
+ * result means the section renders nothing, like any enabled-but-empty
+ * section.
+ */
+export function resolvePickedProducts(
+  productIds: string[],
+  candidates: MerchandisingCandidate[],
+  limit: number,
+  avoidIds?: ReadonlySet<string>,
+  now?: number,
+): Product[] {
+  const cap = Math.max(0, Math.min(24, Math.floor(limit)));
+  if (cap === 0 || productIds.length === 0) return [];
+  const byId = new Map(
+    eligibleCandidates(candidates, now).map((candidate) => [candidate.product.id, candidate.product]),
+  );
+  const seen = new Set<string>(avoidIds);
+  const picked: Product[] = [];
+  for (const id of productIds) {
+    if (picked.length >= cap) break;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const product = byId.get(id);
+    if (product && isAvailable(product)) picked.push(product);
+  }
+  return picked;
+}
 export function resolveLook(look: CompleteLook, candidates: MerchandisingCandidate[]): Product[] {
   if (!look.enabled || !look.image.src || look.productIds.length < 2) return [];
   const byId = new Map(eligibleCandidates(candidates).map(c => [c.product.id, c.product]));
