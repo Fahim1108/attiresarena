@@ -22,6 +22,21 @@ export const MAX_SECTION_PRODUCTS = 24;
 const builtinIds = homepageSections.map((section) => section.id);
 const builtinById = new Map(homepageSections.map((section) => [section.id, section]));
 
+/**
+ * Built-in sections the admin can hand-pick products for (New Arrivals /
+ * Featured Picks). Every other built-in section keeps its automatic
+ * content; its `productIds` must stay empty. The admin form renders the
+ * product picker only for these ids.
+ */
+export const EDITABLE_BUILTIN_SECTION_IDS: ReadonlySet<string> = new Set([
+  "new-arrivals",
+  "featured",
+]);
+
+export function builtinSectionIsEditable(id: string): boolean {
+  return EDITABLE_BUILTIN_SECTION_IDS.has(id);
+}
+
 const sectionId = z
   .string()
   .trim()
@@ -42,6 +57,13 @@ export const BUILTIN_SECTION_SCHEMA = z.object({
   kind: z.literal("builtin"),
   id: sectionId,
   enabled: z.boolean(),
+  /**
+   * Admin-picked products for an editable built-in section, in pick order.
+   * Empty (the default, and what old stored layouts parse to) means the
+   * section keeps its automatic picks. Non-empty values are only valid
+   * for the editable built-in ids (enforced in the superRefine below).
+   */
+  productIds: z.array(z.string().trim().min(1).max(80)).max(MAX_SECTION_PRODUCTS).default([]),
 });
 
 export const CUSTOM_PRODUCT_SECTION_SCHEMA = z.object({
@@ -101,6 +123,15 @@ export const HOMEPAGE_SECTIONS_SCHEMA = z
       if (section.kind === "builtin" && !builtinById.has(section.id)) {
         ctx.addIssue({ code: "custom", message: `Unknown homepage section: ${section.id}.` });
       }
+      if (section.kind === "builtin" && section.productIds.length > 0 && !builtinSectionIsEditable(section.id)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Only ${[...EDITABLE_BUILTIN_SECTION_IDS].map((id) => builtinSectionLabel(id)).join(" and ")} can have picked products.`,
+        });
+      }
+      if (section.kind === "builtin" && new Set(section.productIds).size !== section.productIds.length) {
+        ctx.addIssue({ code: "custom", message: "A product can be picked only once per section." });
+      }
       if (section.kind !== "builtin" && builtinById.has(section.id)) {
         ctx.addIssue({ code: "custom", message: `Section id ${section.id} is already used.` });
       }
@@ -129,6 +160,7 @@ export function defaultHomepageSectionsConfig(): HomepageSectionsConfig {
       kind: "builtin" as const,
       id: section.id,
       enabled: section.enabled,
+      productIds: [],
     })),
   };
 }
@@ -144,7 +176,7 @@ export function parseHomepageSectionsConfig(value: unknown): HomepageSectionsCon
   const present = new Set(parsed.data.sections.map((section) => section.id));
   const missing = homepageSections
     .filter((section) => !present.has(section.id))
-    .map((section) => ({ kind: "builtin" as const, id: section.id, enabled: section.enabled }));
+    .map((section) => ({ kind: "builtin" as const, id: section.id, enabled: section.enabled, productIds: [] as string[] }));
   const sections = [...parsed.data.sections, ...missing].slice(0, MAX_HOMEPAGE_SECTIONS);
   return { version: 1, sections };
 }
@@ -161,7 +193,19 @@ export function resolveHomepageSections(value: unknown): HomepageSection[] {
   for (const entry of config.sections) {
     if (entry.kind === "builtin") {
       const base = builtinById.get(entry.id);
-      if (base) resolved.push({ ...base, enabled: entry.enabled });
+      if (!base) continue;
+      // Admin picks replace the config's ids (including Featured Picks'
+      // preview curation ids) and are flagged as picks, so the storefront
+      // can tell them apart from automatic picks. Empty picks keep the
+      // config exactly as-is, so old layouts and the design preview are
+      // unchanged.
+      resolved.push({
+        ...base,
+        enabled: entry.enabled,
+        ...(entry.productIds.length > 0
+          ? { productIds: entry.productIds, pickedProductIds: entry.productIds }
+          : {}),
+      });
     } else if (entry.kind === "custom-products") {
       resolved.push({
         id: entry.id,
