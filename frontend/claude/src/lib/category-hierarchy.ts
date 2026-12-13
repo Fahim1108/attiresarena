@@ -13,8 +13,12 @@ import type { Category, NavItem } from "@/types";
  * UI. A real parent_id in the DB always wins over this mapping (see
  * mergeDbCategories in lib/store-settings.ts).
  *
- * Matching is by slug first, with the display name as a fallback, so a
- * renamed slug does not silently drop a sub-category.
+ * Matching is by slug first, with the display name as a fallback
+ * ONLY for rows whose slug is a generated placeholder (see
+ * slugIdentifiesCategory) — a real slug always wins over the name,
+ * so a new category that merely shares a canonical type's name is
+ * never mistaken for that type. A renamed slug does not silently
+ * drop a sub-category.
  */
 export const SHIRT_PARENT_SLUG = "shirts";
 export const SHIRT_PARENT_ID = "cat-shirts";
@@ -45,16 +49,11 @@ export const SHIRT_SUBCATEGORY_SLUGS = [
   "check-shirt",
 ] as const;
 
-const SHIRT_SUBCATEGORY_NAMES = new Set([
-  "casual shirt",
-  "formal shirt",
-  "denim shirt",
-  "check shirt",
-]);
-
 /**
  * Canonical shirt-type key for a category, or null when it is not a
- * shirt sub-category. Slug is tried first, display name second.
+ * shirt sub-category. Slug is tried first; display name second
+ * ONLY when the slug is a generated placeholder (see
+ * slugIdentifiesCategory) — a real slug always wins over the name.
  *
  * Normalization matters because the STAGING rows are messy (verified
  * 2026-11-20 via published_categories()): besides the three proper
@@ -98,11 +97,32 @@ export function canonicalShirtSubcategory(key: ShirtSubKey) {
   return SHIRT_SUBCATEGORY_INFO.find((info) => info.key === key) ?? null;
 }
 
+/**
+ * A slug identifies its category when it is a real slug the admin
+ * chose, not a generated placeholder. The staging rows carry
+ * "staging-category-<uuid>" slugs that say nothing about the
+ * category — those are the ONLY rows the display name may classify
+ * (see shirtSubKey). A new category whose slug is real but whose
+ * name collides with a canonical shirt type (live 2026-12-13: a new
+ * PRIMARY "Denim shirt", slug denim-shirt-test) must not be
+ * mistaken for that shirt secondary: its slug already says it is
+ * something else.
+ */
+function slugIdentifiesCategory(category: { slug: string }): boolean {
+  const slug = category.slug.trim().toLowerCase();
+  return slug !== "" && !slug.startsWith("staging-");
+}
+
 export function shirtSubKey(category: {
   slug: string;
   name: string;
 }): ShirtSubKey | null {
-  for (const value of [category.slug, category.name]) {
+  // The slug is the identity when it has one; the name is only a
+  // rescue for rows whose slug is a generated placeholder.
+  const values = slugIdentifiesCategory(category)
+    ? [category.slug]
+    : [category.slug, category.name];
+  for (const value of values) {
     const normalized = value
       .trim()
       .toLowerCase()
@@ -125,8 +145,7 @@ export function isShirtSubcategory(category: {
   return (
     (SHIRT_SUBCATEGORY_SLUGS as readonly string[]).includes(
       category.slug.trim().toLowerCase(),
-    ) || SHIRT_SUBCATEGORY_NAMES.has(category.name.trim().toLowerCase())
-    || shirtSubKey(category) !== null
+    ) || shirtSubKey(category) !== null
   );
 }
 
@@ -213,17 +232,55 @@ export function twoLevelCategories(
 }
 
 /**
- * Secondary categories of one primary, in list order. Shirts keeps
- * its canonical deduped list; every other primary uses its real DB
- * children. A secondary (or legacy third-level row) has no
- * secondaries of its own — there is no third level any more.
+ * A category whose page lists products (rather than "Coming Soon"):
+ * Shirts itself, any canonical shirt sub-category, and any secondary
+ * parented under Shirts — including secondaries added in admin after
+ * the canonical four (e.g. "Oxford shirt", hide/visible fix
+ * 2026-12-13). A secondary under any other primary lists no products
+ * by design: its page stays "Coming Soon" while the category itself
+ * still shows in nav and chips. "Visible" (the category exists in
+ * nav/chips/tiles) and "lists products" are separate: this answers
+ * only the second question.
+ */
+export function isProductListingCategory(category: Category): boolean {
+  return (
+    category.slug === SHIRT_PARENT_SLUG ||
+    isShirtSubcategory(category) ||
+    (category.parentId ?? null) === SHIRT_PARENT_ID
+  );
+}
+
+/**
+ * Secondary categories of one primary, in list order. Shirts returns
+ * its canonical deduped list first, then any non-canonical child
+ * added in admin (e.g. "Oxford shirt") in list order — a new
+ * secondary is first-class, not invisible (hide/visible fix
+ * 2026-12-13). Every other primary uses its real DB children. A
+ * secondary (or legacy third-level row) has no secondaries of its
+ * own — there is no third level any more.
  */
 export function secondaryCategories(
   categories: readonly Category[],
   primary: Category,
 ): Category[] {
   if (primary.slug === SHIRT_PARENT_SLUG) {
-    return shirtSubcategories(categories);
+    // Canonical types first, deduped by key so messy staging rows
+    // collapse to one chip per type; then non-canonical children
+    // (already canonical by key are skipped — they are in the list
+    // above with the canonical slug/name).
+    const seen = new Set<string>();
+    const out: Category[] = [];
+    for (const row of shirtSubcategories(categories)) {
+      seen.add(row.id);
+      out.push(row);
+    }
+    for (const child of childCategories(categories, primary.id)) {
+      if (shirtSubKey(child) !== null) continue;
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      out.push(child);
+    }
+    return out;
   }
   if (!isPrimaryCategory(primary)) return [];
   return childCategories(categories, primary.id).filter(
@@ -255,21 +312,26 @@ export function primaryCategoryGroups(
  * page has no sub-options. Client feedback 2026-11-24 item 3: the
  * rule is generic, not shirts-only — inside ANY primary's page its
  * secondaries appear as sub-options (Shirts → All Shirts, Casual,
- * Formal, Check; Sneakers → White Sneakers, Black Sneakers), and on
- * a secondary's own page its parent ("All <Parent>") leads back
- * alongside its siblings. Shirts keeps its canonical deduped list
- * (messy staging rows collapse to one chip per type); every other
- * category uses its real DB children by parentId.
+ * Formal, Check, plus any secondary added in admin; Sneakers → White
+ * Sneakers, Black Sneakers), and on a secondary's own page its parent
+ * ("All <Parent>") leads back alongside its siblings. Shirts keeps
+ * its canonical deduped list first (messy staging rows collapse to
+ * one chip per type); every other category uses its real DB children
+ * by parentId.
  */
 export function subcategoryChipGroup(
   category: Category,
   categories: readonly Category[],
 ): { parent: Category; items: Category[] } | null {
   if (category.slug === SHIRT_PARENT_SLUG || isShirtSubcategory(category)) {
-    const parent =
-      categories.find((c) => c.slug === SHIRT_PARENT_SLUG) ?? category;
-    const items = shirtSubcategories(categories);
-    return items.length > 0 ? { parent, items } : null;
+    const parent = categories.find((c) => c.slug === SHIRT_PARENT_SLUG);
+    // Shirts itself may be absent (hidden) while a sub-category page
+    // is visited directly: fall back to the canonical list so the
+    // chips still render, with the visited category as the parent.
+    const items = parent
+      ? secondaryCategories(categories, parent)
+      : shirtSubcategories(categories);
+    return items.length > 0 ? { parent: parent ?? category, items } : null;
   }
   // Two levels only: a primary shows its secondaries; a secondary
   // shows its parent + siblings. A legacy third-level row gets no

@@ -1,6 +1,6 @@
 import { canonicalSize, publishedAvailable, SHIRT_CLASSIFICATIONS } from "./catalogue-dimensions";
 import { selectableStock } from "./product";
-import { isShirtSubcategory, shirtSubKey } from "./category-hierarchy";
+import { isProductListingCategory, isShirtSubcategory, shirtSubKey } from "./category-hierarchy";
 import type { Brand, CatalogFacets, Category, Paginated, Product, ProductQuery, SortOption } from "@/types";
 
 export const DEFAULT_PAGE_SIZE = 12;
@@ -111,11 +111,16 @@ function matchesSingleCategory(p: Product, category: Category, categories: Categ
   }
   const ownersCategory = categories.find((c) => c.id === p.categoryId);
   if (!ownersCategory) return true;
-  if (isShirtSubcategory(ownersCategory)) return true;
+  // Hide/visible fix 2026-12-13: a product belongs under Shirts when
+  // its category is Shirts or ANY secondary under Shirts — not just
+  // the four canonical types. A secondary added in admin (e.g.
+  // "Oxford shirt") is a Shirts secondary by parentId, so its
+  // products list on /category/shirts exactly like a Casual product.
+  if (isProductListingCategory(ownersCategory)) return true;
   const secondaryCategory = p.secondaryCategoryId
     ? categories.find((c) => c.id === p.secondaryCategoryId)
     : undefined;
-  return secondaryCategory !== undefined && isShirtSubcategory(secondaryCategory);
+  return secondaryCategory !== undefined && isProductListingCategory(secondaryCategory);
 }
 
 function matchesCategories(p: Product, catIds: readonly (string | undefined)[] | undefined, categories: Category[]): boolean {
