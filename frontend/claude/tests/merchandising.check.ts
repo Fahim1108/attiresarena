@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mockProducts } from "@/mocks/products";
 import { homepageSections } from "@/config/homepage";
-import { eligibleCandidates, resolveLook, selectHomepageCollections, selectMixedProducts, type MerchandisingCandidate } from "@/lib/merchandising";
+import { eligibleCandidates, resolveLook, resolvePickedProducts, selectHomepageCollections, selectMixedProducts, type MerchandisingCandidate } from "@/lib/merchandising";
 const now = Date.parse("2026-10-25T00:00:00Z");
 const candidates: MerchandisingCandidate[] = mockProducts.map(product => ({ product, status: "published", publishedAt: product.createdAt }));
 function fixture(index: number) {
@@ -71,5 +71,28 @@ describe("mixed-category merchandising", () => {
     expect(resolveLook({ ...look, productIds: ["p001", "p001"] }, candidates)).toEqual([]);
     const unavailable = candidates.map(c => ({ ...c, product: { ...c.product, variants: [] } }));
     expect(resolveLook(look, unavailable)).toEqual([]);
+  });
+});
+
+describe("admin-picked built-in sections", () => {
+  it("returns picked products in pick order, skipping missing and duplicate picks", () => {
+    expect(ids(resolvePickedProducts(["p002", "missing", "p001", "p002"], candidates, 8, undefined, now))).toEqual(["p002", "p001"]);
+  });
+  it("filters out unpublished, out-of-stock and future picks", () => {
+    const unavailable = { ...fixture(0), product: { ...fixture(0).product, variants: fixture(0).product.variants.map(v => ({ ...v, stock: 0 })) } };
+    const draft = { ...fixture(2), status: "draft" as const };
+    const future = { ...fixture(3), publishedAt: "2027-01-01" };
+    expect(ids(resolvePickedProducts(["p001", "p003", "p004", "p002"], [unavailable, fixture(1), draft, future], 8, undefined, now))).toEqual(["p002"]);
+  });
+  it("respects the rail limit and the already-shown set", () => {
+    expect(ids(resolvePickedProducts(["p001", "p002", "p003"], candidates, 2, undefined, now))).toEqual(["p001", "p002"]);
+    expect(ids(resolvePickedProducts(["p001", "p002", "p003"], candidates, 8, new Set(["p001", "p003"]), now))).toEqual(["p002"]);
+    expect(resolvePickedProducts([], candidates, 8, undefined, now)).toEqual([]);
+    expect(resolvePickedProducts(["p001"], candidates, 0, undefined, now)).toEqual([]);
+  });
+  it("returns more than 8 picks when the rail paginates (admin can pick up to 24)", () => {
+    const ten = eligibleCandidates(candidates, now).slice(0, 10).map((candidate) => candidate.product.id);
+    expect(ten).toHaveLength(10);
+    expect(ids(resolvePickedProducts(ten, candidates, 24, undefined, now))).toEqual(ten);
   });
 });
