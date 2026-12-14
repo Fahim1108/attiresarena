@@ -5,12 +5,13 @@
  * (admin "How many products", default 8) — page 1 is exactly the rail
  * the homepage showed before, pages 2+ reveal the rest.
  *
- * Mobile exception (Fahim, 2026-12-14): on a phone the rail shows 4
- * per page, because the grid CSS hides items 5+ below 768px — with 8
- * per page, products 5-8 and 13-16 were unreachable on a phone. The
- * pager is always computed from the ACTIVE page size (see
- * effectiveRailPageSize), so 16 products are 4 pages of 4 on mobile
- * and 2 pages of 8 on desktop, and no product is hidden anywhere.
+ * 8 per page on every device (Fahim, 2026-12-14, superseding the
+ * same-day mobile-4 rule): the grid CSS no longer hides items 5+
+ * below 768px, so a phone shows all 8 products of a page and the
+ * rest sit on pages 2+. The pager is computed from the effective
+ * page size (see effectiveRailPageSize), so 16 products are 2 pages
+ * of 8 on mobile and on desktop alike, and no product is hidden
+ * anywhere.
  */
 
 /** How many pages a list needs at this page size (at least 1). */
@@ -20,16 +21,13 @@ export function totalPagesFor(total: number, pageSize: number): number {
 }
 
 /**
- * The page size a rail actually uses. On a phone it is 4 (the grid
- * CSS hides items 5+ below 768px, so a larger mobile page would hide
- * products); on desktop it is the section's admin limit. The admin
- * limit still caps the mobile size, so a limit of 2 stays 2 per page
- * everywhere. The pager must be computed from this value, never from
- * the raw limit, or pages would disagree with what is rendered.
+ * The page size a rail actually uses: the section's admin limit
+ * (default 8) on every device — phone and desktop alike. The pager
+ * must be computed from this value, never from the raw limit, or
+ * pages would disagree with what is rendered.
  */
-export function effectiveRailPageSize(isMobile: boolean, limit: number): number {
-  const size = Math.max(1, Math.floor(limit) || 8);
-  return isMobile ? Math.min(4, size) : size;
+export function effectiveRailPageSize(limit: number): number {
+  return Math.max(1, Math.floor(limit) || 8);
 }
 
 /** The items on one 1-based page, in order. Out-of-range pages clamp. */

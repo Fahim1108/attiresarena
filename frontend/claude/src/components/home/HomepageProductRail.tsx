@@ -3,7 +3,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import { useIsMobile } from "@/design-system/use-is-mobile";
 import { cn } from "@/lib/cn";
 import { effectiveRailPageSize, pageItems, paginationPages, totalPagesFor } from "@/lib/homepage-pagination";
 import type { Brand, Product } from "@/types";
@@ -17,14 +16,14 @@ import styles from "./MerchandisingSection.module.css";
  * reveal the rest of the section. Each rail keeps its own page, so
  * turning a page in New Arrivals never moves Featured.
  *
- * Mobile page size is 4 (Fahim, 2026-12-14): the grid CSS hides items
- * 5+ below 768px, so 8 per page left products 5-8 and 13-16
- * unreachable on a phone. With 4 per mobile page the CSS hides
- * nothing, and the pager is computed from the ACTIVE page size, so
- * 16 products are 4 pages of 4 on a phone and 2 pages of 8 on
- * desktop. Resizing re-computes the pages and the current page is
- * clamped, so the rail never sits on a page that no longer exists —
- * no blank page, no lost products.
+ * Page size is 8 on every device (Fahim, 2026-12-14, superseding the
+ * same-day mobile-4 rule): the grid CSS no longer hides items 5+
+ * below 768px, so a phone shows all 8 products of a page and the
+ * rest sit on pages 2+. The pager is computed from the effective
+ * page size, so 16 products are 2 pages of 8 on a phone and on
+ * desktop alike. Resizing changes nothing — the page count is the
+ * same at every viewport, so the rail never sits on a page that no
+ * longer exists — no blank page, no lost products.
  *
  * Server-rendered by the homepage with the section's full product list;
  * only the current page's grid is rendered, the rest stays in props.
@@ -41,11 +40,10 @@ export function HomepageProductRail({
   pageSize: number;
   sectionId: string;
 }) {
-  // Effective page size follows the viewport: 4 on a phone, the
-  // section limit on desktop. The pager is computed from this size,
-  // never from the raw limit, so page numbers always match the grid.
-  const isMobile = useIsMobile();
-  const size = effectiveRailPageSize(isMobile, pageSize);
+  // Effective page size is the section limit on every device (8 by
+  // default). The pager is computed from this size, never from the
+  // raw limit, so page numbers always match the grid.
+  const size = effectiveRailPageSize(pageSize);
   const totalPages = totalPagesFor(products.length, size);
   const [page, setPage] = useState(1);
   // Clamped on every render: if the pool shrinks (e.g. admin edits the
