@@ -7,7 +7,7 @@ import type { Category } from "@/types";
 export function CategoryCard({ category, variant = "tile", productCount }: { category: Category; variant?: "tile" | "circle" | "feature"; productCount?: number }) {
   if (variant === "circle") {
     return (
-      <Link href={`/category/${category.slug}`} className="aa-press group flex flex-col items-center gap-2 text-center">
+      <Link prefetch={false} href={`/category/${category.slug}`} className="aa-press group flex flex-col items-center gap-2 text-center">
         <span className="relative h-[68px] w-[68px] overflow-hidden rounded-full border border-line bg-[#F4F2F0] transition-colors group-hover:border-primary/50 sm:h-20 sm:w-20">
           {/* alt="" is intentional: the link's visible text names the category, so a descriptive alt would be announced redundantly. */}
           <SmartImage src={category.image.src} alt="" fill sizes="80px" className="object-cover transition-transform duration-[var(--motion-slow)] ease-out group-hover:scale-[1.03]" />
@@ -23,7 +23,7 @@ export function CategoryCard({ category, variant = "tile", productCount }: { cat
   // homepage showed photos. Circle/tile variants keep the illustration.
   const featureImage = category.thumbnail ?? category.image;
   return (
-    <Link href={`/category/${category.slug}`} className="aa-press group block">
+    <Link prefetch={false} href={`/category/${category.slug}`} className="aa-press group block">
       <div className={cn("relative overflow-hidden rounded-card bg-[#F4F2F0]", variant === "feature" ? "aspect-[4/5]" : "aspect-[8/9]")}>
         {/* alt="" is intentional: the link's visible text names the category (overlay/caption), so a descriptive alt would be announced redundantly. */}
         <SmartImage src={(variant === "feature" ? featureImage : category.image).src} alt="" fill sizes="(min-width:1024px) 16vw, 33vw" className="object-cover transition-transform duration-[var(--motion-slow)] ease-out group-hover:scale-[1.03]" />
