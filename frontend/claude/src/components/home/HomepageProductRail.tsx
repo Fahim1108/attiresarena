@@ -3,8 +3,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { ProductGrid } from "@/components/product/ProductGrid";
+import { useIsMobile } from "@/design-system/use-is-mobile";
 import { cn } from "@/lib/cn";
-import { pageItems, paginationPages, totalPagesFor } from "@/lib/homepage-pagination";
+import { effectiveRailPageSize, pageItems, paginationPages, totalPagesFor } from "@/lib/homepage-pagination";
 import type { Brand, Product } from "@/types";
 import styles from "./MerchandisingSection.module.css";
 
@@ -15,6 +16,15 @@ import styles from "./MerchandisingSection.module.css";
  * the homepage showed before (same products, same order); pages 2+
  * reveal the rest of the section. Each rail keeps its own page, so
  * turning a page in New Arrivals never moves Featured.
+ *
+ * Mobile page size is 4 (Fahim, 2026-12-14): the grid CSS hides items
+ * 5+ below 768px, so 8 per page left products 5-8 and 13-16
+ * unreachable on a phone. With 4 per mobile page the CSS hides
+ * nothing, and the pager is computed from the ACTIVE page size, so
+ * 16 products are 4 pages of 4 on a phone and 2 pages of 8 on
+ * desktop. Resizing re-computes the pages and the current page is
+ * clamped, so the rail never sits on a page that no longer exists —
+ * no blank page, no lost products.
  *
  * Server-rendered by the homepage with the section's full product list;
  * only the current page's grid is rendered, the rest stays in props.
@@ -31,11 +41,17 @@ export function HomepageProductRail({
   pageSize: number;
   sectionId: string;
 }) {
-  const size = Math.max(1, Math.floor(pageSize) || 8);
+  // Effective page size follows the viewport: 4 on a phone, the
+  // section limit on desktop. The pager is computed from this size,
+  // never from the raw limit, so page numbers always match the grid.
+  const isMobile = useIsMobile();
+  const size = effectiveRailPageSize(isMobile, pageSize);
   const totalPages = totalPagesFor(products.length, size);
   const [page, setPage] = useState(1);
   // Clamped on every render: if the pool shrinks (e.g. admin edits the
-  // section) the rail never sits on a page that no longer exists.
+  // section) or the viewport crosses the mobile breakpoint and the
+  // page count drops, the rail never sits on a page that no longer
+  // exists — it lands on the last valid page instead, never blank.
   const current = Math.min(page, totalPages);
   const railRef = useRef<HTMLDivElement>(null);
 
