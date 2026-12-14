@@ -68,7 +68,7 @@ export function CatalogView({ title, description, breadcrumbs, query, result, br
             {subcategories.map((s) => {
               const active = s.slug === currentSubcategory;
               return (
-                <Link
+                <Link prefetch={false}
                   key={s.slug}
                   href={`/category/${s.slug}`}
                   aria-current={active ? "page" : undefined}
