@@ -13,7 +13,7 @@ export function ShirtStyles({products=[],query}:{products?:Product[];query?:Prod
  // Shirt links compose onto the current filters/sort/search instead of dropping them.
  const hrefFor=(slug:string)=>catalogHref('/shop',applyCatalogPatch(query??{},{shirtType:slug}));
  return <nav aria-label="Shirt styles" className="my-5 flex flex-wrap gap-2">
-  {types.map(([,slug,label])=><Link key={slug} href={hrefFor(slug)} className={style}>{label}</Link>)}
-  {winter&&<Link href="/collections/winter" className={style}>Winter</Link>}
+  {types.map(([,slug,label])=><Link prefetch={false} key={slug} href={hrefFor(slug)} className={style}>{label}</Link>)}
+  {winter&&<Link prefetch={false} href="/collections/winter" className={style}>Winter</Link>}
  </nav>;
 }

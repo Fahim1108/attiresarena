@@ -32,7 +32,7 @@ function Slide({ banner, active, priority, uppercase, intro }: { banner: Banner;
         </Heading>
         {banner.subtitle && <p className={cn("mt-4 max-w-sm text-sm opacity-90 sm:text-base lg:text-lg", enter(intro, 1).className)} style={enter(intro, 1).style}>{banner.subtitle}</p>}
         {banner.cta && (
-          <Link href={banner.cta.href} tabIndex={active ? 0 : -1} style={enter(intro, 2).style} className={`aa-press group/cta mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-control bg-primary px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white shadow-lift transition-colors duration-300 hover:bg-primary-dark sm:h-12 sm:px-7 ${enter(intro, 2).className}`}>
+          <Link prefetch={false} href={banner.cta.href} tabIndex={active ? 0 : -1} style={enter(intro, 2).style} className={`aa-press group/cta mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-control bg-primary px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white shadow-lift transition-colors duration-300 hover:bg-primary-dark sm:h-12 sm:px-7 ${enter(intro, 2).className}`}>
             {banner.cta.label} <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover/cta:translate-x-[5px]" aria-hidden />
           </Link>
         )}
@@ -89,7 +89,7 @@ function MobileEditorialSlide({ banner, active, priority, logoSrc, intro }: { ba
           </p>
         )}
         {banner.cta && (
-          <Link href={banner.cta.href} tabIndex={active ? 0 : -1} style={enter(intro, 2).style} className={`${enter(intro, 2).className} aa-press group/cta mt-[4%] inline-flex h-11 w-fit items-center gap-1 rounded-full bg-primary px-[min(4vw,20px)] text-[min(3.2vw,14px)] sm:h-[clamp(44px,3.4vw,50px)] sm:gap-2 sm:px-7 sm:text-[clamp(14px,1.25vw,18px)] font-medium text-white shadow-lift transition-colors duration-300 hover:bg-primary-dark`}>
+          <Link prefetch={false} href={banner.cta.href} tabIndex={active ? 0 : -1} style={enter(intro, 2).style} className={`${enter(intro, 2).className} aa-press group/cta mt-[4%] inline-flex h-11 w-fit items-center gap-1 rounded-full bg-primary px-[min(4vw,20px)] text-[min(3.2vw,14px)] sm:h-[clamp(44px,3.4vw,50px)] sm:gap-2 sm:px-7 sm:text-[clamp(14px,1.25vw,18px)] font-medium text-white shadow-lift transition-colors duration-300 hover:bg-primary-dark`}>
             {banner.cta.label} <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover/cta:translate-x-[5px]" aria-hidden />
           </Link>
         )}
@@ -117,7 +117,7 @@ function SideTile({ banner }: { banner: Banner }) {
     return <article className="relative block overflow-hidden rounded-card bg-[#EDE8E2]">{content}</article>;
   }
   return (
-    <Link href={href} className="group relative block overflow-hidden rounded-card bg-[#EDE8E2]">
+    <Link prefetch={false} href={href} className="group relative block overflow-hidden rounded-card bg-[#EDE8E2]">
       {content}
     </Link>
   );
