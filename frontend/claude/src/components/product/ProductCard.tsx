@@ -2,6 +2,7 @@
 
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Badge, Price, Rating, SmartImage } from "@/components/ui";
 import { useStorefront } from "@/context/StorefrontContext";
 import { cn } from "@/lib/cn";
@@ -46,21 +47,27 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
   const images = imagesForColor(product, colorId);
   const main = images[0];
   const hover = images[1];
+  /** Rate-limit fix (2026-12-14): the second (hover) photo loads only after a
+   * real hover/focus, so phones — which never hover — never download it. Once
+   * loaded it stays loaded; the main photo only fades out once the hover photo
+   * is ready, so the first hover never flashes an empty frame. */
+  const [hoverActive, setHoverActive] = useState(false);
+  const [hoverReady, setHoverReady] = useState(false);
   const off = discountPercent(product.price, product.compareAtPrice);
   const soldOut = !product.reviewOnly && selectableStock(product) === 0;
   const href = `/product/${product.slug}${colorId && colorId !== product.colors[0]?.id ? `?color=${colorId}` : ""}`;
 
   return (
-    <article className={cn("aa-product-card group relative", className)}>
+    <article className={cn("aa-product-card group relative", className)} onMouseEnter={() => setHoverActive(true)} onFocus={() => setHoverActive(true)}>
       <div className={cn("relative overflow-hidden rounded-card", cfg.imageAspect === "portrait" ? "aspect-[4/5] sm:aspect-[3/4]" : cfg.imageAspect === "landscape" ? "aspect-[4/3]" : "aspect-square")} style={{ backgroundColor: cfg.imageBackground }}>
         {/* The image link duplicates the product-name link below; hide it from keyboard and assistive tech so each card has a single tab stop. */}
         {/* Phones: the photo fills the frame with object-cover (no letterbox bars) in a 4:5 frame — shorter than the 3:5 frame, which left tall empty bars above/below near-square photos. 4:5 sits between the real photo ratios (near-square ~1.06 and portrait 3:4), so cover crops least on both. From sm up the frame is 3:4 with object-contain, unchanged. */}
-        <Link href={href} tabIndex={-1} aria-hidden className="aa-press absolute inset-0">
+        <Link prefetch={false} href={href} tabIndex={-1} aria-hidden className="aa-press absolute inset-0">
           {/* Hover (pointer devices only): gentle 1.05 zoom + cross-fade to the secondary image. */}
           <span className="aa-product-photo absolute inset-0">
             {/* Card slots are small: ask the delivery route for the 640px variant instead of the original upload (product page keeps full size). */}
-            {main && <SmartImage src={productCardImageSrc(main.src)} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-cover sm:object-contain", product.reviewOnly && "bg-white", hover && "[@media(hover:hover)]:group-hover:opacity-0")} />}
-            {hover && <SmartImage src={productCardImageSrc(hover.src)} alt="" fill sizes={sizes} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
+            {main && <SmartImage src={productCardImageSrc(main.src)} alt={main.alt} fill priority={priority} sizes={sizes} className={cn("aa-product-secondary object-cover sm:object-contain", product.reviewOnly && "bg-white", hover && hoverReady && "[@media(hover:hover)]:group-hover:opacity-0")} />}
+            {hover && hoverActive && <SmartImage src={productCardImageSrc(hover.src)} alt="" fill sizes={sizes} onLoad={() => setHoverReady(true)} className="aa-product-secondary object-cover opacity-0 sm:object-contain [@media(hover:hover)]:group-hover:opacity-100" />}
           </span>
         </Link>
         {/* Sold out: light blur over the whole photo with STOCK OUT across the middle (Fahim, 2026-12-03). pointer-events-none keeps the card link clickable; the size badge stays above it. */}
@@ -89,7 +96,7 @@ export function ProductCard({ product, brandName, priority, sizes = "(min-width:
         {cfg.showBrand && brandName && <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">{brandName}</p>}
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 flex-1 line-clamp-1 text-sm text-ink sm:text-[15px]">
-            <Link href={href} title={product.name} className="hover:text-primary">
+            <Link prefetch={false} href={href} title={product.name} className="hover:text-primary">
               {product.name}
             </Link>
           </h3>
