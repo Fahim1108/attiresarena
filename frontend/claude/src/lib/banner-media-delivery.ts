@@ -47,8 +47,8 @@ import { BANNER_STORAGE_PATH_PATTERN } from "@/lib/store-settings";
 /** Stable server-log prefix for delivery failures (path + reason only). */
 export const BANNER_MEDIA_DIAGNOSTIC_PREFIX = "[attiresarena:banner-media]";
 
-/** Success cache bound: a holder of a direct URL may receive a cached copy for at most 60s after a banner is hidden. No stale-while-revalidate. */
-const SUCCESS_CACHE_CONTROL = "public, max-age=60";
+/** Success cache bound: files are UUID-named (a replacement upload gets a new URL), so a cached copy may be served for up to 24h; a holder of a direct URL may still receive the old bytes for at most 24h after a banner is hidden. No stale-while-revalidate. Rate-limit fix 2026-12-14: was 60s — every repeat visit re-downloaded every photo. */
+const SUCCESS_CACHE_CONTROL = "public, max-age=86400";
 
 const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
   jpg: "image/jpeg",

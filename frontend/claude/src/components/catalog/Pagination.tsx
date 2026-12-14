@@ -39,7 +39,7 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
           <ChevronLeft className="h-4 w-4" aria-hidden />
         </span>
       ) : (
-        <Link href={hrefFor(page - 1)} scroll={false} onClick={scrollTop} className={cn(btn, "border-[#8f8985]")} aria-label="Previous page">
+        <Link prefetch={false} href={hrefFor(page - 1)} scroll={false} onClick={scrollTop} className={cn(btn, "border-[#8f8985]")} aria-label="Previous page">
           <ChevronLeft className="h-4 w-4" aria-hidden />
         </Link>
       )}
@@ -51,7 +51,7 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
             {p}
           </span>
         ) : (
-          <Link key={p} href={hrefFor(p)} scroll={false} onClick={scrollTop} className={cn(btn, "border-[#8f8985] text-ink hover:border-primary")}>
+          <Link prefetch={false} key={p} href={hrefFor(p)} scroll={false} onClick={scrollTop} className={cn(btn, "border-[#8f8985] text-ink hover:border-primary")}>
             {p}
           </Link>
         ),
@@ -61,7 +61,7 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
           <ChevronRight className="h-4 w-4" aria-hidden />
         </span>
       ) : (
-        <Link href={hrefFor(page + 1)} scroll={false} onClick={scrollTop} className={cn(btn, "border-[#8f8985]")} aria-label="Next page">
+        <Link prefetch={false} href={hrefFor(page + 1)} scroll={false} onClick={scrollTop} className={cn(btn, "border-[#8f8985]")} aria-label="Next page">
           <ChevronRight className="h-4 w-4" aria-hidden />
         </Link>
       )}

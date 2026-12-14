@@ -38,7 +38,7 @@ export function CustomerMenu({ signedIn = false, displayName }: { signedIn?: boo
       <User size={22} strokeWidth={1.5} aria-hidden /><span className="hidden max-w-[88px] truncate text-xs lg:block">{signedIn && firstName ? firstName : 'Account'}</span>
     </summary>
     <nav aria-label="Customer account" className="absolute right-0 top-full z-50 mt-2 w-48 animate-dropdown-in rounded-lg border border-line bg-white p-2 shadow-lift">
-      {links.map(([label, href]) => <Link key={href} href={href} onClick={e => e.currentTarget.closest('details')?.removeAttribute('open')} className="block rounded px-3 py-2.5 text-sm hover:bg-selected hover:text-primary">{label}</Link>)}
+      {links.map(([label, href]) => <Link prefetch={false} key={href} href={href} onClick={e => e.currentTarget.closest('details')?.removeAttribute('open')} className="block rounded px-3 py-2.5 text-sm hover:bg-selected hover:text-primary">{label}</Link>)}
       {signedIn && (
         <form action={signOutCustomer}>
           <button type="submit" className="block w-full cursor-pointer rounded px-3 py-2.5 text-left text-sm hover:bg-selected hover:text-primary">

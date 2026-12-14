@@ -68,7 +68,7 @@ interface ButtonLinkProps {
 
 export function ButtonLink({ href, variant, size, fullWidth, className, children, leftIcon, rightIcon, onClick }: ButtonLinkProps) {
   return (
-    <Link href={href} onClick={onClick} className={buttonClasses({ variant, size, fullWidth, className })}>
+    <Link prefetch={false} href={href} onClick={onClick} className={buttonClasses({ variant, size, fullWidth, className })}>
       {leftIcon && <span aria-hidden="true" className="inline-flex shrink-0">{leftIcon}</span>}
       {children}
       {rightIcon && <ArrowSlot>{rightIcon}</ArrowSlot>}

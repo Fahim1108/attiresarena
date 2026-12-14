@@ -43,7 +43,7 @@ export function MobileBottomNav() {
                   {content}
                 </button>
               ) : (
-                <Link href={href} className={cls} aria-current={active ? "page" : undefined}>
+                <Link prefetch={false} href={href} className={cls} aria-current={active ? "page" : undefined}>
                   {content}
                 </Link>
               )}

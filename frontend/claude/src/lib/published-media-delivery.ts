@@ -41,7 +41,7 @@ import { publicSupabaseConfiguration } from "@/lib/supabase-public";
  * validated against ALLOWED_VARIANT_WIDTHS, never forwarded, and the
  * resize runs only AFTER the policy-checked upstream fetch succeeds,
  * through the Cloudflare Images binding when present. Any resize
- * failure falls back to the original bytes, and the 60s cache bound
+ * failure falls back to the original bytes, and the 24h cache bound
  * is identical for variants — resizing changes bytes, not policy.
  * No pre-check RPC call is made in this build: production
  * promotion is gated instead on inspecting the orphan policy
@@ -54,8 +54,8 @@ import { publicSupabaseConfiguration } from "@/lib/supabase-public";
 /** Stable server-log prefix for delivery failures (path + reason only). */
 export const MEDIA_DIAGNOSTIC_PREFIX = "[attiresarena:published-media]";
 
-/** Success cache bound: a holder of a direct URL may receive a cached copy for at most 60s after unpublish. No stale-while-revalidate. */
-const SUCCESS_CACHE_CONTROL = "public, max-age=60";
+/** Success cache bound: files are UUID-named (a replacement upload gets a new URL), so a cached copy may be served for up to 24h; a holder of a direct URL may still receive the old bytes for at most 24h after unpublish. No stale-while-revalidate. Rate-limit fix 2026-12-14: was 60s — every repeat visit re-downloaded every photo. */
+const SUCCESS_CACHE_CONTROL = "public, max-age=86400";
 
 const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
   jpg: "image/jpeg",

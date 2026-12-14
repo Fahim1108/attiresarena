@@ -25,7 +25,7 @@ export function PromoBanners({ banners }: { banners: Banner[] }) {
             </>
           );
           return href ? (
-            <Link key={b.id} href={href} className="group relative block h-[220px] overflow-hidden rounded-card bg-[#E2D8CB] sm:h-[260px]">
+            <Link prefetch={false} key={b.id} href={href} className="group relative block h-[220px] overflow-hidden rounded-card bg-[#E2D8CB] sm:h-[260px]">
               {content}
             </Link>
           ) : (

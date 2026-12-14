@@ -129,7 +129,7 @@ describe("serveBrandMedia", () => {
     const response = await serveBrandMedia(PATH_JPG, fetchImpl);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/jpeg");
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400");
     expect(await response.text()).toBe("fake-image-bytes");
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe(UPSTREAM_JPG);

@@ -23,7 +23,7 @@ export function HomeCategories({ groups }: { groups: PrimaryCategoryGroup[] }) {
         return (
           <li key={category.id}>
             <div className={styles.category}>
-              <Link href={`/category/${category.slug}`} className={styles.categoryLink}>
+              <Link prefetch={false} href={`/category/${category.slug}`} className={styles.categoryLink}>
                 <span className={styles.photo}>
                   {/* alt="" is intentional: the link's visible caption names the category, so a descriptive alt would be announced redundantly. */}
                   <SmartImage src={src} alt="" fill sizes="(min-width: 768px) 16vw, 33vw" className="object-cover" />
@@ -46,7 +46,7 @@ export function HomeBrands({ brands }: { brands: Brand[] }) {
     <ul className={styles.brands}>
       {brands.slice(0, 10).map((brand) => (
         <li key={brand.id}>
-          <Link href={`/brand/${brand.slug}`} aria-label={brand.name} className={styles.brand}>
+          <Link prefetch={false} href={`/brand/${brand.slug}`} aria-label={brand.name} className={styles.brand}>
             {brand.logo ? (
               <span className={styles.brandLogo}>
                 <SmartImage src={brand.logo.src} alt={brand.name} fill sizes="(min-width: 768px) 18vw, 30vw" className="object-contain" />

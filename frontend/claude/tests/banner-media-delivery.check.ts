@@ -219,11 +219,11 @@ describe("content-type allowlist and error mapping", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("serves success with the 60s cache bound, inline disposition and nosniff", async () => {
+  it("serves success with the 24h cache bound, inline disposition and nosniff", async () => {
     const { fetchImpl } = stubFetch(() => okBytes("bytes", "image/jpeg", "5"));
     const response = await serveBannerMedia(PATH_JPG, fetchImpl);
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
     expect(response.headers.get("content-disposition")).toBe("inline");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("content-length")).toBe("5");

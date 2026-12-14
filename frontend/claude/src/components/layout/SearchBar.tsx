@@ -103,7 +103,7 @@ export function SearchBar({ className, autoFocus, onNavigate, initialValue = "",
       {showPanel && <div className="absolute inset-x-0 top-full z-50 mt-2 origin-top animate-dropdown-in overflow-hidden rounded-card border border-line bg-surface shadow-lift">
         <ul id={listId} role="listbox" aria-label="Product suggestions" aria-busy={pending} className="max-h-[60vh] overflow-y-auto py-1">
           {results.map((r, i) => <li key={r.slug} id={`${listId}-opt-${i}`} role="option" aria-selected={i === active}>
-            <Link href={`/product/${r.slug}`} onClick={() => { setOpen(false); onNavigate?.(); }} className={cn("group/suggestion flex items-center gap-3 px-3 py-2 hover:bg-selected", i === active && "bg-selected")}>
+            <Link prefetch={false} href={`/product/${r.slug}`} onClick={() => { setOpen(false); onNavigate?.(); }} className={cn("group/suggestion flex items-center gap-3 px-3 py-2 hover:bg-selected", i === active && "bg-selected")}>
               <span className="relative h-12 w-10 shrink-0 overflow-hidden rounded bg-surface"><SmartImage src={r.image.src} alt="" fill sizes="40px" className="object-cover" /></span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm text-ink">{r.name}</span><span className={cn("block text-xs", i === active ? "text-ink" : "text-ink-muted group-hover/suggestion:text-ink")}>{r.categoryName}</span></span>
               <span className="text-sm font-medium text-ink">{formatPrice(r.price)}</span>

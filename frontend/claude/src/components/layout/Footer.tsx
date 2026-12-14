@@ -120,7 +120,7 @@ export function Footer() {
               <ul className={styles.links}>
                 {col.links.map((link) => (
                   <li key={link.href + link.label}>
-                    <Link href={link.href}>{link.label}</Link>
+                    <Link prefetch={false} href={link.href}>{link.label}</Link>
                   </li>
                 ))}
               </ul>
