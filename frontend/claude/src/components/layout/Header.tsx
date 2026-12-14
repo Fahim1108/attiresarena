@@ -84,7 +84,7 @@ export function Header({ accountMenu }: { accountMenu?: ReactNode }) {
                 <ul className="flex h-12 items-center justify-center gap-8 xl:gap-11">
                   {header.navigation.map((item) => (
                     <li key={item.label} className="group relative">
-                      <Link
+                      <Link prefetch={false}
                         href={item.href}
                         className={cn(
                           // Underline draws left → right on hover / keyboard focus (250ms); stays drawn for the active page.
@@ -112,7 +112,7 @@ export function Header({ accountMenu }: { accountMenu?: ReactNode }) {
                           <ul className="origin-top translate-y-1 scale-[0.98] rounded-card border border-line bg-surface p-2 shadow-lift transition-transform duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:scale-100 group-hover:translate-y-0 group-hover:scale-100">
                             {item.children.map((c) => (
                               <li key={c.href}>
-                                <Link
+                                <Link prefetch={false}
                                   href={c.href}
                                   className="block rounded px-3 py-2 text-sm text-ink transition-colors duration-200 hover:bg-selected hover:text-primary"
                                 >
@@ -148,7 +148,7 @@ export function Header({ accountMenu }: { accountMenu?: ReactNode }) {
                 <Search className="h-5 w-5" strokeWidth={1.6} />
               </IconButton>}
               {accountMenu ?? <CustomerMenu />}
-              <Link
+              <Link prefetch={false}
                 href="/wishlist"
                 aria-label={`Wishlist${wishlist.ids.length ? ` (${wishlist.ids.length})` : ""}`}
                 className="aa-press relative hidden h-11 w-11 flex-col items-center justify-center rounded-full text-ink transition-colors hover:text-primary sm:inline-flex lg:h-auto lg:w-auto lg:gap-1 lg:rounded-none"
@@ -181,7 +181,7 @@ export function Header({ accountMenu }: { accountMenu?: ReactNode }) {
                 <CartBadge count={itemCount} ready={hydrated} className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white lg:-right-2.5 lg:-top-2" />
               </button>
               {/* Phones: account bubble (cart lives in the bottom navigation) */}
-              <Link
+              <Link prefetch={false}
                 href="/account"
                 aria-label="Account"
                 className="aa-press flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white shadow-sm sm:hidden"

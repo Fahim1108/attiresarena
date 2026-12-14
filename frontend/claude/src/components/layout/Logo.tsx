@@ -10,7 +10,7 @@ export function Logo({ variant = "primary", className, priority, small }: { vari
   const { logo, siteName } = useStorefront();
   const src = variant === "inverse" ? logo.inverse : logo.primary;
   return (
-    <Link href="/" className={cn("inline-flex flex-col items-center", className)} aria-label={`${siteName} — home`}>
+    <Link prefetch={false} href="/" className={cn("inline-flex flex-col items-center", className)} aria-label={`${siteName} — home`}>
       <Image
         src={src}
         alt={logo.alt}

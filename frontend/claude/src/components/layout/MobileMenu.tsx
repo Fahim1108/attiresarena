@@ -47,13 +47,13 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
     <ul className="animate-dropdown-in grid grid-cols-2 gap-1 px-3 pb-4">
       {item.children?.map((c) => (
         <li key={c.href}>
-          <Link href={c.href} onClick={onClose} className="aa-press block rounded-control bg-[#F7F6F5] px-3 py-3 text-sm text-ink hover:bg-selected hover:text-primary">
+          <Link prefetch={false} href={c.href} onClick={onClose} className="aa-press block rounded-control bg-[#F7F6F5] px-3 py-3 text-sm text-ink hover:bg-selected hover:text-primary">
             {c.label}
           </Link>
         </li>
       ))}
       <li className="col-span-2">
-        <Link href={item.href} onClick={onClose} className="block px-3 py-2 text-sm font-medium text-primary">
+        <Link prefetch={false} href={item.href} onClick={onClose} className="block px-3 py-2 text-sm font-medium text-primary">
           View all {item.label.toLowerCase()}
         </Link>
       </li>
@@ -101,7 +101,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                                 {primaryOpen && secondaryLinks(primary)}
                               </>
                             ) : (
-                              <Link href={primary.href} onClick={onClose} className="block px-3 py-3 text-[15px] text-ink">
+                              <Link prefetch={false} href={primary.href} onClick={onClose} className="block px-3 py-3 text-[15px] text-ink">
                                 {primary.label}
                               </Link>
                             )}
@@ -132,7 +132,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                     {isOpen && secondaryLinks(item)}
                   </>
                 ) : (
-                  <Link href={item.href} onClick={onClose} className={cn("block px-3 py-4 text-[15px]", item.highlight ? "text-primary" : "text-ink")}>
+                  <Link prefetch={false} href={item.href} onClick={onClose} className={cn("block px-3 py-4 text-[15px]", item.highlight ? "text-primary" : "text-ink")}>
                     {item.label}
                   </Link>
                 )}
@@ -146,7 +146,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
             { href: "/wishlist", label: "Wishlist", Icon: Heart },
             { href: "/track-order", label: "Track", Icon: Package },
           ].map(({ href, label, Icon }) => (
-            <Link key={href} href={href} onClick={onClose} className="flex flex-col items-center gap-1.5 rounded-card border border-line py-4 text-xs text-ink hover:border-primary/40 hover:text-primary">
+            <Link prefetch={false} key={href} href={href} onClick={onClose} className="flex flex-col items-center gap-1.5 rounded-card border border-line py-4 text-xs text-ink hover:border-primary/40 hover:text-primary">
               <Icon className="h-5 w-5" aria-hidden />
               {label}
             </Link>
