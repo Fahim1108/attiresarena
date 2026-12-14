@@ -276,11 +276,11 @@ describe("error mapping and success headers", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("serves success with the 60s cache bound, inline disposition and nosniff", async () => {
+  it("serves success with the 24h cache bound, inline disposition and nosniff", async () => {
     const { fetchImpl } = stubFetch(() => okBytes("bytes", "image/jpeg", "5"));
     const response = await servePublishedMedia(PATH_JPG, fetchImpl);
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
     expect(response.headers.get("content-disposition")).toBe("inline");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("content-length")).toBe("5");
@@ -460,7 +460,7 @@ describe("card-size variant width (PageSpeed 2026-12-04)", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("small-webp");
     expect(response.headers.get("content-type")).toBe("image/webp");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
     expect(response.headers.get("content-length")).toBeNull();
   });
 
@@ -481,7 +481,7 @@ describe("card-size variant width (PageSpeed 2026-12-04)", () => {
       expect(response.status).toBe(200);
       expect(await response.text()).toBe("original-bytes");
       expect(response.headers.get("content-type")).toBe("image/jpeg");
-      expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+      expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
       expect(response.headers.get("content-length")).toBe("14");
     }
   });
@@ -539,7 +539,7 @@ describe("card-size variant width (PageSpeed 2026-12-04)", () => {
     });
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("original-bytes");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
   });
 });
 
