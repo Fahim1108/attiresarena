@@ -7,6 +7,8 @@ import {
   BODY_FONT_IDS,
   BUTTON_SHAPES,
   BUTTON_STYLES,
+  DEFAULT_CUSTOMIZE_BUTTONS,
+  DEFAULT_CUSTOMIZE_TYPOGRAPHY,
   FONT_OPTIONS,
   FONT_STACKS,
   HEADING_FONT_IDS,
@@ -244,6 +246,23 @@ export function CustomizeForm({
       </p>
       <div className="aa-form-actions">
         <SubmitButton>Save customize settings</SubmitButton>
+        <button
+          type="button"
+          className="aa-secondary"
+          onClick={() => {
+            // Revert is local only: it restores the form fields to the
+            // storefront defaults (admin full-test 2026-12-17 — there
+            // was no way back from a font change except re-picking the
+            // old font by hand). Nothing is saved until Save is pressed.
+            setHeadingFont(DEFAULT_CUSTOMIZE_TYPOGRAPHY.heading_font);
+            setBodyFont(DEFAULT_CUSTOMIZE_TYPOGRAPHY.body_font);
+            setButtonStyle(DEFAULT_CUSTOMIZE_BUTTONS.style);
+            setButtonShape(DEFAULT_CUSTOMIZE_BUTTONS.shape);
+            setRadiusPx(DEFAULT_CUSTOMIZE_BUTTONS.radius_px);
+          }}
+        >
+          Reset to defaults
+        </button>
       </div>
     </form>
   );

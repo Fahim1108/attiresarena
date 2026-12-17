@@ -10,6 +10,8 @@ import {
 import { compressImageFile, formatBytes } from "@/components/admin/catalog/image-compress";
 import type { AdminActionResult } from "@/lib/admin/authorization";
 import {
+  DELIVERY_CHARGE_DEFAULTS,
+  deliveryChargeFieldValue,
   parseLowStockThreshold,
   settingString,
   type StoreSettingsMap,
@@ -224,6 +226,83 @@ export function PaymentNumbersForm({
       </div>
       <div className="aa-form-actions">
         <SubmitButton>Save payment &amp; WhatsApp numbers</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Delivery charges — STORED ONLY, not live. Checkout still charges the
+ * live ৳50 inside Barishal City / ৳140 outside (private.checkout_settings
+ * + src/config/commerce.ts) until Fahim approves wiring these stored
+ * values live. The form defaults to the live 50/140 so saving without
+ * changes stores exactly what customers already pay. Delivery covers
+ * all 64 districts; every district outside Barishal City pays the same
+ * outside charge — per-district charges are not supported yet.
+ */
+export function DeliverySettingsForm({
+  action,
+  settings,
+}: {
+  action: FormAction;
+  settings: StoreSettingsMap;
+}) {
+  const [state, formAction] = useActionState(action, null);
+  return (
+    <form action={formAction}>
+      <FormMessage state={state} />
+      <p className="aa-hint" role="note">
+        Stored only — not live yet. Saving here does not change what
+        customers pay at checkout. Live charges stay ৳50 inside Barishal
+        City and ৳140 outside until Fahim approves wiring these values
+        live.
+      </p>
+      <div className="aa-form-grid">
+        <div className="aa-field">
+          <label htmlFor="delivery-inside-barishal-city">
+            Inside Barishal City (BDT)
+          </label>
+          <input
+            id="delivery-inside-barishal-city"
+            name="delivery_inside_barishal_city"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={deliveryChargeFieldValue(
+              settings["delivery_inside_barishal_city_minor"],
+              DELIVERY_CHARGE_DEFAULTS.insideBarishalCityMinor,
+            )}
+            maxLength={10}
+            placeholder="50.00"
+            required
+          />
+          <p className="aa-hint">
+            Barishal Sadar upazila of Barishal district. Live charge: ৳50.
+          </p>
+        </div>
+        <div className="aa-field">
+          <label htmlFor="delivery-outside-barishal-city">
+            Outside Barishal City (BDT)
+          </label>
+          <input
+            id="delivery-outside-barishal-city"
+            name="delivery_outside_barishal_city"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={deliveryChargeFieldValue(
+              settings["delivery_outside_barishal_city_minor"],
+              DELIVERY_CHARGE_DEFAULTS.outsideBarishalCityMinor,
+            )}
+            maxLength={10}
+            placeholder="140.00"
+            required
+          />
+          <p className="aa-hint">
+            Everywhere else in Bangladesh — all 64 districts. Live charge: ৳140.
+          </p>
+        </div>
+      </div>
+      <div className="aa-form-actions">
+        <SubmitButton>Save delivery charges</SubmitButton>
       </div>
     </form>
   );
