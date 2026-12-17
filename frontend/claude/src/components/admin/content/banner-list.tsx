@@ -61,6 +61,7 @@ export function BannerList({
                   action={toggleBannerVisibility}
                   fields={{ id: banner.id }}
                   buttonLabel={banner.visible ? "Hide" : "Show"}
+                  optimisticLabel={banner.visible ? "Show" : "Hide"}
                   ariaLabel={`${banner.visible ? "Hide" : "Show"} banner ${banner.title}`}
                 />{" "}
                 <RowActionForm
