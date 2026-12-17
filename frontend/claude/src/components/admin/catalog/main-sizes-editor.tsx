@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { canonicalSize } from "@/lib/catalogue-dimensions";
 import { SIZE_OPTIONS } from "@/lib/admin/constants";
 import {
   MAIN_SIZES_DEFAULT_COLOR,
@@ -158,6 +159,24 @@ export function MainSizesEditor({
       <div style={{ display: "grid", gap: "0.75rem" }}>
         {rows.map((row, index) => {
           const duplicate = duplicates.get(row.key) ?? null;
+          // Non-selectable size (admin-findings C, 2026-12-17): same
+          // trap as the variant editor — main sizes materialize into
+          // ordinary variants, and the shop only sells canonical
+          // apparel sizes (S–10XL) once the product has one. A
+          // non-canonical size here can never be selected or bought,
+          // while its stock still counts in the product list. Saved
+          // variants count toward "has a canonical size" too. "One
+          // Size" is exempt (documented non-apparel fallback).
+          const hasCanonicalSize =
+            rows.some((r) => canonicalSize(r.size.trim()) !== undefined) ||
+            (existingVariants ?? []).some(
+              (v) => canonicalSize(v.size.trim()) !== undefined,
+            );
+          const sizeNotSellable =
+            hasCanonicalSize &&
+            row.size.trim() !== "" &&
+            row.size.trim().toLowerCase() !== "one size" &&
+            canonicalSize(row.size.trim()) === undefined;
           return (
           <div
             key={row.key}
@@ -198,6 +217,11 @@ export function MainSizesEditor({
                   role="status"
                 >
                   {duplicate} This row won&apos;t be added again.
+                </p>
+              ) : null}
+              {sizeNotSellable ? (
+                <p className="aa-hint" role="status">
+                  {`Size "${row.size.trim()}" is not a shop size (S–10XL) — stock in this size cannot be selected or bought on the storefront.`}
                 </p>
               ) : null}
             </div>

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { officialShirtSizeGuide } from "@/config/shirt-size-guide";
+import { canonicalSize } from "@/lib/catalogue-dimensions";
 import { SIZE_OPTIONS } from "@/lib/admin/constants";
 import { parseMoneyToMinor } from "@/lib/admin/format";
 import {
@@ -251,6 +252,28 @@ export function VariantEditor({
             row.color.trim() !== "" ||
             row.price.trim() !== "";
           const hints = hasContent ? variantPriceErrors(parsed) : [];
+          // Non-selectable size (admin-findings C, 2026-12-17): the shop
+          // only sells canonical apparel sizes (S–10XL). When the
+          // product already has a canonical size, a non-canonical one
+          // (e.g. XS — live case: Casual shirt) never appears as a
+          // button, so its stock can never be selected or bought, while
+          // the product list still counts it in Stock. Warn inline so
+          // the trap is visible before saving. "One Size" is exempt:
+          // it is the documented non-apparel size with its own
+          // fallback (raw sizes shown), and a product with no canonical
+          // size at all (One Size / XS-only) shows its raw sizes
+          // instead, so no warning applies there either.
+          const hasCanonicalSize = rows.some(
+            (r) => canonicalSize(r.size.trim()) !== undefined,
+          );
+          const sizeHint =
+            hasCanonicalSize &&
+            row.size.trim() !== "" &&
+            row.size.trim().toLowerCase() !== "one size" &&
+            canonicalSize(row.size.trim()) === undefined
+              ? `Size "${row.size.trim()}" is not a shop size (S–10XL) — stock in this size cannot be selected or bought on the storefront.`
+              : null;
+          if (sizeHint) hints.push(sizeHint);
           const saved = Boolean(row.id);
           return (
             <section
