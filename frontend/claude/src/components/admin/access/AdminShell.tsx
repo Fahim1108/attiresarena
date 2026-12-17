@@ -54,9 +54,12 @@ import { areaRoles } from "@/lib/admin/constants";
  * their exact previous conditions under the "Staging tools" group.
  * Note: /admin/catalogue was observed rendering the public "Page not
  * found" page on the live Preview (2026-11-15); the link is kept because
- * the tool is gated, not intake — the 404 needs a separate look. (The
+ * the tool is gated, not intake — the 404 is now an admin-scoped page
+ * (src/app/admin/not-found.tsx, admin-findings C) that explains the
+ * staging-only tools instead of the storefront 404. (The
  * /admin/catalogue route itself stays; only the intake/audit entries
- * were removed, and the intake routes now redirect to /admin.)
+ * were removed, and the intake routes now redirect to their catalogue
+ * equivalents while /admin/audit renders an explanatory note.)
  * The staging global search form now targets /admin/catalog/products
  * (same "q" parameter the products page filters on) instead of the
  * removed products library.
