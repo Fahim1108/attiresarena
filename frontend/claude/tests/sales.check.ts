@@ -456,6 +456,24 @@ describe("search and CSV helpers", () => {
     expect(csv).toContain("Yes");
     expect(csv).toContain("300.00");
   });
+
+  it("asserts the exact customers header columns", () => {
+    const csv = customersToCsv([]);
+    const header = (csv.split("\r\n")[0] ?? "").replace(/^\uFEFF/, "");
+    expect(header).toBe(
+      [
+        "Phone",
+        "Name",
+        "Email",
+        "Orders",
+        "Total spent (BDT)",
+        "First order (Dhaka)",
+        "Last order (Dhaka)",
+        "Account",
+        "Blocked",
+      ].join(","),
+    );
+  });
 });
 
 describe("coupon code and date helpers", () => {

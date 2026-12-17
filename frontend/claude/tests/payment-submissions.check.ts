@@ -198,6 +198,44 @@ describe("orders CSV with payment columns", () => {
     const csv = ordersToCsv([{ ...row, payment: null }]);
     expect(csv).toContain("1130.00,,,,");
   });
+
+  it("asserts the exact header columns, payment columns included", () => {
+    const csv = ordersToCsv([]);
+    const header = (csv.split("\r\n")[0] ?? "").replace(/^\uFEFF/, "");
+    expect(header).toBe(
+      [
+        "Order number",
+        "Placed (Dhaka)",
+        "Customer",
+        "Phone",
+        "Status",
+        "Payment status",
+        "Subtotal (BDT)",
+        "Delivery (BDT)",
+        "Discount (BDT)",
+        "Total (BDT)",
+        "Payment provider",
+        "TxID",
+        "Sender number",
+        "Advance (BDT)",
+        "Payment verification",
+      ].join(","),
+    );
+  });
+
+  it("fills provider/TxID/sender from the order note when no submission exists, and never invents an advance", () => {
+    const csv = ordersToCsv([
+      {
+        ...row,
+        payment: null,
+        note: "[Advance payment] Nagad TxID T1, sender 01700000000.\nLeave at the gate",
+      },
+    ]);
+    expect(csv).toContain("Nagad,T1,01700000000,,Recorded in order note");
+    // A plain note with no payment line leaves the columns blank.
+    const plain = ordersToCsv([{ ...row, payment: null, note: "Leave at the gate" }]);
+    expect(plain).toContain("1130.00,,,,");
+  });
 });
 
 describe("orders verify filter", () => {
