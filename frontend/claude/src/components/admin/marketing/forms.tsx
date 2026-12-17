@@ -432,6 +432,12 @@ export function MarketingSettingsForm({
                     type="checkbox"
                     name={`pixel_${event}`}
                     defaultChecked={events[event]}
+                    disabled={!info.live}
+                    title={
+                      info.live
+                        ? undefined
+                        : "This event is not wired yet — it cannot be turned on."
+                    }
                   />
                   <span>
                     <strong>{event}</strong>
@@ -447,7 +453,7 @@ export function MarketingSettingsForm({
             })}
           </div>
           <p className={styles.groupNote}>
-            Only PageView works now.
+            Only PageView is live. The other events cannot be turned on yet.
           </p>
         </fieldset>
       </section>
