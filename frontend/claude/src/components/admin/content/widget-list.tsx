@@ -76,6 +76,7 @@ export function WidgetList({
                     action={toggleWidgetActive}
                     fields={{ id: widget.id }}
                     buttonLabel={widget.active ? "Deactivate" : "Activate"}
+                    optimisticLabel={widget.active ? "Activate" : "Deactivate"}
                     ariaLabel={`${widget.active ? "Deactivate" : "Activate"} widget ${widget.title}`}
                   />{" "}
                   <ConfirmSubmit

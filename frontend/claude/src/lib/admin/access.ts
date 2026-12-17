@@ -22,10 +22,22 @@ import { rolesSchema, snapshotSchema } from "./validation";
  */
 export const staffSession = cache(async function staffSession(requireMfa = true) {
   const client = await adminClient();
+  // Hardened (admin-findings C, 2026-12-17): a transient auth-service
+  // failure (network/Supabase blip) used to throw out of this layout
+  // gate and 500 every workspace page until reload. Treat it as
+  // unauthenticated instead — the sign-in page re-checks the session,
+  // so a live session bounces straight back — and log with a stable
+  // tag. Watch for [attiresarena:staff-session] in the Worker logs.
   const [userResult, assurance] = await Promise.all([
     client.auth.getUser(),
     client.auth.mfa.getAuthenticatorAssuranceLevel(),
-  ]);
+  ]).catch((error: unknown) => {
+    console.error(
+      "[attiresarena:staff-session] auth check failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    redirect("/admin/sign-in");
+  });
   const {
     data: { user },
     error,
@@ -38,7 +50,13 @@ export const staffSession = cache(async function staffSession(requireMfa = true)
   const parsed = rolesSchema.safeParse(roles.data);
   if (roles.error || !parsed.success || parsed.data.length === 0)
     redirect("/admin/sign-in?denied=1");
-  if (assurance.error) throw new Error("Unable to verify staff session.");
+  if (assurance.error) {
+    console.error(
+      "[attiresarena:staff-session] MFA assurance check failed:",
+      assurance.error.message,
+    );
+    redirect("/admin/sign-in");
+  }
   if (requireMfa && assurance.data.currentLevel !== "aal2")
     redirect("/admin/mfa");
   return {

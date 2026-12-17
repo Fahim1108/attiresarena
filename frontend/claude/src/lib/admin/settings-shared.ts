@@ -18,7 +18,11 @@ import { isValidBdPhone } from "@/lib/validation";
  * (same two places), plus bkash_number / nagad_number from migration
  * 20261206000100 (public policy + admin_set_setting, BD-phone validated),
  * plus homepage_sections from migration 20261206000200 (public policy +
- * admin_set_setting, JSON layout validated in lib/homepage-sections).
+ * admin_set_setting, JSON layout validated in lib/homepage-sections),
+ * plus delivery_inside_barishal_city_minor /
+ * delivery_outside_barishal_city_minor from migration 20261217000200
+ * (admin_set_setting only — stored only, not public-readable, checkout
+ * still uses private.checkout_settings until wired live).
  * SMS settings were removed: no provider was ever
  * connected and nothing was sent, so sms_provider / sms_sender_id /
  * sms_enabled are deliberately NOT setting keys any more.
@@ -69,6 +73,11 @@ export const SETTING_KEYS = [
   "display_currency",
   "display_timezone",
   "low_stock_threshold",
+  // Delivery charges (migration 20261217000200). Stored only: checkout
+  // still charges the live ৳50/৳140 from private.checkout_settings until
+  // Fahim approves wiring these values live. Not public-readable.
+  "delivery_inside_barishal_city_minor",
+  "delivery_outside_barishal_city_minor",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -201,6 +210,29 @@ export const PIXEL_EVENTS = [
 export type PixelEventName = (typeof PIXEL_EVENTS)[number];
 
 export type PixelEventsConfig = Record<PixelEventName, boolean>;
+
+/**
+ * Pixel events that actually fire on the storefront. Only PageView is
+ * wired (src/components/MarketingScripts.tsx); the other four are stored
+ * configuration with no event code behind them. The admin form renders
+ * them disabled, and sanitizePixelEvents forces them off on save, so a
+ * saved config can never claim a dead event is on.
+ */
+export const PIXEL_LIVE_EVENTS: readonly PixelEventName[] = ["PageView"];
+
+export function sanitizePixelEvents(events: PixelEventsConfig): PixelEventsConfig {
+  const sanitized: PixelEventsConfig = {
+    PageView: false,
+    ViewContent: false,
+    AddToCart: false,
+    InitiateCheckout: false,
+    Purchase: false,
+  };
+  for (const event of PIXEL_LIVE_EVENTS) {
+    sanitized[event] = events[event];
+  }
+  return sanitized;
+}
 
 export const PIXEL_EVENTS_SCHEMA = z.object({
   PageView: z.boolean(),
@@ -341,4 +373,51 @@ export function parseLowStockThreshold(value: unknown): number | null {
     return Number.parseInt(value.trim(), 10);
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Delivery charges (admin findings group D, 2026-12-17)
+// ---------------------------------------------------------------------------
+
+/**
+ * Live checkout charges (migration 20261121000200, private.checkout_settings
+ * + src/config/commerce.ts): ৳50 inside Barishal City, ৳140 outside.
+ * These are the defaults the admin form shows when no stored value exists.
+ * Free delivery was deliberately removed, so a charge below ৳1 is invalid.
+ */
+export const DELIVERY_CHARGE_DEFAULTS = {
+  insideBarishalCityMinor: 5000,
+  outsideBarishalCityMinor: 14000,
+} as const;
+
+/** Stored delivery charges are minor-unit integers from ৳1 to ৳1000. */
+export const DELIVERY_CHARGE_MINOR_MIN = 100;
+export const DELIVERY_CHARGE_MINOR_MAX = 100000;
+
+export function parseDeliveryChargeMinor(value: unknown): number | null {
+  if (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= DELIVERY_CHARGE_MINOR_MIN &&
+    value <= DELIVERY_CHARGE_MINOR_MAX
+  ) {
+    return value;
+  }
+  return null;
+}
+
+/** Stored charge or the live default when absent/invalid. */
+export function deliveryChargeMinorOrDefault(
+  value: unknown,
+  fallbackMinor: number,
+): number {
+  return parseDeliveryChargeMinor(value) ?? fallbackMinor;
+}
+
+/** BDT text ("50.00") for a form field from a stored minor-unit value. */
+export function deliveryChargeFieldValue(
+  value: unknown,
+  fallbackMinor: number,
+): string {
+  return (deliveryChargeMinorOrDefault(value, fallbackMinor) / 100).toFixed(2);
 }

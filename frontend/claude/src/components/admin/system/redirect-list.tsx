@@ -58,6 +58,7 @@ export function RedirectList({
                   action={toggleRedirectActive}
                   fields={{ id: redirect.id }}
                   buttonLabel={redirect.active ? "Disable" : "Enable"}
+                  optimisticLabel={redirect.active ? "Enable" : "Disable"}
                   ariaLabel={`${redirect.active ? "Disable" : "Enable"} redirect ${redirect.source_path}`}
                 />{" "}
                 <ConfirmSubmit

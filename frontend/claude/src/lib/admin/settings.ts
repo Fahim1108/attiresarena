@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaff, isOwner, actionOk, actionError, toActionError } from "./authorization";
 import { areaRoles, PRODUCT_MEDIA_BUCKET } from "./constants";
 import { draftMediaLimit, validDraftImage } from "./media-validation";
+import { parseMoneyToMinor } from "./format";
 import type { AdminActionResult } from "./authorization";
 
 
@@ -21,7 +22,9 @@ import {
   STORE_SETTINGS_VALIDATED,
   TWITTER_CARDS,
   isSettingKey,
+  parseDeliveryChargeMinor,
   parseLowStockThreshold,
+  sanitizePixelEvents,
 } from "./settings-shared";
 import type {
   PixelEventsConfig,
@@ -389,7 +392,7 @@ export async function saveMarketingSettings(
   }
   const parsed = MARKETING_SETTINGS_SCHEMA.safeParse({
     meta_pixel_id: formText(form, "meta_pixel_id"),
-    meta_pixel_events: events,
+    meta_pixel_events: sanitizePixelEvents(events),
     ga_measurement_id: formText(form, "ga_measurement_id"),
   });
   if (!parsed.success) {
@@ -543,4 +546,49 @@ export async function saveGeneralDisplaySettings(
   }
   revalidatePath("/admin/settings/general");
   return actionOk("General settings saved.");
+}
+
+/**
+ * Delivery charges (admin findings group D, 2026-12-17). Owner-only:
+ * settings.manage is held by the owner alone. The values are STORED
+ * ONLY in store_settings — checkout still charges the live ৳50 inside
+ * Barishal City / ৳140 outside from private.checkout_settings (migration
+ * 20261121000200) and from the hard-coded storefront display
+ * (src/config/commerce.ts) until Fahim approves wiring these stored
+ * values live. Saving here never changes what a customer pays.
+ * The keys need migration 20261217000200 in the admin_set_setting
+ * allowlist; until it is applied the save fails honestly at the DB.
+ */
+export async function saveDeliverySettings(
+  _prev: AdminActionResult | null,
+  form: FormData,
+): Promise<AdminActionResult> {
+  "use server";
+  const session = await requireStaff(areaRoles("settings"));
+  const insideMinor = parseMoneyToMinor(
+    formText(form, "delivery_inside_barishal_city"),
+  );
+  const outsideMinor = parseMoneyToMinor(
+    formText(form, "delivery_outside_barishal_city"),
+  );
+  if (
+    parseDeliveryChargeMinor(insideMinor) === null ||
+    parseDeliveryChargeMinor(outsideMinor) === null
+  ) {
+    return actionError(
+      "Enter both delivery charges in BDT, from ৳1.00 to ৳1000.00.",
+    );
+  }
+  const entries: [SettingKey, unknown][] = [
+    ["delivery_inside_barishal_city_minor", insideMinor],
+    ["delivery_outside_barishal_city_minor", outsideMinor],
+  ];
+  for (const [key, value] of entries) {
+    const saved = await setSetting(session.client, key, value);
+    if (saved.error) return actionError(saved.error);
+  }
+  revalidatePath("/admin/settings/store");
+  return actionOk(
+    "Delivery charges saved (stored only). Checkout still charges ৳50 inside Barishal City and ৳140 outside until the live charges are wired to these values.",
+  );
 }

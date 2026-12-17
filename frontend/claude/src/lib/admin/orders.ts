@@ -29,6 +29,7 @@ import {
   paymentSubmissionStatusLabel,
   toCsv,
 } from "./format";
+import { parsePaymentNoteLine } from "@/lib/manual-payment";
 
 /* ------------------------------------------------------------------ */
 /* Pure helpers (covered by tests/sales.check.ts)                      */
@@ -139,6 +140,12 @@ export interface OrderCsvRow {
   total_minor: number;
   /** Advance-payment submission, when one was recorded for the order. */
   payment?: PaymentSubmission | null;
+  /**
+   * Order note. Older orders carry their payment only as a
+   * "[Advance payment] …" line here; the export falls back to it for
+   * the provider/TxID/sender columns when no submission exists.
+   */
+  note?: string | null;
 }
 
 function minorToDecimal(minor: number): string {
@@ -149,6 +156,10 @@ function minorToDecimal(minor: number): string {
  * CSV for order exports. Never includes SKUs or internal ids. The
  * payment columns are appended at the end, never inserted between the
  * existing columns, so older exports keep their column order.
+ * When no submission was recorded, the provider/TxID/sender columns
+ * fall back to the payment line parsed out of the order note (older
+ * orders only); the advance column stays blank there because the note
+ * carries no amount — it is never inferred.
  */
 export function ordersToCsv(rows: readonly OrderCsvRow[]): string {
   return toCsv(
@@ -169,23 +180,34 @@ export function ordersToCsv(rows: readonly OrderCsvRow[]): string {
       "Advance (BDT)",
       "Payment verification",
     ],
-    rows.map((row) => [
-      row.order_number ?? "",
-      formatDateTime(row.placed_at),
-      row.customer_name,
-      row.phone,
-      row.status,
-      row.payment_status,
-      minorToDecimal(row.subtotal_minor),
-      minorToDecimal(row.delivery_charge_minor),
-      minorToDecimal(row.discount_minor),
-      minorToDecimal(row.total_minor),
-      row.payment ? paymentProviderLabel(row.payment.provider) : "",
-      row.payment?.transaction_id ?? "",
-      row.payment?.sender_number ?? "",
-      row.payment ? minorToDecimal(row.payment.advance_minor) : "",
-      row.payment ? paymentSubmissionStatusLabel(row.payment.status) : "",
-    ]),
+    rows.map((row) => {
+      const notePayment = row.payment ? null : parsePaymentNoteLine(row.note ?? null);
+      return [
+        row.order_number ?? "",
+        formatDateTime(row.placed_at),
+        row.customer_name,
+        row.phone,
+        row.status,
+        row.payment_status,
+        minorToDecimal(row.subtotal_minor),
+        minorToDecimal(row.delivery_charge_minor),
+        minorToDecimal(row.discount_minor),
+        minorToDecimal(row.total_minor),
+        row.payment
+          ? paymentProviderLabel(row.payment.provider)
+          : notePayment
+            ? paymentProviderLabel(notePayment.provider)
+            : "",
+        row.payment?.transaction_id ?? notePayment?.transactionId ?? "",
+        row.payment?.sender_number ?? notePayment?.senderNumber ?? "",
+        row.payment ? minorToDecimal(row.payment.advance_minor) : "",
+        row.payment
+          ? paymentSubmissionStatusLabel(row.payment.status)
+          : notePayment
+            ? "Recorded in order note"
+            : "",
+      ];
+    }),
   );
 }
 

@@ -9,6 +9,7 @@ import {
   paymentSubmissionStatusLabel,
 } from "@/lib/admin/format";
 import type { PaymentSubmission } from "@/lib/admin/orders";
+import { resolveInvoicePayment } from "./invoice-helpers";
 import { Badge } from "@/components/ui/Badge";
 import {
   Card,
@@ -31,11 +32,19 @@ import type { SalesAction } from "./types";
  */
 export function PaymentVerificationCard({
   submission,
+  orderNote = null,
   isSample,
   verifyAction,
 }: {
   /** Latest submission for the order, or null when none was recorded. */
   submission: PaymentSubmission | null;
+  /**
+   * Order note: older orders carry their payment only as a
+   * "[Advance payment] …" line here, with no submission row. Shown
+   * as a read-only record when there is no submission — never as
+   * something verifiable, since there is no submission to decide on.
+   */
+  orderNote?: string | null;
   isSample: boolean;
   verifyAction: SalesAction;
 }) {
@@ -51,15 +60,14 @@ export function PaymentVerificationCard({
     dialog.current?.showModal();
   };
 
-  const copyTransactionId = async () => {
-    if (!submission) return;
+  const copyTransactionId = async (transactionId: string) => {
     try {
-      await navigator.clipboard.writeText(submission.transaction_id);
+      await navigator.clipboard.writeText(transactionId);
     } catch {
       // Clipboard API unavailable (older browsers, insecure context):
       // fall back to a selected textarea so the copy still works.
       const area = document.createElement("textarea");
-      area.value = submission.transaction_id;
+      area.value = transactionId;
       document.body.appendChild(area);
       area.select();
       document.execCommand("copy");
@@ -68,6 +76,12 @@ export function PaymentVerificationCard({
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   };
+
+  // No submission row: an older order may still carry its payment as
+  // a line in the order note. Surface it read-only instead of
+  // "No advance payment found" — the amount was never recorded, so
+  // none is shown, and there is nothing to verify here.
+  const notePayment = submission ? null : resolveInvoicePayment(null, orderNote);
 
   const badgeTone =
     submission?.status === "verified"
@@ -90,9 +104,52 @@ export function PaymentVerificationCard({
             Verification is off.
           </p>
         ) : !submission ? (
-          <p className="text-sm leading-6 text-admin-text-secondary">
-            No advance payment found.
-          </p>
+          notePayment ? (
+            <div className="space-y-4">
+              <dl className="aa-fact-grid">
+                <div>
+                  <dt>Provider</dt>
+                  <dd>{paymentProviderLabel(notePayment.provider)}</dd>
+                </div>
+                <div>
+                  <dt>Transaction ID</dt>
+                  <dd>
+                    <code className="font-mono">{notePayment.transactionId}</code>{" "}
+                    <button
+                      type="button"
+                      className="aa-secondary inline-flex items-center gap-1"
+                      onClick={() => copyTransactionId(notePayment.transactionId)}
+                      aria-label={`Copy Transaction ID ${notePayment.transactionId}`}
+                    >
+                      {copied ? (
+                        <Check size={14} strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Copy size={14} strokeWidth={2} aria-hidden="true" />
+                      )}
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Sender number</dt>
+                  <dd>{notePayment.senderNumber}</dd>
+                </div>
+                <div>
+                  <dt>Advance paid</dt>
+                  <dd>Not recorded</dd>
+                </div>
+              </dl>
+              <p className="text-sm leading-6 text-admin-text-secondary">
+                Recorded in the order note only — no payment submission on
+                file, so it cannot be verified here. Check the payment app
+                before confirming the order.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm leading-6 text-admin-text-secondary">
+              No advance payment found.
+            </p>
+          )
         ) : (
           <div className="space-y-4">
             <FormMessage state={dialogOpen ? null : state} />
@@ -108,7 +165,7 @@ export function PaymentVerificationCard({
                   <button
                     type="button"
                     className="aa-secondary inline-flex items-center gap-1"
-                    onClick={copyTransactionId}
+                    onClick={() => copyTransactionId(submission.transaction_id)}
                     aria-label={`Copy Transaction ID ${submission.transaction_id}`}
                   >
                     {copied ? (

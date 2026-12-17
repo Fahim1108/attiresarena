@@ -9,6 +9,9 @@ import {
   toActionError,
   type AdminActionResult,
 } from "./authorization";
+import { canDeleteReview } from "./review-guards";
+
+export { canDeleteReview, reviewDeleteRefusal, REVIEW_DELETE_ROLES } from "./review-guards";
 import { areaRoles } from "./constants";
 
 /**
@@ -83,6 +86,46 @@ const moderateSchema = z.object({
   id: z.uuid(),
   approved: z.enum(["true", "false"]).transform((value) => value === "true"),
 });
+
+const deleteReviewSchema = z.object({ id: z.uuid() });
+
+/**
+ * Delete one spam/TEST review via admin_delete_product_review
+ * (migration 20261217000300 — renumbered at integration: 20261217000100
+ * is already used by the pending client-admin migration
+ * 20261217000100_client_admin_always_delete.sql). The RPC re-checks the owner/product
+ * manager role, refuses approved or order-linked reviews, archives the
+ * moderation history into admin_audit_logs, then deletes the review
+ * (its photos cascade). Until that migration is applied the RPC is
+ * missing and the delete fails honestly.
+ */
+export async function deleteReview(
+  _prev: AdminActionResult | null,
+  formData: FormData,
+): Promise<AdminActionResult> {
+  "use server";
+  const parsed = deleteReviewSchema.safeParse({ id: formData.get("id") });
+  if (!parsed.success) {
+    return actionError("Enter a valid review. Reload and try again.");
+  }
+  const session = await requireStaff(areaRoles("catalogue"));
+  if (!canDeleteReview(session)) {
+    return actionError("Only the owner or product manager can delete reviews.");
+  }
+  const result = await session.client.rpc("admin_delete_product_review", {
+    target_review: parsed.data.id,
+  });
+  if (result.error) {
+    return actionError(
+      toActionError(
+        result.error,
+        "Review could not be deleted. Check your access and try again.",
+      ),
+    );
+  }
+  revalidatePath("/admin/catalog/reviews");
+  return actionOk("Review deleted.");
+}
 
 /**
  * Approve/reject one review via moderate_product_review. Mirrors

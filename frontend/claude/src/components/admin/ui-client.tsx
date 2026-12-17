@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
+import { useRouter } from "next/navigation";
 import type { AdminActionResult } from "@/lib/admin/authorization";
 
 /**
@@ -120,6 +121,20 @@ export type RowAction = (
  * Renders its own form plus the action outcome inline, so a failed
  * action never looks like a successful one. The message stays with
  * the row until the next action on that row replaces it.
+ *
+ * Toggle feedback (admin full-test 2026-12-17: banner/widget toggles
+ * stayed "Working…" until a manual reload, though the state had
+ * changed): the button's pending label used to come only from
+ * useFormStatus, which stays pending until the post-action RSC
+ * refresh commits — so a slow or stalled refresh left the button
+ * stuck on "Working…". Two guards now decouple the button from that
+ * refresh: (1) an optional optimisticLabel flips the button to the
+ * expected new state the moment the form is submitted, and stays
+ * until the server-rendered label catches up; on an error it reverts
+ * to the true label. (2) once the action reports back successfully,
+ * router.refresh() re-reads the list from the server, so the badge
+ * and label update even if the action's own revalidatePath refresh
+ * did not reach the client.
  */
 export function RowActionForm({
   action,
@@ -128,6 +143,7 @@ export function RowActionForm({
   ariaLabel,
   disabled = false,
   pendingLabel = "Working…",
+  optimisticLabel,
 }: {
   action: RowAction;
   fields: Record<string, string>;
@@ -135,21 +151,54 @@ export function RowActionForm({
   ariaLabel?: string;
   disabled?: boolean;
   pendingLabel?: string;
+  /**
+   * Label for the state the action will produce (e.g. "Show" when the
+   * button now reads "Hide"). Shown optimistically from submit until
+   * the server-rendered label catches up. Omit for actions whose
+   * result label cannot be known up front (e.g. Up/Down moves).
+   */
+  optimisticLabel?: string;
 }) {
+  const router = useRouter();
   const [state, formAction] = useActionState(action, null);
+  // Label submitted optimistically, if any. It is DERIVED into the shown
+  // label below (never synced back with setState in an effect): it shows
+  // while the server-rendered label still reads the old state, and
+  // disappears the moment the server label catches up — or immediately
+  // when the action reports an error.
+  const [submittedLabel, setSubmittedLabel] = useState<string | null>(null);
+  // Refresh the list once the action settles successfully; without
+  // this the row can keep showing the old badge/label when the
+  // action's revalidatePath refresh stalls.
+  useEffect(() => {
+    if (state === null || !state.ok) return;
+    router.refresh();
+  }, [state, router]);
+  const showOptimistic =
+    submittedLabel !== null &&
+    (state === null || state.ok) &&
+    buttonLabel !== submittedLabel;
+  const shownLabel = showOptimistic && submittedLabel !== null ? submittedLabel : buttonLabel;
   return (
     <>
-      <form action={formAction} method="post" style={{ display: "inline" }}>
+      <form
+        action={formAction}
+        method="post"
+        style={{ display: "inline" }}
+        onSubmit={() => {
+          if (optimisticLabel !== undefined) setSubmittedLabel(optimisticLabel);
+        }}
+      >
         {Object.entries(fields).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <SubmitButton
-          pendingLabel={pendingLabel}
+          pendingLabel={showOptimistic && submittedLabel !== null ? submittedLabel : pendingLabel}
           className="aa-row-action"
           disabled={disabled}
           ariaLabel={ariaLabel}
         >
-          {buttonLabel}
+          {shownLabel}
         </SubmitButton>
       </form>
       <FormMessage state={state} />

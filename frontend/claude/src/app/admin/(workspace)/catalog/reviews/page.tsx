@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { formatDateTime } from "@/lib/admin/format";
+import { staffSession } from "@/lib/admin/access";
 import {
+  canDeleteReview,
+  deleteReview,
   moderateReview,
   readReviews,
   type AdminReviewRow,
@@ -48,13 +51,15 @@ export default async function ReviewsPage({
 }) {
   const params = await searchParams;
   const result = await readReviews(params);
+  // Delete is owner/product-manager only; other roles never see the button.
+  const canDelete = canDeleteReview(await staffSession());
 
   return (
     <main id="main" tabIndex={-1} className="aa-main aa-main--ds">
       <div className="space-y-6">
         <PageHeader
           title="Reviews"
-          description="Approve customer reviews."
+          description="Approve customer reviews. Spam or TEST reviews can be deleted by the owner or product manager."
         >
           <p className="text-[13px] font-medium text-admin-text-secondary">
             Catalog
@@ -80,7 +85,7 @@ export default async function ReviewsPage({
 
         {result === null ? (
           <Notice kind="error">
-            Reviews could not be loaded.
+            Review data is unavailable.
           </Notice>
         ) : result.reviews.length === 0 ? (
           <Card>
@@ -154,7 +159,11 @@ export default async function ReviewsPage({
                           <ReviewRowActions
                             reviewId={review.id}
                             author={authorName(review)}
+                            status={review.status}
+                            verifiedPurchase={review.verified_purchase}
+                            canDelete={canDelete}
                             moderateAction={moderateReview}
+                            deleteAction={deleteReview}
                           />
                         </td>
                       </tr>

@@ -141,7 +141,20 @@ export async function proxy(request?: NextRequest) {
         },
       });
       // Validate/refresh only admin sessions. Authorization still runs in every data/action boundary.
-      await client.auth.getUser();
+      // Hardened (admin-findings C, 2026-12-17): a throw here is
+      // worker-level — proxy errors bypass every error.tsx — so a
+      // transient Supabase auth blip used to serve the platform's
+      // generic "server error" page on every admin request. Log with a
+      // stable tag and continue unauthenticated; the workspace layout
+      // re-validates the session. Watch for [attiresarena:proxy-auth].
+      try {
+        await client.auth.getUser();
+      } catch (error) {
+        console.error(
+          "[attiresarena:proxy-auth] admin getUser failed, continuing unauthenticated:",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
     }
     return response;
   }
@@ -172,7 +185,16 @@ export async function proxy(request?: NextRequest) {
       });
       // Validate/refresh only customer sessions. Authorization still runs in every data/action boundary.
       // Never runs for /admin paths (handled above) or other storefront paths.
-      await client.auth.getUser();
+      // Hardened (admin-findings C, 2026-12-17): same worker-level rule
+      // as the admin branch above — log and continue, never throw.
+      try {
+        await client.auth.getUser();
+      } catch (error) {
+        console.error(
+          "[attiresarena:proxy-auth] customer getUser failed, continuing unauthenticated:",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
     }
     // A signed-in customer page is a real page view: count it.
     schedulePageViewLog(request);

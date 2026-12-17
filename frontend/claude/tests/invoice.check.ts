@@ -12,6 +12,7 @@ import {
   qrCodeModules,
   qrModuleRects,
   renderTrackingBarcodeSvg,
+  resolveInvoicePayment,
   showDiscountRow,
 } from "../src/components/admin/sales/invoice-helpers";
 
@@ -87,6 +88,72 @@ describe("invoice totals", () => {
     expect(amountDueMinor({ totalMinor: 63000, paymentStatus: "unpaid" })).toBe(63000);
     expect(amountDueMinor({ totalMinor: 63000, paymentStatus: "paid" })).toBe(0);
     expect(amountDueMinor({ totalMinor: 63000, paymentStatus: "refunded" })).toBe(0);
+  });
+
+  it("shows an Advance paid row only when an advance was credited, and Amount Due still subtracts it", () => {
+    const rows = invoiceTotalRows({ ...base, advance_minor: 5000, total_minor: 63000 });
+    expect(rows.map((row) => row.label)).toEqual([
+      "Subtotal",
+      "Delivery Fee",
+      "Total Payable",
+      "Advance paid",
+      "Amount Due",
+    ]);
+    expect(rows[3]).toEqual({ label: "Advance paid", minor: 5000, kind: "advance" });
+    expect(rows[4]).toEqual({ label: "Amount Due", minor: 58000, kind: "due" });
+    expect(invoiceTotalRows({ ...base, advance_minor: 0 }).map((row) => row.label)).not.toContain(
+      "Advance paid",
+    );
+    expect(invoiceTotalRows(base).map((row) => row.label)).not.toContain("Advance paid");
+  });
+});
+
+describe("invoice payment details", () => {
+  const submission = {
+    provider: "bkash",
+    transaction_id: "ABC123XYZ789",
+    sender_number: "01712345678",
+    advance_minor: 5000,
+    status: "submitted",
+  };
+
+  it("prefers a submitted/verified submission, with its recorded amount", () => {
+    expect(resolveInvoicePayment(submission, null)).toEqual({
+      provider: "bkash",
+      transactionId: "ABC123XYZ789",
+      senderNumber: "01712345678",
+      advanceMinor: 5000,
+      source: "submission",
+    });
+    expect(
+      resolveInvoicePayment({ ...submission, status: "verified" }, null)?.source,
+    ).toBe("submission");
+  });
+
+  it("falls back to the payment line in the order note, with no invented amount", () => {
+    expect(
+      resolveInvoicePayment(null, "[Advance payment] Nagad TxID T1, sender 01700000000."),
+    ).toEqual({
+      provider: "nagad",
+      transactionId: "T1",
+      senderNumber: "01700000000",
+      advanceMinor: null,
+      source: "note",
+    });
+    // A plain customer note carries no payment.
+    expect(resolveInvoicePayment(null, "Call before delivery.")).toBeNull();
+    expect(resolveInvoicePayment(null, null)).toBeNull();
+  });
+
+  it("never shows a rejected submission as a payment", () => {
+    expect(resolveInvoicePayment({ ...submission, status: "rejected" }, null)).toBeNull();
+    // …but the note line underneath it still surfaces.
+    expect(
+      resolveInvoicePayment(
+        { ...submission, status: "rejected" },
+        "[Advance payment] bKash TxID ABC123XYZ789, sender 01712345678.",
+      )?.source,
+    ).toBe("note");
   });
 });
 

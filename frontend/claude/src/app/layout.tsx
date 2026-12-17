@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { motionVariables } from "@/config/motion";
+import { defaultStorefrontSettings } from "@/config";
 
 import { ThemeStyle } from "@/components/theme/ThemeStyle";
 import { CustomCodeSlot, MarketingScripts } from "@/components/MarketingScripts";
@@ -21,7 +22,24 @@ import "./motion.css";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [s, content] = await Promise.all([getStorefrontSettings(), getStorefrontContent()]);
+  // Hardened (admin-findings C, 2026-12-17): these reads run with no
+  // app error boundary above them, so a throw here used to serve the
+  // platform's generic "server error" page on every route. The readers
+  // are defensive by design, but a failure must degrade to the static
+  // config — never crash the page. Watch for
+  // [attiresarena:root-layout] in the Worker logs.
+  let s: typeof defaultStorefrontSettings;
+  let content: Awaited<ReturnType<typeof getStorefrontContent>>;
+  try {
+    [s, content] = await Promise.all([getStorefrontSettings(), getStorefrontContent()]);
+  } catch (error) {
+    console.error(
+      "[attiresarena:root-layout] generateMetadata settings read failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    s = defaultStorefrontSettings;
+    content = null;
+  }
   const siteName = applySiteNameOverride(s.siteName, content?.settings ?? null);
   return resolveStorefrontMetadata(
     { siteName, siteUrl: s.siteUrl, description: s.description, logoBadge: s.logo.badge, faviconUrl: brandMediaUrl(settingText(content?.settings ?? null, "favicon_storage_path")) ?? undefined },
@@ -43,7 +61,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // /admin/* — it now lives in the (store) layout, which is the only place
   // the cart/wishlist providers render. Admin pages no longer pay for the
   // 500-product catalogue fetch (or the cart cookie read) on any load.
-  const [settings, content] = await Promise.all([getStorefrontSettings(), getStorefrontContent()]);
+  // Hardened (admin-findings C, 2026-12-17): same rule as
+  // generateMetadata above — a throw here has no boundary above it, so
+  // degrade to the static config and log, never crash the page.
+  let settings: typeof defaultStorefrontSettings;
+  let content: Awaited<ReturnType<typeof getStorefrontContent>>;
+  try {
+    [settings, content] = await Promise.all([getStorefrontSettings(), getStorefrontContent()]);
+  } catch (error) {
+    console.error(
+      "[attiresarena:root-layout] settings read failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    settings = defaultStorefrontSettings;
+    content = null;
+  }
   const marketing = parseMarketingSettings(content?.settings ?? null);
   // Stored settings replace the static values field by field; without
   // stored values each override returns the static config unchanged

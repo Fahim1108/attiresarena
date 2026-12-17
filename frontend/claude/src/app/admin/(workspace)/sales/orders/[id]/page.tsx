@@ -113,6 +113,7 @@ export default async function OrderDetailPage({
           shipment={shipment}
           isSample={isSample}
           advanceMinor={creditedAdvanceMinor(payment ? { status: payment.status, advanceMinor: payment.advance_minor } : null)}
+          payment={payment}
         />
 
         <div className="aa-no-print space-y-6">
@@ -124,6 +125,7 @@ export default async function OrderDetailPage({
               <CardContent>
                 <PaymentVerificationCard
                   submission={payment}
+                  orderNote={order.note}
                   isSample={isSample}
                   verifyAction={verifyPaymentSubmission}
                 />
@@ -139,6 +141,7 @@ export default async function OrderDetailPage({
                 <div className="space-y-6">
                   <PaymentVerificationCard
                     submission={payment}
+                    orderNote={order.note}
                     isSample={isSample}
                     verifyAction={verifyPaymentSubmission}
                   />

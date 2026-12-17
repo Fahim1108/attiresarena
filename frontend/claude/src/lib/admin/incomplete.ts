@@ -444,11 +444,21 @@ export async function readIncompleteDetail(id: string) {
  */
 const RECOVERY_STAFF_NOTE_LOST = "Marked as Lost from the admin panel.";
 const RECOVERY_STAFF_NOTE_REVIVED = "Marked as Revived from the admin panel — back in the follow-up queue.";
+const RECOVERY_STAFF_NOTE_CONTACTED = "Marked as Contacted from the admin panel.";
 
 const recoverySchema = z.object({
   id: z.uuid(),
   expected_updated_at: z.iso.datetime({ offset: true }),
-  new_status: z.enum(["lost", "pending"]),
+  // "contacted" is reachable here on purpose (admin full-test 2026-12-17):
+  // the guard trigger (migration 20261127000100) allows pending ->
+  // contacted, the RPC allowlist already accepts it and stamps
+  // contacted_at, and manualRecoveryOptions() already offered it — but
+  // this schema used to accept only lost/pending, so staff could never
+  // record that they had reached the customer. "recovered" stays out:
+  // only a linked purchase records it. The no-op Revive on pending
+  // rows is gone too: pending -> pending wrote nothing, so the detail
+  // page no longer offers it (the list already hid it).
+  new_status: z.enum(["lost", "pending", "contacted"]),
 });
 
 export async function setRecoveryStatus(
@@ -469,7 +479,7 @@ async function setRecoveryStatusInner(formData: FormData): Promise<AdminActionRe
     new_status: formData.get("new_status"),
   });
   if (!parsed.success) {
-    return actionError("Choose Lost or Revived and try again.");
+    return actionError("Choose Lost, Contacted or Revived and try again.");
   }
   // Revived writes 'pending' (back in the follow-up queue), allowed by
   // migration 20261127000100 (guard trigger lost -> pending + RPC
@@ -485,7 +495,9 @@ async function setRecoveryStatusInner(formData: FormData): Promise<AdminActionRe
     note:
       parsed.data.new_status === "pending"
         ? RECOVERY_STAFF_NOTE_REVIVED
-        : RECOVERY_STAFF_NOTE_LOST,
+        : parsed.data.new_status === "contacted"
+          ? RECOVERY_STAFF_NOTE_CONTACTED
+          : RECOVERY_STAFF_NOTE_LOST,
   });
   if (result.error) {
     if (result.error.code === "PT409") {
@@ -500,6 +512,8 @@ async function setRecoveryStatusInner(formData: FormData): Promise<AdminActionRe
   return actionOk(
     parsed.data.new_status === "pending"
       ? "Marked as Revived — back in the follow-up queue."
-      : "Marked as Lost.",
+      : parsed.data.new_status === "contacted"
+        ? "Marked as Contacted."
+        : "Marked as Lost.",
   );
 }

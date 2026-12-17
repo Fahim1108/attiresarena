@@ -73,6 +73,7 @@ import {
 } from "../src/lib/admin/content";
 import { deleteWidget, toggleWidgetActive } from "../src/lib/admin/widgets";
 import { deleteRedirect, toggleRedirectActive } from "../src/lib/admin/redirects";
+import { setRecoveryStatus } from "../src/lib/admin/incomplete";
 import { clearBrandImage } from "../src/lib/admin/settings";
 import { removeStaffAccess } from "../src/lib/admin/users";
 
@@ -299,6 +300,49 @@ describe("redirect row actions report success and failure", () => {
     mocks.rpc.mockResolvedValue({ error: { message: "boom" }, data: null });
     const result = await toggleRedirectActive(null, form({ id: REDIRECT_ID }));
     expect(result).toEqual({ ok: false, error: "Redirect could not be updated." });
+  });
+});
+
+describe("incomplete recovery status accepts Contacted (admin findings A)", () => {
+  const SESSION_ID = "66666666-6666-4666-8666-666666666666";
+  const UPDATED_AT = "2026-12-17T09:00:00.000Z";
+
+  it("records pending -> contacted through the RPC with a fixed staff note", async () => {
+    const result = await setRecoveryStatus(
+      null,
+      form({ id: SESSION_ID, expected_updated_at: UPDATED_AT, new_status: "contacted" }),
+    );
+    expect(result).toEqual({ ok: true, message: "Marked as Contacted." });
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "admin_set_checkout_recovery_status",
+      expect.objectContaining({
+        target_session: SESSION_ID,
+        expected_updated_at: UPDATED_AT,
+        new_status: "contacted",
+        note: "Marked as Contacted from the admin panel.",
+      }),
+    );
+  });
+
+  it("still records Lost with its own note", async () => {
+    const result = await setRecoveryStatus(
+      null,
+      form({ id: SESSION_ID, expected_updated_at: UPDATED_AT, new_status: "lost" }),
+    );
+    expect(result).toEqual({ ok: true, message: "Marked as Lost." });
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "admin_set_checkout_recovery_status",
+      expect.objectContaining({ new_status: "lost" }),
+    );
+  });
+
+  it("still refuses a manual Recovered — only a linked purchase records it", async () => {
+    const result = await setRecoveryStatus(
+      null,
+      form({ id: SESSION_ID, expected_updated_at: UPDATED_AT, new_status: "recovered" }),
+    );
+    expect(result.ok).toBe(false);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });
 

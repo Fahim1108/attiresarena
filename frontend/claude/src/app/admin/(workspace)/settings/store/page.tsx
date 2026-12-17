@@ -1,8 +1,16 @@
 import { Notice } from "@/components/admin/ui";
-import { PaymentNumbersForm, StoreSettingsForm } from "@/components/admin/settings/forms";
+import {
+  DeliverySettingsForm,
+  PaymentNumbersForm,
+  StoreSettingsForm,
+} from "@/components/admin/settings/forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/design-system/Card";
 import { PageHeader } from "@/components/design-system/PageHeader";
-import { getStoreSettingsMap, saveStoreSettings } from "@/lib/admin/settings";
+import {
+  getStoreSettingsMap,
+  saveDeliverySettings,
+  saveStoreSettings,
+} from "@/lib/admin/settings";
 
 export default async function StoreSettingsPage() {
   const settings = await getStoreSettingsMap();
@@ -19,7 +27,8 @@ export default async function StoreSettingsPage() {
           </p>
         </PageHeader>
         <Notice kind="info">
-          Changes show on the site.
+          Changes show on the site — except Delivery charges below, which
+          are stored only and do not change checkout until approved.
         </Notice>
         {settings === null ? (
           <Notice kind="warning">
@@ -41,6 +50,14 @@ export default async function StoreSettingsPage() {
               </CardHeader>
               <CardContent>
                 <StoreSettingsForm action={saveStoreSettings} settings={settings} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle headingLevel="h2">Delivery charges</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DeliverySettingsForm action={saveDeliverySettings} settings={settings} />
               </CardContent>
             </Card>
           </>
