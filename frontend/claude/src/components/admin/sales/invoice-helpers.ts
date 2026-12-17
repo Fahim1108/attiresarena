@@ -8,7 +8,7 @@
  */
 
 import { formatMoney } from "@/lib/admin/format";
-import { remainingDueMinor } from "@/lib/manual-payment";
+import { parsePaymentNoteLine, remainingDueMinor } from "@/lib/manual-payment";
 import type { PaymentStatus } from "@/lib/admin/constants";
 
 export const INVOICE_WEBSITE_HOST = "www.attiresarena.com";
@@ -53,12 +53,69 @@ export function showDiscountRow(discountMinor: number): boolean {
   return discountMinor > 0;
 }
 
-export type InvoiceTotalKind = "charge" | "discount" | "payable" | "due";
+export type InvoiceTotalKind = "charge" | "discount" | "payable" | "due" | "advance";
 
 export interface InvoiceTotalRow {
   label: string;
   minor: number;
   kind: InvoiceTotalKind;
+}
+
+/**
+ * Payment details for the printed invoice. A recorded submission wins;
+ * older orders carry the payment only in the order note
+ * ("[Advance payment] bKash TxID …, sender …."), so a missing
+ * submission falls back to that parsed line instead of showing nothing.
+ * A rejected submission credits nothing and is not shown as a payment:
+ * it falls through to the note line (if any). Note-only payments carry
+ * no recorded amount, so advanceMinor is null — never inferred from
+ * the delivery charge.
+ */
+export type InvoicePaymentSource = "submission" | "note";
+
+export interface InvoicePaymentSubmission {
+  provider: string;
+  transaction_id: string;
+  sender_number: string;
+  advance_minor: number;
+  status: string;
+}
+
+export interface InvoicePaymentDetails {
+  provider: "bkash" | "nagad";
+  transactionId: string;
+  senderNumber: string;
+  /** Recorded advance in minor units, or null when never recorded. */
+  advanceMinor: number | null;
+  source: InvoicePaymentSource;
+}
+
+export function resolveInvoicePayment(
+  submission: InvoicePaymentSubmission | null | undefined,
+  note: string | null | undefined,
+): InvoicePaymentDetails | null {
+  if (submission && (submission.status === "submitted" || submission.status === "verified")) {
+    if (submission.provider !== "bkash" && submission.provider !== "nagad") return null;
+    return {
+      provider: submission.provider,
+      transactionId: submission.transaction_id,
+      senderNumber: submission.sender_number,
+      advanceMinor:
+        Number.isSafeInteger(submission.advance_minor) && submission.advance_minor > 0
+          ? submission.advance_minor
+          : null,
+      source: "submission",
+    };
+  }
+  const parsed = parsePaymentNoteLine(note);
+  if (!parsed) return null;
+  return {
+    provider: parsed.provider,
+    transactionId: parsed.transactionId,
+    senderNumber: parsed.senderNumber,
+    advanceMinor: null,
+    source: "note",
+  };
 }
 
 /** Totals rows straight from the stored order fields — nothing invented. */
@@ -77,8 +134,14 @@ export function invoiceTotalRows(order: {
   if (showDiscountRow(order.discount_minor)) {
     rows.push({ label: "Discount", minor: order.discount_minor, kind: "discount" });
   }
+  rows.push({ label: "Total Payable", minor: order.total_minor, kind: "payable" });
+  // The advance actually credited against the order, shown as its own
+  // row so the Amount Due below it reads as Total Payable minus this.
+  // A zero/uncredited advance earns no row (same rule as the discount).
+  if ((order.advance_minor ?? 0) > 0) {
+    rows.push({ label: "Advance paid", minor: order.advance_minor ?? 0, kind: "advance" });
+  }
   rows.push(
-    { label: "Total Payable", minor: order.total_minor, kind: "payable" },
     {
       label: "Amount Due",
       minor: amountDueMinor({

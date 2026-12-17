@@ -1,6 +1,7 @@
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/admin/constants";
-import { formatDate, formatMoney, formatOrderNumber } from "@/lib/admin/format";
+import { formatDate, formatMoney, formatOrderNumber, paymentProviderLabel } from "@/lib/admin/format";
 import type { OrderItemView, OrderRow } from "@/lib/admin/orders";
+import { stripPaymentNoteLine } from "@/lib/manual-payment";
 import { InvoiceQrCode } from "./InvoiceQrCode";
 import { TrackingBarcode } from "./TrackingBarcode";
 import {
@@ -10,16 +11,21 @@ import {
   invoiceItemRows,
   invoiceTotalRows,
   normalizeTrackingCode,
+  resolveInvoicePayment,
+  type InvoicePaymentSubmission,
 } from "./invoice-helpers";
 
 /**
  * Printable invoice sheet: the only section of the order detail page that
  * prints (everything else carries aa-no-print). Presentational only — the
  * page owns data loading; every value here comes from the stored order,
- * its items, or the recorded shipment. No SKUs, no invented rows: the
- * barcode and courier rows appear only when a booking exists, the
- * discount row only when the order has one, and advance-payment rows
- * never appear because orders do not record them.
+ * its items, the recorded shipment, or the recorded advance payment.
+ * No SKUs, no invented rows: the barcode and courier rows appear only
+ * when a booking exists, the discount row only when the order has one,
+ * and the payment details + "Advance paid" row only when an advance
+ * payment was recorded (submission, or the payment line in the order
+ * note for older orders). Amount Due is always total minus the
+ * credited advance — the payment rows never change it.
  */
 export function OrderInvoice({
   invoiceNo,
@@ -28,6 +34,7 @@ export function OrderInvoice({
   shipment,
   isSample,
   advanceMinor = 0,
+  payment = null,
 }: {
   invoiceNo: string;
   order: OrderRow;
@@ -35,15 +42,21 @@ export function OrderInvoice({
   items: readonly OrderItemView[];
   shipment: { tracking_code: string } | null;
   isSample: boolean;
+  /** Latest advance-payment submission for the order, or null. */
+  payment?: InvoicePaymentSubmission | null;
 }) {
   const trackingCode = normalizeTrackingCode(shipment?.tracking_code ?? null);
   const rows = invoiceItemRows(items);
   const totals = invoiceTotalRows({ ...order, advance_minor: advanceMinor });
+  const invoicePayment = resolveInvoicePayment(payment, order.note);
   const paymentMethod = PAYMENT_METHOD_LABELS[order.payment_method] ?? order.payment_method;
   const paymentStatus = PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status;
   const address = [order.address_line, order.area, order.district, order.division]
     .filter(Boolean)
     .join(", ");
+  // The payment line is shown in the Payment section below; strip it
+  // from the customer note so it does not print twice, once raw.
+  const customerNote = stripPaymentNoteLine(order.note);
 
   return (
     <section className="aa-invoice" aria-label={`Invoice ${invoiceNo}`}>
@@ -92,9 +105,9 @@ export function OrderInvoice({
           <p>Phone: {order.phone}</p>
           {order.email ? <p>Email: {order.email}</p> : null}
           <p>Address: {address}</p>
-          {order.note ? (
+          {customerNote ? (
             <p className="aa-invoice-note">
-              <strong>Note:</strong> {order.note}
+              <strong>Note:</strong> {customerNote}
             </p>
           ) : null}
         </div>
@@ -111,6 +124,22 @@ export function OrderInvoice({
                 <time dateTime={order.placed_at}>{formatDate(order.placed_at)}</time>
               </dd>
             </div>
+            {invoicePayment ? (
+              <>
+                <div>
+                  <dt>Payment Provider</dt>
+                  <dd>{paymentProviderLabel(invoicePayment.provider)}</dd>
+                </div>
+                <div>
+                  <dt>Transaction ID</dt>
+                  <dd>{invoicePayment.transactionId}</dd>
+                </div>
+                <div>
+                  <dt>Sender Number</dt>
+                  <dd>{invoicePayment.senderNumber}</dd>
+                </div>
+              </>
+            ) : null}
             {trackingCode ? (
               <>
                 <div>
@@ -195,7 +224,9 @@ export function OrderInvoice({
             <div key={row.label} className={`aa-invoice-total-row aa-invoice-total-row--${row.kind}`}>
               <dt>{row.label}</dt>
               <dd>
-                {row.kind === "discount" ? `−${formatMoney(row.minor)}` : formatMoney(row.minor)}
+                {row.kind === "discount" || row.kind === "advance"
+                  ? `−${formatMoney(row.minor)}`
+                  : formatMoney(row.minor)}
               </dd>
             </div>
           ))}
@@ -205,6 +236,12 @@ export function OrderInvoice({
       <p className="aa-invoice-payment">
         <strong>Payment Method:</strong> {paymentMethod} · {paymentStatus}
       </p>
+      {invoicePayment?.source === "note" ? (
+        <p className="aa-invoice-note">
+          Payment details from the order note — no payment submission on file; advance amount
+          not recorded.
+        </p>
+      ) : null}
 
       <footer className="aa-invoice-foot">
         <a href={INVOICE_WEBSITE_URL}>{INVOICE_WEBSITE_HOST}</a>

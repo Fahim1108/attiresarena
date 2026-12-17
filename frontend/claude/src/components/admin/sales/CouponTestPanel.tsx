@@ -84,6 +84,11 @@ export function CouponTestPanel({ testAction }: { testAction: CouponTestAction }
           <p className="aa-hint">Used for per-customer limits when no account ID is given.</p>
         </div>
       </div>
+      <p className="aa-hint">
+        Validation only — this test does not apply the coupon at checkout
+        and records no use. A &ldquo;Valid&rdquo; result means the code passes
+        the eligibility rules for the subtotal entered.
+      </p>
       {outcome?.kind === "valid" ? (
         <p role="status" className="aa-notice aa-notice--success">
           Valid. Discount: {formatMoney(outcome.discountMinor)}.
