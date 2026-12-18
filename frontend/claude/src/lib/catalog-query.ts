@@ -1,6 +1,6 @@
 import { canonicalSize, publishedAvailable, SHIRT_CLASSIFICATIONS } from "./catalogue-dimensions";
 import { selectableStock } from "./product";
-import { isProductListingCategory, isShirtSubcategory, shirtSubKey } from "./category-hierarchy";
+import { isPromotedShirtCategory, shirtTypeKey } from "./category-hierarchy";
 import type { Brand, CatalogFacets, Category, Paginated, Product, ProductQuery, SortOption } from "@/types";
 
 export const DEFAULT_PAGE_SIZE = 12;
@@ -76,13 +76,19 @@ function matchesSearch(p: Product, term: string, categories: Category[], brands:
 
 /**
  * Category matching for listing queries. The static taxonomy uses ids
- * like "cat-shirts", but admin-published products keep their database
- * category UUID, which matches no static id. The storefront is
- * shirts-only by design, so a product whose category matches no static
- * category at all is a published shirt: it belongs under "shirts" and
- * never under a non-shirt slug. Products in a shirt sub-category
- * (Casual/Formal/Check — children of Shirts) also belong under
- * "shirts", while still matching their own sub-category page.
+ * like "cat-casual-shirt", but admin-published products keep their
+ * database category UUID, which matches no static id. The storefront
+ * is shirts-only by design: the six promoted shirt categories are
+ * the only listing pages, so a product whose category matches no
+ * listed category at all is unassigned — it shows on /shop and the
+ * homepage, but on no category page. A promoted shirt type page
+ * also matches products assigned to a duplicate / mis-slugged row
+ * for the SAME shirt type, by canonical type key: staging has
+ * "Formal shirts" (plural, slug formal-shirts) and a "Casual shirt"
+ * row whose slug is "staging-category-f7a3f419-…" — neither id
+ * equals the proper category id, but both are the same shirt type.
+ * Without this their chips stay (0) and their type pages stay
+ * empty even though the products ARE assigned to that type.
  */
 function matchesSingleCategory(p: Product, category: Category, categories: Category[]): boolean {
   if (p.categoryId === category.id) return true;
@@ -90,37 +96,18 @@ function matchesSingleCategory(p: Product, category: Category, categories: Categ
   // secondary=Check belongs on the Check page (handover QA
   // 2026-12-04: sub-pages showed 0 because only categoryId matched).
   if (p.secondaryCategoryId && p.secondaryCategoryId === category.id) return true;
-  if (category.slug !== "shirts") {
-    // A sub-category page also matches products assigned to a
-    // duplicate / mis-slugged row for the SAME shirt type, by
-    // canonical sub key: staging has "Formal shirts" (plural,
-    // slug formal-shirts) and a "Casual shirt" row whose slug is
-    // "staging-category-f7a3f419-…" — neither id equals the proper
-    // sub-category id, but both are the same shirt type. Without
-    // this their chips stay (0) and their sub-pages stay empty
-    // even though the products ARE assigned to that type.
-    if (!isShirtSubcategory(category)) return false;
-    const ownersCategory = categories.find((c) => c.id === p.categoryId);
-    const key = ownersCategory ? shirtSubKey(ownersCategory) : null;
-    if (key !== null && key === shirtSubKey(category)) return true;
-    const secondaryCategory = p.secondaryCategoryId
-      ? categories.find((c) => c.id === p.secondaryCategoryId)
-      : undefined;
-    const secondaryKey = secondaryCategory ? shirtSubKey(secondaryCategory) : null;
-    return secondaryKey !== null && secondaryKey === shirtSubKey(category);
-  }
+  // A promoted shirt type page also matches products assigned to a
+  // duplicate / mis-slugged row for the SAME shirt type (see above).
+  // A product must never list under a non-shirt category.
+  if (!isPromotedShirtCategory(category)) return false;
   const ownersCategory = categories.find((c) => c.id === p.categoryId);
-  if (!ownersCategory) return true;
-  // Hide/visible fix 2026-12-13: a product belongs under Shirts when
-  // its category is Shirts or ANY secondary under Shirts — not just
-  // the four canonical types. A secondary added in admin (e.g.
-  // "Oxford shirt") is a Shirts secondary by parentId, so its
-  // products list on /category/shirts exactly like a Casual product.
-  if (isProductListingCategory(ownersCategory)) return true;
+  const key = ownersCategory ? shirtTypeKey(ownersCategory) : null;
+  if (key !== null && key === shirtTypeKey(category)) return true;
   const secondaryCategory = p.secondaryCategoryId
     ? categories.find((c) => c.id === p.secondaryCategoryId)
     : undefined;
-  return secondaryCategory !== undefined && isProductListingCategory(secondaryCategory);
+  const secondaryKey = secondaryCategory ? shirtTypeKey(secondaryCategory) : null;
+  return secondaryKey !== null && secondaryKey === shirtTypeKey(category);
 }
 
 function matchesCategories(p: Product, catIds: readonly (string | undefined)[] | undefined, categories: Category[]): boolean {

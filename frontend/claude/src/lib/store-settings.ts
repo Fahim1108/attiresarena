@@ -52,11 +52,9 @@ import { PRODUCT_MEDIA_BUCKET } from "./admin/constants";
 import { isCatalogStoragePath } from "./admin/catalog-variants";
 import {
   PRIMARY_CATEGORY_SLUGS,
-  SHIRT_PARENT_ID,
-  SHIRT_SUBCATEGORY_SLUGS,
-  canonicalShirtSubcategory,
-  isShirtSubcategory,
-  shirtSubKey,
+  isPromotedShirtCategory,
+  shirtTypeInfo,
+  shirtTypeKey,
 } from "./category-hierarchy";
 import { brandMediaUrl } from "./brand-media-delivery";
 
@@ -558,11 +556,12 @@ export function categoryMediaUrl(
  *   With no stored photo it uses the generic category illustration
  *   until a photo is added in admin.
  * - Description: the stored text wins when non-blank; otherwise the
- *   previous storefront wording is kept ("Individual thrift shirts…"
- *   for Shirts, the canonical type text for a shirt sub-category,
- *   "Coming soon." for everything else — shirt sub-categories are
- *   real listing pages, so a blank stored description must never
- *   render as "Coming soon." under their heading).
+ *   previous storefront wording is kept (the canonical type text
+ *   for a promoted shirt category, its parent's type text for a
+ *   secondary under one, "Coming soon." for everything else — the
+ *   promoted shirt categories and their secondaries are real
+ *   listing pages, so a blank stored description must never render
+ *   as "Coming soon." under their heading).
  * - Order is depth-first by parent (top-level rows by sort_position,
  *   each followed by its children); a row whose parent is not among
  *   the published rows is treated as top-level. Static categories
@@ -607,27 +606,22 @@ export function mergeDbCategories(
   /**
    * Client feedback 2026-11-24 item 4: the DB owns the taxonomy
    * once the primary-seed migration (20261124000400) has been
-   * applied — it inserts the six primary rows and gives the four
-   * shirt sub-categories a real parent. The gate is therefore: any
-   * primary slug among the published rows, OR any canonical shirt
-   * sub-category row with a real parent_id. The second arm matters
-   * when the admin later deletes a primary: the primaries may all
-   * be gone, but the parented subs still prove the seed ran, so
-   * the static fallback must NOT resurrect the deleted tiles.
-   * Before the seed (live DB today: only the three sub rows, all
-   * parent_id NULL) the gate is off and the static config fills
-   * the gaps exactly as before — shipping this code before the
-   * migration is applied cannot drop any tile. Known edge: if the
-   * admin deletes every primary AND un-parents (or deletes) every
-   * shirt sub-category, the gate turns off and the static six come
-   * back; deleting the whole taxonomy at once is not a supported
-   * admin flow.
+   * applied — it inserts the primary rows. The gate is therefore:
+   * any primary slug among the published rows. The six promoted
+   * shirt categories ARE primary slugs now (owner decision
+   * 2026-12-18), so the gate stays on while any of them is
+   * published; the old second arm (a parented shirt sub-category
+   * proving the seed ran) is gone because promoted shirt rows
+   * have no parent. Before the seed (live DB today: only the three
+   * sub rows, all parent_id NULL) the gate is off and the static
+   * config fills the gaps exactly as before — shipping this code
+   * before the migration is applied cannot drop any tile. Known
+   * edge: if the admin deletes every primary, the gate turns off
+   * and the static eleven come back; deleting the whole taxonomy
+   * at once is not a supported admin flow.
    */
-  const dbOwnsTaxonomy = rows.some(
-    (r) =>
-      (PRIMARY_CATEGORY_SLUGS as readonly string[]).includes(r.slug) ||
-      ((SHIRT_SUBCATEGORY_SLUGS as readonly string[]).includes(r.slug) &&
-        r.parent_id !== null),
+  const dbOwnsTaxonomy = rows.some((r) =>
+    (PRIMARY_CATEGORY_SLUGS as readonly string[]).includes(r.slug),
   );
   const bySlug = new Map<string, CategoryRow>();
   const byId = new Map<string, CategoryRow>();
@@ -675,43 +669,49 @@ export function mergeDbCategories(
     const isCanonicalPrimary = (
       PRIMARY_CATEGORY_SLUGS as readonly string[]
     ).includes(row.slug);
-    // Shirt sub-categories are real listing pages: a blank stored
-    // description falls back to the canonical type text, never
-    // "Coming soon." (Preview 2026-11-21: "Coming soon." sat under
-    // every sub-category heading, including the honestly-empty Check
-    // page). Genuinely future categories keep "Coming soon.".
-    const subKey = shirtSubKey(row);
+    // The six promoted shirt categories are real listing pages: a
+    // blank stored description falls back to the canonical type
+    // text, never "Coming soon." (Preview 2026-11-21: "Coming
+    // soon." sat under every sub-category heading, including the
+    // honestly-empty Check page). The same holds for a secondary
+    // under a promoted type — its page lists too (Fix B), so it
+    // inherits its parent's type text. Genuinely future categories
+    // keep "Coming soon.".
+    const typeKey = shirtTypeKey(row);
+    const parentRow = row.parent_id !== null ? byId.get(row.parent_id) : undefined;
+    const parentTypeKey = parentRow ? shirtTypeKey(parentRow) : null;
     const description =
       nonBlankText(row.description) ??
-      (row.slug === "shirts"
-        ? "Individual thrift shirts, carefully selected."
-        : subKey
-          ? (canonicalShirtSubcategory(subKey)?.description ?? "Coming soon.")
+      (typeKey
+        ? (shirtTypeInfo(typeKey)?.description ?? "Coming soon.")
+        : parentTypeKey
+          ? (shirtTypeInfo(parentTypeKey)?.description ?? "Coming soon.")
           : "Coming soon.");
     const imageUrl = categoryMediaUrl(row.image_storage_path);
     const bannerUrl = categoryMediaUrl(row.banner_storage_path);
     const seoTitle = nonBlankText(row.seo_title);
     const seoDescription = nonBlankText(row.seo_description);
     if (base) {
-      // The merged id is the static id, except shirt sub-categories
-      // which take the DB row's id (see above).
-      dbIdToMergedId.set(row.id, isShirtSubcategory(row) ? row.id : base.id);
+      // The merged id is the static id, except promoted shirt
+      // categories which take the DB row's id (see above).
+      dbIdToMergedId.set(row.id, isPromotedShirtCategory(row) ? row.id : base.id);
       merged.push({
         ...base,
-        // Shirt sub-categories: admin products keep the DB category UUID
-        // as categoryId, so the merged row must carry that UUID — keeping
-        // the static id ("cat-casual-shirt" etc.) would orphan every
-        // product from its sub-category page and zero its facet count.
-        // Every other static slug keeps its static id (existing behaviour).
-        ...(isShirtSubcategory(row) ? { id: row.id } : {}),
+        // Promoted shirt categories: admin products keep the DB
+        // category UUID as categoryId, so the merged row must carry
+        // that UUID — keeping the static id ("cat-casual-shirt"
+        // etc.) would orphan every product from its category page
+        // and zero its facet count. Every other static slug keeps
+        // its static id (existing behaviour).
+        ...(isPromotedShirtCategory(row) ? { id: row.id } : {}),
         name: row.name,
         description,
-        // Hierarchy: a real DB parent_id wins; until the shirt
-        // sub-categories are given a parent in admin, they map to
-        // Shirts (see lib/category-hierarchy.ts).
-        parentId: isCanonicalPrimary
-          ? null
-          : (row.parent_id ?? (isShirtSubcategory(row) ? SHIRT_PARENT_ID : null)),
+        // Hierarchy: a real DB parent_id wins; canonical primaries
+        // are top-level by definition, so a stray parent_id never
+        // demotes one (see above). The promoted shirt categories
+        // have parent_id NULL in the DB (owner decision 2026-12-18)
+        // and no code fallback to a Shirts parent any more.
+        parentId: isCanonicalPrimary ? null : row.parent_id,
         ...(seoTitle ? { seoTitle } : { seoTitle: undefined }),
         ...(seoDescription ? { seoDescription } : { seoDescription: undefined }),
         ...(imageUrl
@@ -732,11 +732,10 @@ export function mergeDbCategories(
         slug: row.slug,
         name: row.name,
         description,
-        // Hierarchy: a real DB parent_id wins; until the shirt
-        // sub-categories are given a parent in admin, they map to
-        // Shirts (see lib/category-hierarchy.ts).
-        parentId:
-          row.parent_id ?? (isShirtSubcategory(row) ? SHIRT_PARENT_ID : null),
+        // Hierarchy: a real DB parent_id wins; a row with no parent
+        // is top-level. No code fallback to a Shirts parent any
+        // more (owner decision 2026-12-18).
+        parentId: row.parent_id,
         ...(seoTitle ? { seoTitle } : {}),
         ...(seoDescription ? { seoDescription } : {}),
         image: imageUrl
