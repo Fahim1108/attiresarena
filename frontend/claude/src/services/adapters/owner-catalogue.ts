@@ -61,6 +61,32 @@ async function liveCategories():Promise<Category[]>{
  return mergeDbCategories(storeCategories, rows, { readOk: ok });
 }
 
+/**
+ * Representative tile photo: every listing category shows a photo of
+ * one of its OWN products (owner decision 2026-12-18 — no stock or
+ * Google photos; the Google samples shown earlier are superseded).
+ * Rule: the first product on the category's own listing page
+ * (queryProducts with the category slug, default sort) that has a
+ * photo. Stock is ignored on purpose — a temporarily sold-out shirt
+ * still represents its category, so a tile never blanks out while
+ * its only product is out of stock. A photo the admin stored on the
+ * category itself always wins; only the generic mockup/illustration
+ * is replaced. A category with no product keeps its mockup.
+ */
+export function applyRepresentativePhotos(cats:Category[],products:Product[]):Category[]{
+ return cats.map((category)=>{
+  if(!isProductListingCategory(category,cats))return category;
+  const current=category.thumbnail?.src??"";
+  const staticPhoto=storeCategories.find((s)=>s.slug===category.slug);
+  const generic=new Set([staticPhoto?.thumbnail?.src,staticPhoto?.image?.src,"/images/categories/shirts.svg"].filter((src):src is string=>typeof src==="string"&&src.length>0));
+  if(current&&!generic.has(current))return category;
+  const representative=queryProducts(products,cats,[],{categorySlugs:[category.slug]}).items.find((p)=>p.defaultImages[0]!==undefined);
+  const photo=representative?.defaultImages[0];
+  if(!photo)return category;
+  return {...category,thumbnail:{src:photo.src,alt:representative.name}};
+ });
+}
+
 /** Listing availability, applied on top of the merged list. The six
  * promoted shirt categories (owner decision 2026-12-18) are the
  * only listing pages — every other category stays "coming soon" by
@@ -147,7 +173,7 @@ export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...cust
   // merges stored category SEO via mergeDbCategories, so the M-A
   // published_categories() RPC read stays as the fail-safe path
   // (readPublishedCategories) rather than a second merge here.
-  return applyCategoryAvailability(await liveCategories(),hasPublished,feedUnavailable);
+  return applyCategoryAvailability(applyRepresentativePhotos(await liveCategories(),products),hasPublished,feedUnavailable);
  },async getCategoryBySlug(slug){return (await this.getCategories()).find(c=>c.slug===slug)??null;},
  async getSizeGuide(id){return id==='tops'?officialShirtSizeGuide:null;},
  async getManualPaymentConfiguration(){
