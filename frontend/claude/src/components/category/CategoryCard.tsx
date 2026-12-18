@@ -24,7 +24,7 @@ export function CategoryCard({ category, variant = "tile", productCount }: { cat
   const featureImage = category.thumbnail ?? category.image;
   return (
     <Link prefetch={false} href={`/category/${category.slug}`} className="aa-press group block">
-      <div className={cn("relative overflow-hidden rounded-card bg-[#F4F2F0]", variant === "feature" ? "aspect-[4/5]" : "aspect-[8/9]")}>
+      <div className={cn("relative overflow-hidden rounded-card bg-[#F4F2F0]", "aspect-[4/5]")}>
         {/* alt="" is intentional: the link's visible text names the category (overlay/caption), so a descriptive alt would be announced redundantly. */}
         <SmartImage src={(variant === "feature" ? featureImage : category.image).src} alt="" fill sizes="(min-width:1024px) 16vw, 33vw" className="object-cover transition-transform duration-[var(--motion-slow)] ease-out group-hover:scale-[1.03]" />
         {variant === "feature" && <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink/65 via-ink/25 to-transparent" />}
