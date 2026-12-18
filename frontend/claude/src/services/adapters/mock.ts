@@ -87,7 +87,7 @@ export const mockDataSource: StorefrontDataSource = {
   },
 
   async getStorefrontSettings() {
-    return {...defaultStorefrontSettings,header:{...defaultStorefrontSettings.header,navigation:defaultStorefrontSettings.header.navigation.map(item=>item.label==='Men'?{...item,children:[...(item.children??[]),...availableShirtTypes(customerProducts).map(([,value,label])=>({label,href:`/category/shirts?shirt=${value}&available=1`}))]}:item)}};
+    return {...defaultStorefrontSettings,header:{...defaultStorefrontSettings.header,navigation:defaultStorefrontSettings.header.navigation.map(item=>item.label==='Men'?{...item,children:[...(item.children??[]),...availableShirtTypes(customerProducts).map(([,value,label])=>({label,href:`/shop?shirt=${value}&available=1`}))]}:item)}};
   },
   async getHomepageConfiguration() {
     const s = defaultStorefrontSettings;
