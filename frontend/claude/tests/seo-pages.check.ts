@@ -116,7 +116,10 @@ describe("public pages carry canonicals + full metadata (SEO-5/9/16)", () => {
     const shop = page("(store)/shop/page.tsx");
     expect(shop).toContain("...(hasListingParams(sp) ? { robots: LISTING_VARIANT_ROBOTS } : {})");
     const category = page("(store)/category/[slug]/page.tsx");
-    const outageStart = category.indexOf('if (slug === "shirts"');
+    // generateMetadata branches, in order: outage → coming-soon →
+    // available. The outage marker is the list-aware listing check
+    // (first occurrence is the metadata branch).
+    const outageStart = category.indexOf("isProductListingCategory(category, allCategories) && category.catalogueUnavailable");
     const comingSoonStart = category.indexOf("if (category.available === false)");
     const availableStart = category.indexOf("const seo = resolveEntitySeo");
     const metadataEnd = category.indexOf("export default async function CategoryPage");

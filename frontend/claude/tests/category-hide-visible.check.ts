@@ -7,15 +7,13 @@ import {
 } from "../src/lib/store-settings";
 import { queryProducts } from "../src/lib/catalog-query";
 import {
-  SHIRT_PARENT_ID,
   categoryNavItems,
   childCategories,
   isProductListingCategory,
-  isShirtSubcategory,
+  isPromotedShirtCategory,
   primaryCategoryGroups,
   secondaryCategories,
-  shirtSubKey,
-  shirtSubcategories,
+  shirtTypeKey,
   subcategoryChipGroup,
   topLevelCategories,
 } from "../src/lib/category-hierarchy";
@@ -27,25 +25,30 @@ import type { Category, Product } from "../src/types";
  * (merge drops static rows with no published DB row once the read
  * succeeds; a failed read keeps the static fallback).
  * Fix B — a secondary added in admin is first-class on the
- * storefront (chips, nav, its own listing page), not just the four
- * canonical shirt types.
+ * storefront (chips, nav, its own listing page), not just the six
+ * promoted shirt types.
+ *
+ * Owner decision 2026-12-18: the six shirt types are main
+ * categories now; Shirts as a parent is retired. Oxford (the Fix B
+ * fixture secondary) hangs under Casual instead of Shirts.
  */
 
-const SHIRTS_DB_ID = "11111111-1111-4111-8111-111111111111";
 const CASUAL_ID = "40000000-0000-4000-8000-000000000001";
 const FORMAL_ID = "40000000-0000-4000-8000-000000000002";
 const CHECK_ID = "40000000-0000-4000-8000-000000000003";
 const DENIM_ID = "40000000-0000-4000-8000-000000000004";
+const SOLID_ID = "40000000-0000-4000-8000-000000000005";
+const PRINT_ID = "40000000-0000-4000-8000-000000000006";
 const OXFORD_ID = "50000000-0000-4000-8000-000000000001";
 const SNEAKERS_DB_ID = "80000000-0000-4000-8000-000000000001";
 const WHITE_ID = "80000000-0000-4000-8000-000000000002";
 
 function row(overrides: Partial<CategoryRow>): CategoryRow {
   return {
-    id: SHIRTS_DB_ID,
+    id: CASUAL_ID,
     parent_id: null,
-    name: "Shirts",
-    slug: "shirts",
+    name: "Casual",
+    slug: "casual-shirt",
     published: true,
     description: "",
     image_storage_path: null,
@@ -66,38 +69,38 @@ function category(overrides: Partial<Category> & { id: string; slug: string; nam
   };
 }
 
-/** Live-shaped published rows: all six primaries + four shirt subs + Oxford. */
+/** Live-shaped published rows: the six promoted types + Oxford under Casual + the rest. */
 function fullRows(): CategoryRow[] {
   return [
-    row({ id: SHIRTS_DB_ID, sort_position: 1 }),
-    row({ id: CASUAL_ID, parent_id: SHIRTS_DB_ID, name: "Casual shirt", slug: "casual-shirt", sort_position: 1 }),
-    row({ id: FORMAL_ID, parent_id: SHIRTS_DB_ID, name: "Formal shirt", slug: "formal-shirt", sort_position: 2 }),
-    row({ id: DENIM_ID, parent_id: SHIRTS_DB_ID, name: "Denim shirt", slug: "denim-shirt", sort_position: 3 }),
-    row({ id: CHECK_ID, parent_id: SHIRTS_DB_ID, name: "Check shirt", slug: "check-shirt", sort_position: 4 }),
-    row({ id: OXFORD_ID, parent_id: SHIRTS_DB_ID, name: "Oxford shirt", slug: "oxford-shirt", sort_position: 5 }),
-    row({ id: "33333333-3333-4333-8333-333333333333", name: "Pants", slug: "pants", sort_position: 2 }),
-    row({ id: SNEAKERS_DB_ID, name: "Sneakers", slug: "sneakers", sort_position: 3 }),
+    row({ id: CASUAL_ID, name: "Casual", slug: "casual-shirt", sort_position: 1 }),
+    row({ id: FORMAL_ID, name: "Formal", slug: "formal-shirt", sort_position: 2 }),
+    row({ id: DENIM_ID, name: "Denim", slug: "denim-shirt", sort_position: 3 }),
+    row({ id: SOLID_ID, name: "Solid", slug: "solid-shirt", sort_position: 4 }),
+    row({ id: PRINT_ID, name: "Print", slug: "print-shirt", sort_position: 5 }),
+    row({ id: CHECK_ID, name: "Check", slug: "check-shirt", sort_position: 6 }),
+    row({ id: OXFORD_ID, parent_id: CASUAL_ID, name: "Oxford shirt", slug: "oxford-shirt", sort_position: 1 }),
+    row({ id: "33333333-3333-4333-8333-333333333333", name: "Pants", slug: "pants", sort_position: 7 }),
+    row({ id: SNEAKERS_DB_ID, name: "Sneakers", slug: "sneakers", sort_position: 8 }),
     row({ id: WHITE_ID, parent_id: SNEAKERS_DB_ID, name: "White Sneakers", slug: "white-sneakers", sort_position: 1 }),
-    row({ id: "80000000-0000-4000-8000-000000000006", name: "Belt", slug: "belts", sort_position: 4 }),
-    row({ id: "80000000-0000-4000-8000-000000000007", name: "Wallet", slug: "wallets", sort_position: 5 }),
-    row({ id: "80000000-0000-4000-8000-000000000008", name: "Watches", slug: "watches", sort_position: 6 }),
+    row({ id: "80000000-0000-4000-8000-000000000006", name: "Belt", slug: "belts", sort_position: 9 }),
+    row({ id: "80000000-0000-4000-8000-000000000007", name: "Wallet", slug: "wallets", sort_position: 10 }),
+    row({ id: "80000000-0000-4000-8000-000000000008", name: "Watches", slug: "watches", sort_position: 11 }),
   ];
 }
 
 describe("Fix A — primary hide is a rule, not a gate accident", () => {
   it("read-ok + primary unpublished → dropped from the merged list", () => {
     // Pants/Belt/Wallet/Watches have no published row: Fahim hid
-    // them (or never created them) — only Shirts, its subs and
-    // Sneakers (+ White Sneakers) survive.
+    // them (or never created them) — only the four types, Sneakers
+    // (+ White Sneakers) survive.
     const merged = mergeDbCategories(
       storeCategories,
       fullRows().filter((r) =>
-        ["shirts", "casual-shirt", "formal-shirt", "denim-shirt", "check-shirt", "sneakers", "white-sneakers"].includes(r.slug),
+        ["casual-shirt", "formal-shirt", "denim-shirt", "check-shirt", "sneakers", "white-sneakers"].includes(r.slug),
       ),
       { readOk: true },
     );
     expect(merged.map((c) => c.slug)).toEqual([
-      "shirts",
       "casual-shirt",
       "formal-shirt",
       "denim-shirt",
@@ -110,21 +113,29 @@ describe("Fix A — primary hide is a rule, not a gate accident", () => {
     expect(merged.find((c) => c.slug === "watches")).toBeUndefined();
   });
 
-  it("read-failed → static fallback retained (same rows, no readOk)", () => {
-    // Pre-seed shape: only sub rows, all parent_id NULL — the old
-    // dbOwnsTaxonomy gate is off, so the legacy path fills the gaps
-    // from the static config exactly as before.
+  it("read-failed → static fallback retained (empty rows, no readOk)", () => {
+    // A failed read returns no rows: the static config is the
+    // fallback, so the full eleven-row taxonomy still renders.
+    expect(mergeDbCategories(storeCategories, []).map((c) => c.slug)).toContain("pants");
+    expect(
+      mergeDbCategories(storeCategories, [], { readOk: false }).map((c) => c.slug),
+    ).toContain("pants");
+    // With published rows the DB owns the taxonomy — the six types
+    // ARE primary slugs now, so the gate is on as soon as any of
+    // them is published, with or without readOk.
     const rows = [
-      row({ id: CASUAL_ID, parent_id: null, name: "Casual shirt", slug: "casual-shirt", sort_position: 1 }),
-      row({ id: FORMAL_ID, parent_id: null, name: "Formal shirt", slug: "formal-shirt", sort_position: 2 }),
-      row({ id: CHECK_ID, parent_id: null, name: "Check shirt", slug: "check-shirt", sort_position: 3 }),
+      row({ id: CASUAL_ID, parent_id: null, name: "Casual", slug: "casual-shirt", sort_position: 1 }),
+      row({ id: FORMAL_ID, parent_id: null, name: "Formal", slug: "formal-shirt", sort_position: 2 }),
+      row({ id: CHECK_ID, parent_id: null, name: "Check", slug: "check-shirt", sort_position: 3 }),
     ];
-    expect(mergeDbCategories(storeCategories, rows).map((c) => c.slug)).toContain("pants");
+    expect(mergeDbCategories(storeCategories, rows).map((c) => c.slug)).toEqual([
+      "casual-shirt",
+      "formal-shirt",
+      "check-shirt",
+    ]);
     expect(
       mergeDbCategories(storeCategories, rows, { readOk: false }).map((c) => c.slug),
-    ).toContain("pants");
-    // Same rows, but the read is known to have succeeded: the DB is
-    // authoritative, so the static primaries stay dropped.
+    ).toEqual(["casual-shirt", "formal-shirt", "check-shirt"]);
     expect(
       mergeDbCategories(storeCategories, rows, { readOk: true }).map((c) => c.slug),
     ).toEqual(["casual-shirt", "formal-shirt", "check-shirt"]);
@@ -134,15 +145,15 @@ describe("Fix A — primary hide is a rule, not a gate accident", () => {
     expect(mergeDbCategories(storeCategories, [], { readOk: true })).toEqual([]);
   });
 
-  it("read-ok + canonical secondary unpublished → dropped, primary kept", () => {
+  it("read-ok + a type unpublished → dropped, the rest kept", () => {
     const merged = mergeDbCategories(
       storeCategories,
       fullRows().filter((r) =>
-        ["shirts", "casual-shirt", "formal-shirt", "denim-shirt"].includes(r.slug),
+        ["casual-shirt", "formal-shirt", "denim-shirt"].includes(r.slug),
       ),
       { readOk: true },
     );
-    expect(merged.find((c) => c.slug === "shirts")).toBeDefined();
+    expect(merged.find((c) => c.slug === "casual-shirt")).toBeDefined();
     expect(merged.find((c) => c.slug === "check-shirt")).toBeUndefined();
   });
 
@@ -150,7 +161,9 @@ describe("Fix A — primary hide is a rule, not a gate accident", () => {
     const merged = mergeDbCategories(storeCategories, fullRows(), { readOk: true });
     const oxford = merged.find((c) => c.slug === "oxford-shirt")!;
     expect(oxford.id).toBe(OXFORD_ID);
-    expect(oxford.parentId).toBe("cat-shirts");
+    // Casual is a promoted type, so its merged id is its DB uuid —
+    // the secondary maps to that, not to a static id.
+    expect(oxford.parentId).toBe(CASUAL_ID);
     expect(oxford.name).toBe("Oxford shirt");
   });
 
@@ -190,42 +203,34 @@ describe("Fix A — primary hide is a rule, not a gate accident", () => {
 
 describe("Fix B — new secondaries are first-class", () => {
   const merged = mergeDbCategories(storeCategories, fullRows(), { readOk: true });
-  const shirts = merged.find((c) => c.slug === "shirts")!;
+  const casual = merged.find((c) => c.slug === "casual-shirt")!;
   const oxford = merged.find((c) => c.slug === "oxford-shirt")!;
   const sneakers = merged.find((c) => c.slug === "sneakers")!;
 
-  it("Oxford appears in Shirts secondaries, after the canonical four", () => {
-    expect(secondaryCategories(merged, shirts).map((c) => c.slug)).toEqual([
-      "casual-shirt",
-      "formal-shirt",
-      "denim-shirt",
-      "check-shirt",
+  it("Oxford appears in Casual secondaries", () => {
+    expect(secondaryCategories(merged, casual).map((c) => c.slug)).toEqual([
       "oxford-shirt",
     ]);
   });
 
-  it("Oxford appears in the Shirts chip group and in nav children", () => {
-    const group = subcategoryChipGroup(shirts, merged)!;
-    expect(group.parent.slug).toBe("shirts");
+  it("Oxford appears in the Casual chip group and in nav children", () => {
+    const group = subcategoryChipGroup(casual, merged)!;
+    expect(group.parent.slug).toBe("casual-shirt");
     expect(group.items.map((c) => c.slug)).toContain("oxford-shirt");
     const nav = categoryNavItems(merged);
-    const shirtsNav = nav.find((n) => n.href === "/category/shirts")!;
-    expect(shirtsNav.children?.map((c) => c.href)).toContain("/category/oxford-shirt");
+    const casualNav = nav.find((n) => n.href === "/category/casual-shirt")!;
+    expect(casualNav.children?.map((c) => c.href)).toContain("/category/oxford-shirt");
   });
 
-  it("Oxford's own page chip group leads back to Shirts with its siblings", () => {
+  it("Oxford's own page chip group leads back to Casual with its siblings", () => {
     const group = subcategoryChipGroup(oxford, merged)!;
-    expect(group.parent.slug).toBe("shirts");
+    expect(group.parent.slug).toBe("casual-shirt");
     expect(group.items.map((c) => c.slug)).toEqual([
-      "casual-shirt",
-      "formal-shirt",
-      "denim-shirt",
-      "check-shirt",
       "oxford-shirt",
     ]);
   });
 
-  it("staging duplicates still collapse to one chip per canonical type", () => {
+  it("staging duplicates still never tile", () => {
     const messy = mergeDbCategories(
       storeCategories,
       [
@@ -236,20 +241,16 @@ describe("Fix B — new secondaries are first-class", () => {
       ],
       { readOk: true },
     );
-    const messyShirts = messy.find((c) => c.slug === "shirts");
-    // No Shirts row in this fixture: the canonical list is built
-    // from the rows alone, so assert on it directly.
-    expect(messyShirts).toBeUndefined();
-    expect(shirtSubcategories(messy).map((c) => c.slug)).toEqual([
-      "casual-shirt",
-      "formal-shirt",
-      "denim-shirt",
+    // No Shirts row in this fixture — and none in the taxonomy any more.
+    expect(messy.find((c) => c.slug === "shirts")).toBeUndefined();
+    expect(topLevelCategories(messy).map((c) => c.slug)).toEqual([
       "check-shirt",
+      "denim-shirt",
     ]);
-    expect(shirtSubcategories(messy).map((c) => c.slug)).not.toContain(
+    expect(topLevelCategories(messy).map((c) => c.slug)).not.toContain(
       "staging-category-f7a3f419-40c8-42aa-a39c-cad87677c4c7",
     );
-    expect(shirtSubcategories(messy).map((c) => c.slug)).not.toContain("formal-shirts");
+    expect(topLevelCategories(messy).map((c) => c.slug)).not.toContain("formal-shirts");
   });
 
   it("a secondary under Sneakers appears under Sneakers, never top-level", () => {
@@ -258,7 +259,12 @@ describe("Fix B — new secondaries are first-class", () => {
     ]);
     expect(topLevelCategories(merged).map((c) => c.slug)).not.toContain("white-sneakers");
     expect(topLevelCategories(merged).map((c) => c.slug)).toEqual([
-      "shirts",
+      "casual-shirt",
+      "formal-shirt",
+      "denim-shirt",
+      "solid-shirt",
+      "print-shirt",
+      "check-shirt",
       "pants",
       "sneakers",
       "belts",
@@ -267,11 +273,10 @@ describe("Fix B — new secondaries are first-class", () => {
     ]);
   });
 
-  it("a new secondary's products list under /category/shirts, never under Pants", () => {
+  it("a new secondary's products list under its parent type page and its own page, never under Pants", () => {
     const cats: Category[] = [
-      category({ id: "cat-shirts", slug: "shirts", name: "Shirts" }),
-      category({ id: CASUAL_ID, slug: "casual-shirt", name: "Casual shirt", parentId: SHIRT_PARENT_ID }),
-      category({ id: OXFORD_ID, slug: "oxford-shirt", name: "Oxford shirt", parentId: SHIRT_PARENT_ID }),
+      category({ id: CASUAL_ID, slug: "casual-shirt", name: "Casual" }),
+      category({ id: OXFORD_ID, slug: "oxford-shirt", name: "Oxford shirt", parentId: CASUAL_ID }),
       category({ id: "cat-pants", slug: "pants", name: "Pants" }),
     ];
     const products: Product[] = [
@@ -279,7 +284,8 @@ describe("Fix B — new secondaries are first-class", () => {
         name: "oxford-1",
         shortDescription: "",
         description: "",
-        categoryId: OXFORD_ID,
+        categoryId: CASUAL_ID,
+        secondaryCategoryId: OXFORD_ID,
         brandId: "",
         price: 450,
         colors: [{ id: "standard", name: "Standard", hex: "#6B0202" }],
@@ -304,28 +310,39 @@ describe("Fix B — new secondaries are first-class", () => {
       queryProducts(products, cats, [], { categorySlugs: ["oxford-shirt"] }).items.map((p) => p.slug),
     ).toEqual(["oxford-1"]);
     expect(
-      queryProducts(products, cats, [], { categorySlugs: ["shirts"] }).items.map((p) => p.slug),
+      queryProducts(products, cats, [], { categorySlugs: ["casual-shirt"] }).items.map((p) => p.slug),
     ).toEqual(["oxford-1"]);
     expect(
       queryProducts(products, cats, [], { categorySlugs: ["pants"] }).total,
     ).toBe(0);
+    // A product assigned to the secondary alone (legacy direct
+    // assignment, not the form flow) lists on its own page only —
+    // the parent page aggregates through the primary assignment.
+    const legacy = [{ ...products[0]!, categoryId: OXFORD_ID, secondaryCategoryId: undefined }];
+    expect(
+      queryProducts(legacy, cats, [], { categorySlugs: ["oxford-shirt"] }).total,
+    ).toBe(1);
+    expect(
+      queryProducts(legacy, cats, [], { categorySlugs: ["casual-shirt"] }).total,
+    ).toBe(0);
   });
 
-  it("isProductListingCategory: Shirts family lists, everything else is Coming Soon", () => {
-    expect(isProductListingCategory(shirts)).toBe(true);
+  it("isProductListingCategory: promoted types and their secondaries list, everything else is Coming Soon", () => {
+    expect(isProductListingCategory(casual, merged)).toBe(true);
     expect(
-      isProductListingCategory(merged.find((c) => c.slug === "casual-shirt")!),
+      isProductListingCategory(merged.find((c) => c.slug === "formal-shirt")!, merged),
     ).toBe(true);
-    expect(isProductListingCategory(oxford)).toBe(true);
-    expect(isProductListingCategory(merged.find((c) => c.slug === "pants")!)).toBe(false);
-    expect(isProductListingCategory(sneakers)).toBe(false);
+    expect(isProductListingCategory(oxford, merged)).toBe(true);
+    expect(isProductListingCategory(merged.find((c) => c.slug === "pants")!, merged)).toBe(false);
+    expect(isProductListingCategory(sneakers, merged)).toBe(false);
     expect(
-      isProductListingCategory(merged.find((c) => c.slug === "white-sneakers")!),
+      isProductListingCategory(merged.find((c) => c.slug === "white-sneakers")!, merged),
     ).toBe(false);
     // Legacy third level: child of a secondary, never a listing page.
     expect(
       isProductListingCategory(
-        category({ id: "legacy-id", slug: "test-subject", name: "test subject", parentId: FORMAL_ID }),
+        category({ id: "legacy-id", slug: "test-subject", name: "test subject", parentId: OXFORD_ID }),
+        merged,
       ),
     ).toBe(false);
   });
@@ -337,7 +354,8 @@ describe("Fix A + B end to end (adapter)", () => {
     slug: "oxford-1",
     name: "Oxford shirt",
     description: "A thrift oxford shirt.",
-    category_id: OXFORD_ID,
+    category_id: CASUAL_ID,
+    secondary_category_id: OXFORD_ID,
     highlights: [],
     tags: [],
     badges: [],
@@ -357,7 +375,7 @@ describe("Fix A + B end to end (adapter)", () => {
   // Pants/Belt/Wallet/Watches are unpublished: the categories read
   // returns no rows for them, so they must vanish everywhere.
   const visibleRows = fullRows().filter((r) =>
-    ["shirts", "casual-shirt", "formal-shirt", "denim-shirt", "check-shirt", "oxford-shirt", "sneakers", "white-sneakers"].includes(r.slug),
+    ["casual-shirt", "formal-shirt", "denim-shirt", "solid-shirt", "print-shirt", "check-shirt", "oxford-shirt", "sneakers", "white-sneakers"].includes(r.slug),
   );
 
   beforeEach(() => {
@@ -386,27 +404,36 @@ describe("Fix A + B end to end (adapter)", () => {
     const categories = await dataSource.getCategories();
     expect(await dataSource.getCategoryBySlug("pants")).toBeNull();
     expect(topLevelCategories(categories).map((c) => c.slug)).toEqual([
-      "shirts",
+      "casual-shirt",
+      "formal-shirt",
+      "denim-shirt",
+      "solid-shirt",
+      "print-shirt",
+      "check-shirt",
       "sneakers",
     ]);
     expect((await dataSource.getCategoryBySlug("oxford-shirt"))?.available).toBe(true);
     const oxford = await dataSource.getProducts({ categorySlugs: ["oxford-shirt"] });
     expect(oxford.items.map((p) => p.slug)).toEqual(["oxford-1"]);
-    const shirts = await dataSource.getProducts({ categorySlugs: ["shirts"] });
-    expect(shirts.items.map((p) => p.slug)).toContain("oxford-1");
-    // Navigation: Shirts carries Oxford as a child; Pants is gone.
+    const casual = await dataSource.getProducts({ categorySlugs: ["casual-shirt"] });
+    expect(casual.items.map((p) => p.slug)).toContain("oxford-1");
+    // Navigation: Casual carries Oxford as a child; Pants is gone.
     const settings = await dataSource.getStorefrontSettings();
     const navLabels = settings.header.navigation.map((n) => n.label);
     expect(navLabels).not.toContain("Pants");
-    const shirtsNav = settings.header.navigation.find((n) => n.href === "/category/shirts")!;
-    expect(shirtsNav.children?.map((c) => c.href)).toContain("/category/oxford-shirt");
+    const casualNav = settings.header.navigation.find((n) => n.href === "/category/casual-shirt")!;
+    expect(casualNav.children?.map((c) => c.href)).toContain("/category/oxford-shirt");
   });
 
   it("falls back to the static list when the categories read fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     expect((await dataSource.getCategoryBySlug("pants"))?.available).toBe(false);
-    expect((await dataSource.getCategoryBySlug("shirts"))?.available).toBe(false);
-    expect((await dataSource.getCategoryBySlug("shirts"))?.catalogueUnavailable).toBe(true);
+    // The feed failed too: nothing is published, so no type page
+    // is available, and the outage flag is honest about it.
+    expect((await dataSource.getCategoryBySlug("casual-shirt"))?.available).toBe(false);
+    expect((await dataSource.getCategoryBySlug("casual-shirt"))?.catalogueUnavailable).toBe(true);
+    // Shirts is retired: the slug resolves to no category at all.
+    expect(await dataSource.getCategoryBySlug("shirts")).toBeNull();
   });
 });
 
@@ -415,30 +442,29 @@ describe("New primary with a colliding name (denim-shirt-test, 2026-12-13)", () 
   // Live DB 2026-12-13 15:33: Fahim added a NEW primary "Denim shirt"
   // (slug denim-shirt-test, parent NULL, published) — but the website
   // showed only Shirts + Sneakers. Its name collides with the existing
-  // Denim shirt secondary under Shirts (slug denim-shirt), and the
-  // name-based shirt-subcategory check classified the new primary as
-  // that secondary: the merge demoted it to a child of Shirts and
-  // topLevelCategories filtered it out, so it appeared nowhere except
-  // its direct URL.
+  // Denim shirt type (slug denim-shirt), and the name-based
+  // shirt-type check classified the new primary as that type: the
+  // merge demoted it to a child of Shirts and topLevelCategories
+  // filtered it out, so it appeared nowhere except its direct URL.
   const rows = [
     ...fullRows().filter((r) =>
-      ["shirts", "casual-shirt", "formal-shirt", "denim-shirt", "check-shirt", "sneakers"].includes(r.slug),
+      ["casual-shirt", "formal-shirt", "denim-shirt", "check-shirt", "sneakers"].includes(r.slug),
     ),
-    row({ id: DENIM_TEST_ID, name: "Denim shirt", slug: "denim-shirt-test", parent_id: null, sort_position: 7 }),
+    row({ id: DENIM_TEST_ID, name: "Denim shirt", slug: "denim-shirt-test", parent_id: null, sort_position: 12 }),
   ];
   const merged = mergeDbCategories(storeCategories, rows, { readOk: true });
   const denimTest = merged.find((c) => c.slug === "denim-shirt-test")!;
 
-  it("a name match alone must not make a new primary a shirt secondary", () => {
-    expect(shirtSubKey({ slug: "denim-shirt-test", name: "Denim shirt" })).toBeNull();
-    expect(isShirtSubcategory({ slug: "denim-shirt-test", name: "Denim shirt" })).toBe(false);
+  it("a name match alone must not make a new primary a promoted shirt type", () => {
+    expect(shirtTypeKey({ slug: "denim-shirt-test", name: "Denim shirt" })).toBeNull();
+    expect(isPromotedShirtCategory({ slug: "denim-shirt-test", name: "Denim shirt" })).toBe(false);
     // The staging rescue still works: a row whose slug carries no
     // identity of its own is still classified by its name.
     expect(
-      shirtSubKey({ slug: "staging-category-f7a3f419-40c8-42aa-a39c-cad87677c4c7", name: "Casual shirt" }),
+      shirtTypeKey({ slug: "staging-category-f7a3f419-40c8-42aa-a39c-cad87677c4c7", name: "Casual shirt" }),
     ).toBe("casual");
     expect(
-      isShirtSubcategory({ slug: "staging-category-f7a3f419-40c8-42aa-a39c-cad87677c4c7", name: "Casual shirt" }),
+      isPromotedShirtCategory({ slug: "staging-category-f7a3f419-40c8-42aa-a39c-cad87677c4c7", name: "Casual shirt" }),
     ).toBe(true);
   });
 
@@ -450,19 +476,14 @@ describe("New primary with a colliding name (denim-shirt-test, 2026-12-13)", () 
     expect(categoryNavItems(merged).map((n) => n.href)).toContain("/category/denim-shirt-test");
   });
 
-  it("it does not hijack the Denim chip or the Shirts secondaries", () => {
-    expect(shirtSubcategories(merged).map((c) => c.slug)).toEqual([
-      "casual-shirt",
-      "formal-shirt",
-      "denim-shirt",
-      "check-shirt",
-    ]);
-    const shirts = merged.find((c) => c.slug === "shirts")!;
-    expect(secondaryCategories(merged, shirts).map((c) => c.slug)).not.toContain("denim-shirt-test");
+  it("it does not hijack the Denim type or any type's secondaries", () => {
+    const denim = merged.find((c) => c.slug === "denim-shirt")!;
+    expect(secondaryCategories(merged, denim).map((c) => c.slug)).not.toContain("denim-shirt-test");
+    expect(topLevelCategories(merged).map((c) => c.slug)).toContain("denim-shirt");
   });
 
   it("like Sneakers, its page is Coming Soon until it lists products (design rule)", () => {
-    expect(isProductListingCategory(denimTest)).toBe(false);
-    expect(isProductListingCategory(merged.find((c) => c.slug === "sneakers")!)).toBe(false);
+    expect(isProductListingCategory(denimTest, merged)).toBe(false);
+    expect(isProductListingCategory(merged.find((c) => c.slug === "sneakers")!, merged)).toBe(false);
   });
 });
