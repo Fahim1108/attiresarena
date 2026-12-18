@@ -145,11 +145,11 @@ function SectionRenderer({ section, settings, data, products }: { section: Homep
       return (
         <section className="container" aria-label="Shop by Categories">
           <h2 className="mb-3 font-display text-[22px] font-semibold text-ink sm:text-[26px]">Shop by Categories</h2>
-          {/* Hierarchy: every primary category here with its photo,
-              no hover overlay (owner removed it 2026-12-04);
-              secondaries (Casual/Formal/Check…) show in the
-              hamburger menu and inside the primary page, never as
-              their own tiles. */}
+          {/* Hierarchy (owner decision 2026-12-18): every primary
+              category here with its photo, no hover overlay (owner
+              removed it 2026-12-04). The six shirt types
+              (Casual/Formal/Denim/Solid/Print/Check) ARE primary
+              tiles now; Shirts as a parent is retired. */}
           <HomeCategories groups={primaryCategoryGroups(data.categories)} />
           <ShirtStyles products={(data.candidates ?? []).map(c=>c.product)} />
         </section>
