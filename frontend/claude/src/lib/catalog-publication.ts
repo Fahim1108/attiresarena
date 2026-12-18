@@ -103,21 +103,27 @@
  * optional-flag pattern applied to its own return type — a follow-up,
  * deliberately not bundled into this change.
  *
- * SHIRTS-ONLY DESIGN INTENT (owner-confirmed): ONLY the Shirts
- * category lists products; Pants, Sneakers, Belt, Wallet and Watches
- * show "coming soon" BY DESIGN, and homepage coming-soon states for
- * non-shirt sections are correct, not defects. This module preserves
- * that intent: published admin products join the general catalogue
- * surfaces (/shop, homepage listings, search, product pages — the
- * Shirts display behavior) and NEVER make a non-shirt category page
- * list products. Admin products keep their database category UUID as
- * categoryId, which matches no static storefront category; the
- * listing filter (catalog-query.ts) and the category availability
- * check (owner-catalogue.ts getCategories) treat such a product as a
- * shirt, so /category/shirts lists the merged browsable catalogue
- * (allowlist UNION admin-published) — the owner decision of
- * 2026-11-19, after /category/shirts showed "Coming Soon" while
- * /shop listed 22 admin-published shirts.
+ * SHIRTS-ONLY DESIGN INTENT (owner-confirmed): ONLY the six
+ * promoted shirt categories (Casual, Formal, Denim, Solid, Print,
+ * Check — owner decision 2026-12-18) list products; Pants,
+ * Sneakers, Belt, Wallet and Watches show "coming soon" BY DESIGN,
+ * and homepage coming-soon states for non-shirt sections are
+ * correct, not defects. This module preserves that intent:
+ * published admin products join the general catalogue surfaces
+ * (/shop, homepage listings, search, product pages) and NEVER make
+ * a non-shirt category page list products. Admin products keep
+ * their database category UUID as categoryId, which matches no
+ * static storefront category; the listing filter
+ * (catalog-query.ts) and the category availability check
+ * (owner-catalogue.ts getCategories) treat a product assigned to a
+ * promoted shirt category as belonging to that type's page, so
+ * /category/casual-shirt (and the other five) list the merged
+ * browsable catalogue (allowlist UNION admin-published) for their
+ * type — the owner decision of 2026-11-19, after the old
+ * /category/shirts showed "Coming Soon" while /shop listed 22
+ * admin-published shirts. A product whose category matches no
+ * listed category is unassigned: it shows on /shop and the
+ * homepage, but on no category page.
  */
 
 import { isCatalogStoragePath } from "@/lib/admin/catalog-variants";

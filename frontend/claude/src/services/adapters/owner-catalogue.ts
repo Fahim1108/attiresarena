@@ -61,19 +61,40 @@ async function liveCategories():Promise<Category[]>{
  return mergeDbCategories(storeCategories, rows, { readOk: ok });
 }
 
-/** Shirts-only availability + the Shirts photo override, applied on top of the merged list. The adapter photo override always wins for Shirts, even when the DB row has a stored photo. The override image must match the promoted Shirts photo (check-shirts mockup, b994a81) — do not revert it to the old portrait.
- * Hierarchy (2026-11-20): the shirt sub-categories (Casual/Formal/
- * Check) are available too — they render as sub-options inside Shirts
- * and as their own listing pages — while every other non-shirt
- * category stays "coming soon" by design. Hide/visible fix
- * (2026-12-13): "available" means "this page lists products", not
- * "this category is visible" — nav/chips/tiles never check it. Any
- * secondary under Shirts lists products once the catalogue is
- * non-empty, including secondaries added in admin after the
- * canonical four (see isProductListingCategory); a secondary under
- * any other primary stays coming soon by design. */
+/**
+ * Representative tile photo: every listing category shows a photo of
+ * one of its OWN products (owner decision 2026-12-18 — no stock or
+ * Google photos; the Google samples shown earlier are superseded).
+ * Rule: the first product on the category's own listing page
+ * (queryProducts with the category slug, default sort) that has a
+ * photo. Stock is ignored on purpose — a temporarily sold-out shirt
+ * still represents its category, so a tile never blanks out while
+ * its only product is out of stock. A photo the admin stored on the
+ * category itself always wins; only the generic mockup/illustration
+ * is replaced. A category with no product keeps its mockup.
+ */
+export function applyRepresentativePhotos(cats:Category[],products:Product[]):Category[]{
+ return cats.map((category)=>{
+  if(!isProductListingCategory(category,cats))return category;
+  const current=category.thumbnail?.src??"";
+  const staticPhoto=storeCategories.find((s)=>s.slug===category.slug);
+  const generic=new Set([staticPhoto?.thumbnail?.src,staticPhoto?.image?.src,"/images/categories/shirts.svg"].filter((src):src is string=>typeof src==="string"&&src.length>0));
+  if(current&&!generic.has(current))return category;
+  const representative=queryProducts(products,cats,[],{categorySlugs:[category.slug]}).items.find((p)=>p.defaultImages[0]!==undefined);
+  const photo=representative?.defaultImages[0];
+  if(!photo)return category;
+  return {...category,thumbnail:{src:photo.src,alt:representative.name}};
+ });
+}
+
+/** Listing availability, applied on top of the merged list. The six
+ * promoted shirt categories (owner decision 2026-12-18) are the
+ * only listing pages — every other category stays "coming soon" by
+ * design. Hide/visible fix (2026-12-13): "available" means "this
+ * page lists products", not "this category is visible" — nav/chips/
+ * tiles never check it. */
 function applyCategoryAvailability(cats:Category[],hasPublished:boolean,catalogueUnavailable:boolean):Category[]{
- return cats.map(c=>({...c,available:isProductListingCategory(c)&&hasPublished,catalogueUnavailable,...(c.slug==='shirts'?{image:{src:'/images/mockup/category-shirts-check.svg',alt:'Check shirts in white and maroon'},thumbnail:{src:'/images/mockup/category-shirts-check.svg',alt:'Check shirts in white and maroon'}}:{})}));
+ return cats.map(c=>({...c,available:isProductListingCategory(c,cats)&&hasPublished,catalogueUnavailable}));
 }
 
 /** Explicit owner inventory curation. Source order is not represented as a publication timestamp. Real publications sort newest-first by createdAt (the projector's published_at); design-review fixtures keep slug order after them. Featured prefers products badged "Featured Product" in admin; the fixture preview slice remains only when nothing is flagged. */
@@ -121,7 +142,7 @@ export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...cust
  async getProductsByIds(ids){return (await browsableShirts()).filter(p=>ids.includes(p.id));},
  async getRelatedProducts(){return [];},
  async getCollection(kind,limit=8){return curatedInventoryCollection(await browsableShirts(),kind,limit);},
- async searchSuggestions(term,limit=6){return (await browsableShirts()).filter(p=>p.name.toLowerCase().includes(term.toLowerCase())).slice(0,limit).map(p=>({slug:p.slug,name:p.name,price:p.price,image:p.defaultImages[0]!,categoryName:'Shirts'}));},
+ async searchSuggestions(term,limit=6){const products=await browsableShirts();const cats=await liveCategories().catch(()=>[] as Category[]);return products.filter(p=>p.name.toLowerCase().includes(term.toLowerCase())).slice(0,limit).map(p=>({slug:p.slug,name:p.name,price:p.price,image:p.defaultImages[0]!,categoryName:cats.find(c=>c.id===p.categoryId)?.name??(p.categoryId==='cat-shirts'?'Shirts':'')}));},
  async getBrands(){return [];},async getBrandBySlug(){return null;},
  async getReviews(id){
   // Merged published feed (allowlist UNION admin-published): reviews
@@ -138,11 +159,11 @@ export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...cust
   // note above). The live path below applies the same availability
   // in review and production; with no DB rows the merge falls back
   // to the static config unchanged.
-  // Shirts availability reflects the whole browsable catalogue
+  // Category availability reflects the whole browsable catalogue
   // (allowlist UNION admin-published), the same list /shop and the
   // homepage render — not the allowlist alone. The allowlist is empty
   // on production while admin-published shirts are live, which left
-  // /category/shirts on "Coming Soon" while /shop showed 22 products.
+  // /category/casual-shirt on "Coming Soon" while /shop showed 22 products.
   // feedUnavailable is true only when BOTH feed sources fail, exactly
   // as browsableShirtsWithStatus reports it.
   const {products,feedUnavailable}=await browsableShirtsWithStatus();
@@ -152,9 +173,7 @@ export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...cust
   // merges stored category SEO via mergeDbCategories, so the M-A
   // published_categories() RPC read stays as the fail-safe path
   // (readPublishedCategories) rather than a second merge here.
-  // The Shirts photo override in applyCategoryAvailability still
-  // wins for Shirts.
-  return applyCategoryAvailability(await liveCategories(),hasPublished,feedUnavailable);
+  return applyCategoryAvailability(applyRepresentativePhotos(await liveCategories(),products),hasPublished,feedUnavailable);
  },async getCategoryBySlug(slug){return (await this.getCategories()).find(c=>c.slug===slug)??null;},
  async getSizeGuide(id){return id==='tops'?officialShirtSizeGuide:null;},
  async getManualPaymentConfiguration(){
@@ -196,7 +215,7 @@ export const ownerCatalogue:StorefrontDataSource={...unavailableServices,...cust
    footer:{...defaultStorefrontSettings.footer,columns:defaultStorefrontSettings.footer.columns.map(c=>({...c,links:c.links.filter(l=>l.href!=='/collections/winter'||winter)}))},
    demo:{...defaultStorefrontSettings.demo,seedCart:false,showNotices:false},hero:campaignHero,
    homepage:defaultStorefrontSettings.homepage.map(s=>({...s,productIds:undefined,subtitle:undefined})),
-   header:{...defaultStorefrontSettings.header,announcement:{...defaultStorefrontSettings.header.announcement,items:['Thrift Shirts','Carefully Selected','Individual Pieces']},navigation:defaultStorefrontSettings.header.navigation.flatMap(n=>n.label==='Men'?categoryNav.map(item=>item.href==='/category/shirts'&&winter?{...item,children:[...(item.children??[]),{label:'Winter',href:'/collections/winter'}]}:item):[n])},
+   header:{...defaultStorefrontSettings.header,announcement:{...defaultStorefrontSettings.header.announcement,items:['Thrift Shirts','Carefully Selected','Individual Pieces']},navigation:defaultStorefrontSettings.header.navigation.flatMap(n=>n.label==='Men'?categoryNav:[n])},
   };
  },
 };

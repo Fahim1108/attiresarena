@@ -112,12 +112,20 @@ describe("mergeDbCategories", () => {
   });
 
   it("overrides a matching static slug but keeps its static id", () => {
-    const merged = mergeDbCategories(storeCategories, [shirts]);
-    const result = merged.find((c) => c.slug === "shirts")!;
-    expect(result.id).toBe("cat-shirts");
-    expect(result.name).toBe("Shirts (Stored)");
-    expect(result.description).toBe("Stored shirts text.");
-    expect(result.seoTitle).toBe("Stored Shirts SEO");
+    const storedPants = row({
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Pants (Stored)",
+      slug: "pants",
+      description: "Stored pants text.",
+      seo_title: "Stored Pants SEO",
+      sort_position: 1,
+    });
+    const merged = mergeDbCategories(storeCategories, [storedPants]);
+    const result = merged.find((c) => c.slug === "pants")!;
+    expect(result.id).toBe("cat-pants");
+    expect(result.name).toBe("Pants (Stored)");
+    expect(result.description).toBe("Stored pants text.");
+    expect(result.seoTitle).toBe("Stored Pants SEO");
     expect(result.seoDescription).toBeUndefined();
     expect(result.image.src).toBe(
       "/api/product-media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.jpg",
@@ -126,6 +134,11 @@ describe("mergeDbCategories", () => {
     expect(result.banner?.src).toBe(
       "/api/product-media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp",
     );
+    // Shirts is retired (owner decision 2026-12-18): a "shirts" DB
+    // row has no static row to merge onto any more — it merges as a
+    // DB-only row with its DB id.
+    const shirtsMerged = mergeDbCategories(storeCategories, [shirts]);
+    expect(shirtsMerged.find((c) => c.slug === "shirts")?.id).toBe(shirts.id);
   });
 
   it("keeps the static photo and 'Coming soon.' wording when the row has no image or description", () => {
@@ -266,19 +279,19 @@ describe("storefront categories read (adapter)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("merges published DB categories into getCategories and keeps the Shirts photo override", async () => {
+  it("merges published DB categories into getCategories and uses the stored DB photo", async () => {
     expect(await getPublishedCategories()).toHaveLength(2);
     const categories = await dataSource.getCategories();
     const shirts = categories.find((c) => c.slug === "shirts")!;
     expect(shirts.name).toBe("Shirts (Stored)");
     expect(shirts.description).toBe("Stored shirts text.");
-    // The adapter photo override always wins for Shirts, even with a
-    // stored DB photo. The override is the promoted check-shirts
-    // photo (b994a81), not the old portrait.
+    // Shirts is retired (owner decision 2026-12-18): the adapter
+    // photo override is gone — the stored DB photo wins now.
     expect(shirts.image.src).toBe(
-      "/images/mockup/category-shirts-check.svg",
+      "/api/product-media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.jpg",
     );
-    expect(shirts.available).toBe(true);
+    // And a retired category never lists.
+    expect(shirts.available).toBe(false);
     expect(shirts.catalogueUnavailable).toBe(false);
     const hoodies = categories.find((c) => c.slug === "hoodies")!;
     expect(hoodies.name).toBe("Hoodies");
@@ -295,9 +308,12 @@ describe("storefront categories read (adapter)", () => {
   it("filters products by a DB-only category through its DB id", async () => {
     const hoodies = await dataSource.getProducts({ categorySlugs: ["hoodies"] });
     expect(hoodies.items.map((p) => p.slug)).toEqual(["test-hoodie"]);
-    // The static Shirts id is kept, so the fixture still resolves there.
-    const shirts = await dataSource.getProducts({ categorySlugs: ["shirts"] });
-    expect(shirts.items.map((p) => p.slug)).toEqual(["aa-shirt-001"]);
+    // The legacy fixture (categoryId "cat-shirts") matches no
+    // category any more — Shirts is retired, so it lists on /shop
+    // only and never leaks into another category's page.
+    expect((await dataSource.getProducts({})).items.map((p) => p.slug)).toEqual(
+      expect.arrayContaining(["aa-shirt-001"]),
+    );
   });
 
   it("falls back to the static list when the read fails", async () => {
@@ -307,9 +323,9 @@ describe("storefront categories read (adapter)", () => {
     );
     expect(await getPublishedCategories()).toEqual([]);
     const categories = await dataSource.getCategories();
-    const shirts = categories.find((c) => c.slug === "shirts")!;
-    expect(shirts.name).toBe("Shirts");
-    expect(shirts.available).toBe(false);
-    expect(shirts.catalogueUnavailable).toBe(true);
+    const casual = categories.find((c) => c.slug === "casual-shirt")!;
+    expect(casual.name).toBe("Casual");
+    expect(casual.available).toBe(false);
+    expect(casual.catalogueUnavailable).toBe(true);
   });
 });

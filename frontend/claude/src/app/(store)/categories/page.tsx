@@ -14,8 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CategoriesPage() {
   const [allCategories, all] = await Promise.all([getCategories(), getProducts({ pageSize: 1 })]);
-  // Hierarchy: only top-level categories here — Casual/Formal/Check
-  // live inside Shirts, not as their own tiles.
+  // Hierarchy (owner decision 2026-12-18): only top-level
+  // categories here — the six shirt types (Casual, Formal, Denim,
+  // Solid, Print, Check) ARE top-level tiles now; Shirts as a
+  // parent is retired.
   const categories = topLevelCategories(allCategories);
   const counts = Object.fromEntries(all.facets.categories.map((c) => [c.slug, c.count]));
   return (

@@ -16,7 +16,12 @@ export const header: HeaderSettings = {
       label: "Men",
       href: "/shop",
       children: [
-        { label: "Shirts", href: "/category/shirts" },
+        { label: "Casual", href: "/category/casual-shirt" },
+        { label: "Formal", href: "/category/formal-shirt" },
+        { label: "Denim", href: "/category/denim-shirt" },
+        { label: "Solid", href: "/category/solid-shirt" },
+        { label: "Print", href: "/category/print-shirt" },
+        { label: "Check", href: "/category/check-shirt" },
         { label: "Pants", href: "/category/pants" },
         { label: "Sneakers", href: "/category/sneakers" },
         { label: "Belt", href: "/category/belts" },

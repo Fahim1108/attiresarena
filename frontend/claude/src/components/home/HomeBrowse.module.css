@@ -16,10 +16,13 @@
   transition: border-color var(--motion-normal), scale var(--motion-fast) var(--motion-ease);
 }
 .category { display: block; }
+/* Tall 4/5 frame (owner decision 2026-12-18): the old wide frame
+ * (1.8:1) cropped portrait shirt photos top and bottom, so the whole
+ * shirt never showed. A 4/5 frame matches the product cards. */
 .photo {
   display: block;
   position: relative;
-  aspect-ratio: 1.8;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
 }
 .photo img { transition: transform var(--motion-slow) var(--motion-ease); }
@@ -62,7 +65,7 @@
 @media (min-width: 768px) {
   .categories { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
   .brands { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-  .photo { aspect-ratio: 1.55; }
+  .photo { aspect-ratio: 4 / 5; }
   .caption { font-size: 13px; padding: 11px 12px; }
   .brand { height: 66px; padding: 12px; }
   .brandLogo { height: 30px; }

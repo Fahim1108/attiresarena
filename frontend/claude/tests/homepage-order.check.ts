@@ -10,14 +10,22 @@ import {APPAREL_SIZES} from '@/lib/catalogue-dimensions';
 
 afterEach(()=>vi.unstubAllEnvs());
 function preview(){vi.stubEnv('CLAUDE_DESIGN_PREVIEW','1');vi.stubEnv('VERCEL_ENV','preview');for(const name of ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'])vi.stubEnv(name,'');}
-it('shows all thirteen size groups without treating a provisional preview M as actual stock',()=>{
+it('shows only in-stock size groups without treating a provisional preview M as actual stock',()=>{
  preview();const products=reviewShirts();const html=renderToStaticMarkup(createElement(ShopBySize,{products}));
- for(const size of APPAREL_SIZES)expect(html).toContain(`>${size}</span>`);
- expect(html.match(/aria-disabled="true"/g)).toHaveLength(13);expect(html).not.toContain('href=');
+ // Owner decision 2026-12-18: review-only (provisional preview)
+ // products contribute no sizes — unavailable sizes render nothing,
+ // not disabled buttons.
+ for(const size of APPAREL_SIZES)expect(html).not.toContain(`>${size}<`);
+ expect(html).not.toContain("<li");
+ expect(html).not.toContain('href=');
+ expect(html).not.toContain('aria-disabled="true"');
  const first=products[0];if(!first)throw new Error('Missing test inventory');
  const verified={...first,status:'published' as const,reviewOnly:false};
  const confirmed=renderToStaticMarkup(createElement(ShopBySize,{products:[verified]}));
- expect(confirmed).toContain('href="/shop?sizes=M&amp;available=1"');expect(confirmed.match(/aria-disabled="true"/g)).toHaveLength(12);
+ expect(confirmed).toContain('href="/shop?sizes=M&amp;available=1"');
+ // Only M is in stock: one link, no disabled spans for the other twelve.
+ expect(confirmed).not.toContain('aria-disabled="true"');
+ expect(confirmed.match(/<li/g)).toHaveLength(1);
 });
 it('exposes styles only when matching verified published records exist',()=>{
  preview();const products=reviewShirts();expect(renderToStaticMarkup(createElement(ShirtStyles,{products}))).toBe('');
