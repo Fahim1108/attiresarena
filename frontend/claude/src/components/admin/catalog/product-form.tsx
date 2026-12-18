@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { PRODUCT_BADGES } from "@/lib/admin/constants";
 import { slugify } from "@/lib/admin/format";
-import { isShirtSubcategory } from "@/lib/category-hierarchy";
 import { youtubeWatchUrl } from "@/lib/youtube-video";
 import { YoutubeVideoPlayer } from "@/components/product/YoutubeVideoPlayer";
 import {
@@ -144,12 +143,10 @@ export function ProductForm({
   const visiblePrimaries = primaries.filter(
     (category) => category.published || category.id === primaryId,
   );
-  // Hierarchy (2026-11-20): Shirts is the parent — the three shirt
-  // types are grouped under a "Shirts" heading in the picker and stay
-  // selectable there. Values stay the real category UUIDs, so saving
-  // is unchanged; the grouping is presentation only.
-  const shirtPrimaries = visiblePrimaries.filter((c) => isShirtSubcategory(c));
-  const otherPrimaries = visiblePrimaries.filter((c) => !isShirtSubcategory(c));
+  // Hierarchy (owner decision 2026-12-18): the six shirt types
+  // are main categories now — no "Shirts" parent group in the
+  // picker. Values stay the real category UUIDs, so saving is
+  // unchanged; the list is a flat list of visible primaries.
   const secondaries = primaryId
     ? secondaryCategoriesFor(categories, primaryId).filter(
         (category) => category.published || category.id === secondaryId,
@@ -279,16 +276,7 @@ export function ProductForm({
                   aria-describedby={describedBy("category_id", "product-category")}
                 >
                   <option value="">No category</option>
-                  {shirtPrimaries.length > 0 && (
-                    <optgroup label="Shirts">
-                      {shirtPrimaries.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {categoryLabel(category)}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {otherPrimaries.map((category) => (
+                  {visiblePrimaries.map((category) => (
                     <option key={category.id} value={category.id}>
                       {categoryLabel(category)}
                     </option>
