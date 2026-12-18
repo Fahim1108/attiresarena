@@ -332,13 +332,16 @@ describe("shop-by-size end-to-end path (feed row to /shop filter)", () => {
     );
     expect(html).toContain('href="/shop?sizes=M&amp;available=1"');
     expect(html).toContain(">M</a>");
-    // L is out of stock and XL does not exist: disabled spans, not links.
+    // L is out of stock and XL does not exist: owner decision
+    // 2026-12-18 — they render nothing at all, not disabled buttons.
     expect(html).not.toContain("sizes=L");
     expect(html).not.toContain("sizes=XL");
-    expect(html).toContain("L, no confirmed sizes in stock");
+    expect(html).not.toContain(">L<");
+    expect(html).not.toContain("no confirmed sizes in stock");
+    expect(html).not.toContain("aria-disabled");
   });
 
-  it("keeps Shop-by-Size dark for review-only and out-of-stock products", () => {
+  it("renders no size buttons at all for review-only and out-of-stock products", () => {
     const verified = oneSizeFirstProduct();
     const reviewOnly: Product = { ...verified, reviewOnly: true };
     const soldOut: Product = {
@@ -352,7 +355,10 @@ describe("shop-by-size end-to-end path (feed row to /shop filter)", () => {
         createElement(ShopBySize, { products }),
       );
       expect(html).not.toContain("/shop?sizes=");
-      expect(html).toContain("no confirmed sizes in stock");
+      // Owner decision 2026-12-18: no available size, no buttons —
+      // not even disabled ones.
+      expect(html).not.toContain("<li");
+      expect(html).not.toContain("no confirmed sizes in stock");
     }
   });
 });
