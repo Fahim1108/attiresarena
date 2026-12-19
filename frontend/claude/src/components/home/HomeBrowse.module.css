@@ -18,15 +18,11 @@
 .category { display: block; }
 /* Tall 4/5 frame (owner decision 2026-12-18): the old wide frame
  * (1.8:1) cropped portrait shirt photos top and bottom, so the whole
- * shirt never showed. A 4/5 frame matches the product cards.
- * Phones only (owner decision 2026-12-18): a shorter 8/7 frame —
- * photo height 30% less (110.7px wide tile: 138px -> 97px) so the
- * section takes less vertical space. Same image, same object-cover
- * (no stretch); the 4/5 frame is kept from 768px up. */
+ * shirt never showed. A 4/5 frame matches the product cards. */
 .photo {
   display: block;
   position: relative;
-  aspect-ratio: 8 / 7;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
 }
 .photo img { transition: transform var(--motion-slow) var(--motion-ease); }
