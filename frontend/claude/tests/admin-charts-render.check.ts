@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PieChart } from "../src/components/admin/charts/PieChart";
 import { SeriesChart } from "../src/components/admin/charts/SeriesChart";
 import { HorizontalBarList } from "../src/components/admin/charts/HorizontalBarList";
+import { parseDailyPageViews } from "../src/lib/admin/inbuilt-visitors";
 
 /**
  * Server-rendered smoke checks for the dashboard charts: honest empty
@@ -131,5 +132,55 @@ describe("series chart readout", () => {
     );
     expect(series).not.toContain('tabindex="0"');
     expect(series).toContain("View chart data as a table");
+  });
+});
+
+describe("inbuilt daily visitor series (30 days)", () => {
+  it("renders one dot per day with first/last labels and a fluid width", () => {
+    const points = parseDailyPageViews(
+      [
+        { visited_on: "2026-11-20", visitor_hash: "aaa" },
+        { visited_on: "2026-12-18", visitor_hash: "aaa" },
+        { visited_on: "2026-12-18", visitor_hash: "bbb" },
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+        { visited_on: "2026-12-19", visitor_hash: "bbb" },
+        { visited_on: "2026-12-19", visitor_hash: "ccc" },
+      ],
+      "2026-12-19",
+    );
+    expect(points).toHaveLength(30);
+    const series = renderToStaticMarkup(
+      createElement(SeriesChart, {
+        points: points ?? [],
+        formatValue: (v: number) => v.toLocaleString("en-US"),
+        ariaLabel: "Daily site visitors, last 30 days",
+        emptyMessage: "No visits in the last 30 days.",
+        emptyGuidance: "Visits appear here once customers browse the site.",
+      }),
+    );
+    // One plotted dot per day; the 640-wide viewBox scales to the
+    // card width (width="100%") instead of overflowing a 390px phone.
+    expect(series.match(/<circle/g)?.length).toBe(30);
+    expect(series).toContain('viewBox="0 0 640 280"');
+    expect(series).toContain('width="100%"');
+    expect(series).toContain("Daily site visitors, last 30 days");
+    expect(series).toContain("20 Nov");
+    expect(series).toContain("19 Dec");
+    expect(series).toContain("View chart data as a table");
+  });
+
+  it("renders the honest empty state when no visits happened in 30 days", () => {
+    const points = parseDailyPageViews([], "2026-12-19");
+    const series = renderToStaticMarkup(
+      createElement(SeriesChart, {
+        points: points ?? [],
+        formatValue: (v: number) => String(v),
+        ariaLabel: "Daily site visitors, last 30 days",
+        emptyMessage: "No visits in the last 30 days.",
+        emptyGuidance: "Visits appear here once customers browse the site.",
+      }),
+    );
+    expect(series).toContain("No visits in the last 30 days.");
+    expect(series).not.toContain('role="img"');
   });
 });
