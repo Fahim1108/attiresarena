@@ -36,9 +36,10 @@ import {
  * Analytics shows exactly four things, each distinct from the
  * Dashboard: the daily gross-sales (revenue) graph, the orders-by-
  * status donut (the delivery-status pie chart), total visitors (GA),
- * and the inbuilt site visitors below it (total visitors + most
- * viewed pages from the site's own page_views table — the fallback
- * that needs no Google account). The totals cards, profit panel,
+ * and the inbuilt site visitors below it (total visitors + daily
+ * visitor graph for the last 30 days + most viewed pages from the
+ * site's own page_views table — the fallback that needs no Google
+ * account). The totals cards, profit panel,
  * best sellers, sales by category, coupon performance, inventory
  * report and customer trends were removed — they duplicated the
  * Dashboard (revenue, orders, customers, best sellers, stock) or
@@ -258,12 +259,17 @@ async function VisitorSection({
 
 // --- Inbuilt visitors (no Google account needed) ----------------------
 //
-// Total visitors + most viewed pages from the site's own page_views
-// table (proxy logs each real page view server-side). Sits below the
+// Total visitors + daily visitor graph (last 30 days) + most viewed
+// pages from the site's own page_views table (proxy logs each real
+// page view server-side). Sits below the
 // GA Total Visitors graph on purpose: the GA graph stays exactly as
 // it was, and this panel is the fallback that works without the GA
 // secrets. Only real logged visits ever show — no estimates, no seed
-// data, and the empty states say so.
+// data, and the empty states say so. The daily graph counts each
+// visitor once per day, so its values add up to more than the
+// "last 30 days" total when a visitor comes back on several days —
+// that is correct for a daily series, and the note under the heading
+// says so in plain words.
 
 async function InbuiltVisitorSection({
   inbuiltPromise,
@@ -274,7 +280,7 @@ async function InbuiltVisitorSection({
   return (
     <ChartCard
       title="Site visitors (inbuilt)"
-      description="Visitors and most viewed pages."
+      description="Daily visitors for the last 30 days and most viewed pages."
       headingLevel="h2"
     >
       {report.status === "not-configured" ? (
@@ -303,6 +309,30 @@ async function InbuiltVisitorSection({
               icon={<Eye size={18} strokeWidth={1.5} aria-hidden="true" />}
             />
           </div>
+
+          <h3 className="mt-6 text-base font-semibold text-admin-text">
+            Daily visitors — last 30 days
+          </h3>
+          <p className="mt-1 text-sm text-admin-text-secondary">
+            One visitor counts once per day — a visitor on 5 days counts
+            on each of those days.
+          </p>
+          {report.dailyStatus === "unavailable" ? (
+            <EmptyState
+              title="Daily graph is unavailable"
+              description="The totals above are still from logged visits."
+            />
+          ) : (
+            <div className="mt-3">
+              <SeriesChart
+                points={report.daily}
+                formatValue={formatCount}
+                ariaLabel="Daily site visitors, last 30 days"
+                emptyMessage="No visits in the last 30 days."
+                emptyGuidance="Visits appear here once customers browse the site."
+              />
+            </div>
+          )}
 
           <h3 className="mt-6 text-base font-semibold text-admin-text">
             Most viewed pages
