@@ -10,8 +10,13 @@ import {
   pageViewLogConfiguration,
 } from "../src/lib/page-views";
 import {
+  INBUILT_DAILY_DAYS,
+  formatInbuiltDayLabel,
   getInbuiltVisitorReport,
+  inbuiltDailyRange,
+  parseDailyPageViews,
   parsePageViewStats,
+  readInbuiltDailyVisitors,
 } from "../src/lib/admin/inbuilt-visitors";
 
 const CHROME_UA =
@@ -287,13 +292,18 @@ describe("getInbuiltVisitorReport", () => {
   };
 
   it("returns the parsed report when the RPC answers", async () => {
+    // env: {} pins the daily read off, so the daily graph is
+    // deterministically unavailable here; the daily-read tests below
+    // cover the available path with an injected fetch.
     await expect(
-      getInbuiltVisitorReport({ client: okClient }),
+      getInbuiltVisitorReport({ client: okClient, env: {} }),
     ).resolves.toEqual({
       status: "available",
       totalVisitors: 189,
       visitorsLast30Days: 120,
       topPages: [{ path: "/", views: 90 }],
+      daily: [],
+      dailyStatus: "unavailable",
     });
   });
 
@@ -304,11 +314,15 @@ describe("getInbuiltVisitorReport", () => {
         error: { code: "PGRST202", message: "Could not find the function" },
       }),
     };
-    await expect(getInbuiltVisitorReport({ client })).resolves.toEqual({
+    await expect(
+      getInbuiltVisitorReport({ client, env: {} }),
+    ).resolves.toEqual({
       status: "not-configured",
       totalVisitors: 0,
       visitorsLast30Days: 0,
       topPages: [],
+      daily: [],
+      dailyStatus: "unavailable",
     });
   });
 
@@ -319,7 +333,9 @@ describe("getInbuiltVisitorReport", () => {
         error: { code: "500", message: "boom" },
       }),
     };
-    await expect(getInbuiltVisitorReport({ client: failing })).resolves.toMatchObject({
+    await expect(
+      getInbuiltVisitorReport({ client: failing, env: {} }),
+    ).resolves.toMatchObject({
       status: "unavailable",
     });
     const throwing = {
@@ -327,12 +343,244 @@ describe("getInbuiltVisitorReport", () => {
         throw new Error("network down");
       },
     };
-    await expect(getInbuiltVisitorReport({ client: throwing })).resolves.toMatchObject({
+    await expect(
+      getInbuiltVisitorReport({ client: throwing, env: {} }),
+    ).resolves.toMatchObject({
       status: "unavailable",
     });
     const malformed = { rpc: async () => ({ data: "nope", error: null }) };
-    await expect(getInbuiltVisitorReport({ client: malformed })).resolves.toMatchObject({
+    await expect(
+      getInbuiltVisitorReport({ client: malformed, env: {} }),
+    ).resolves.toMatchObject({
       status: "unavailable",
     });
+  });
+
+  it("keeps the totals when only the daily read fails", async () => {
+    await expect(
+      getInbuiltVisitorReport({ client: okClient, env: {} }),
+    ).resolves.toMatchObject({
+      status: "available",
+      totalVisitors: 189,
+      dailyStatus: "unavailable",
+    });
+  });
+
+  it("returns the daily series alongside the totals when it loads", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      json: async () => [
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+        { visited_on: "2026-12-18", visitor_hash: "aaa" },
+        { visited_on: "2026-12-18", visitor_hash: "bbb" },
+      ],
+    }));
+    const report = await getInbuiltVisitorReport({
+      client: okClient,
+      env: {
+        SUPABASE_URL: "https://euoannuvovsbwxjqnriw.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-role-key-that-is-long-enough",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      todayKey: "2026-12-19",
+    });
+    expect(report.status).toBe("available");
+    expect(report.dailyStatus).toBe("available");
+    expect(report.daily).toHaveLength(30);
+    const byDay = new Map(report.daily.map((point) => [point.dateKey, point.value]));
+    expect(byDay.get("2026-12-19")).toBe(1);
+    expect(byDay.get("2026-12-18")).toBe(2);
+    expect(byDay.get("2026-12-17")).toBe(0);
+    // The daily values add up to MORE than visitors_last_30_days when
+    // a visitor comes back on several days — correct for a daily
+    // series, not a mismatch: visitor "aaa" is 1 of the 120 here.
+    expect(report.visitorsLast30Days).toBe(120);
+  });
+});
+
+describe("inbuiltDailyRange", () => {
+  it("covers today plus the previous 29 days, oldest first", () => {
+    const days = inbuiltDailyRange("2026-12-19");
+    expect(days).toHaveLength(INBUILT_DAILY_DAYS);
+    expect(INBUILT_DAILY_DAYS).toBe(30);
+    expect(days[0]).toBe("2026-11-20");
+    expect(days[days.length - 1]).toBe("2026-12-19");
+    expect(days).toEqual([...days].sort());
+  });
+});
+
+describe("formatInbuiltDayLabel", () => {
+  it("labels a day like the GA graph does", () => {
+    expect(formatInbuiltDayLabel("2026-12-19")).toBe("19 Dec");
+    expect(formatInbuiltDayLabel("2026-11-20")).toBe("20 Nov");
+    expect(formatInbuiltDayLabel("2026-01-05")).toBe("5 Jan");
+  });
+});
+
+describe("parseDailyPageViews", () => {
+  it("counts each visitor once per day across pages, and again on other days", () => {
+    const points = parseDailyPageViews(
+      [
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+        { visited_on: "2026-12-19", visitor_hash: "bbb" },
+        { visited_on: "2026-12-18", visitor_hash: "aaa" },
+      ],
+      "2026-12-19",
+    );
+    expect(points).toHaveLength(30);
+    const byDay = new Map(points?.map((point) => [point.dateKey, point.value]));
+    // Same visitor, same day, two pages: still 1 that day.
+    expect(byDay.get("2026-12-19")).toBe(2);
+    // Same visitor back the next day: counts again that day.
+    expect(byDay.get("2026-12-18")).toBe(1);
+    // Days with no rows are genuinely zero, not missing.
+    expect(byDay.get("2026-12-17")).toBe(0);
+    expect(points?.[points.length - 1]).toEqual({
+      dateKey: "2026-12-19",
+      label: "19 Dec",
+      value: 2,
+    });
+  });
+
+  it("returns null for a non-array body and skips bad rows", () => {
+    expect(parseDailyPageViews(null, "2026-12-19")).toBeNull();
+    expect(parseDailyPageViews("nope", "2026-12-19")).toBeNull();
+    const points = parseDailyPageViews(
+      [
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+        { visited_on: "not-a-date", visitor_hash: "bbb" },
+        { visited_on: "2026-12-19", visitor_hash: "" },
+        { visited_on: "2026-12-19" },
+        null,
+        { visited_on: "2026-12-19", visitor_hash: "ccc" },
+      ],
+      "2026-12-19",
+    );
+    expect(points?.[points.length - 1]?.value).toBe(2);
+  });
+
+  it("ignores rows outside the 30-day window", () => {
+    const points = parseDailyPageViews(
+      [
+        { visited_on: "2026-11-19", visitor_hash: "old" },
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+      ],
+      "2026-12-19",
+    );
+    expect(points).toHaveLength(30);
+    expect(points?.[0]?.value).toBe(0);
+    expect(points?.[points.length - 1]?.value).toBe(1);
+  });
+});
+
+describe("readInbuiltDailyVisitors", () => {
+  const baseEnv = {
+    SUPABASE_URL: "https://euoannuvovsbwxjqnriw.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "service-role-key-that-is-long-enough",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+  };
+  const expectedUrl =
+    "https://euoannuvovsbwxjqnriw.supabase.co/rest/v1/page_views" +
+    "?select=visited_on,visitor_hash" +
+    "&visited_on=gte.2026-11-20&visited_on=lte.2026-12-19" +
+    "&order=visited_on.asc&limit=10001";
+
+  it("reads the 30-day window through the service key and parses it", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      json: async () => [
+        { visited_on: "2026-12-19", visitor_hash: "aaa" },
+        { visited_on: "2026-12-18", visitor_hash: "bbb" },
+      ],
+    }));
+    const points = await readInbuiltDailyVisitors({
+      env: baseEnv,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      todayKey: "2026-12-19",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe(expectedUrl);
+    expect((init.headers as Record<string, string>).apikey).toBe(
+      "service-role-key-that-is-long-enough",
+    );
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      "Bearer service-role-key-that-is-long-enough",
+    );
+    expect(points).toHaveLength(30);
+    expect(points?.[points.length - 1]).toEqual({
+      dateKey: "2026-12-19",
+      label: "19 Dec",
+      value: 1,
+    });
+  });
+
+  it("returns null without calling fetch when unconfigured", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new Error("must not be called");
+    });
+    await expect(
+      readInbuiltDailyVisitors({
+        env: {},
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        todayKey: "2026-12-19",
+      }),
+    ).resolves.toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("returns null on throws, failures and malformed bodies", async () => {
+    const throwing = vi.fn(async () => {
+      throw new Error("network down");
+    });
+    await expect(
+      readInbuiltDailyVisitors({
+        env: baseEnv,
+        fetchImpl: throwing as unknown as typeof fetch,
+        todayKey: "2026-12-19",
+      }),
+    ).resolves.toBeNull();
+    const failing = vi.fn(async () => ({ ok: false, json: async () => [] }));
+    await expect(
+      readInbuiltDailyVisitors({
+        env: baseEnv,
+        fetchImpl: failing as unknown as typeof fetch,
+        todayKey: "2026-12-19",
+      }),
+    ).resolves.toBeNull();
+    const malformed = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ nope: true }),
+    }));
+    await expect(
+      readInbuiltDailyVisitors({
+        env: baseEnv,
+        fetchImpl: malformed as unknown as typeof fetch,
+        todayKey: "2026-12-19",
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it("returns null instead of a truncated series past the row cap", async () => {
+    const rows = Array.from({ length: 10001 }, (_, i) => ({
+      visited_on: "2026-12-19",
+      visitor_hash: `hash-${i}`,
+    }));
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      json: async () => rows,
+    }));
+    await expect(
+      readInbuiltDailyVisitors({
+        env: baseEnv,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        todayKey: "2026-12-19",
+      }),
+    ).resolves.toBeNull();
   });
 });
