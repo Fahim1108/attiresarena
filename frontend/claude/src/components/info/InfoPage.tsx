@@ -48,7 +48,7 @@ export function HelpAside() {
   return (
     <aside className="h-fit rounded-card border border-line p-6 lg:sticky lg:top-28">
       <h2 className="font-serif text-2xl text-ink">Need help?</h2>
-      <p className="mt-2 text-sm text-ink-muted">Our team is available Saturday to Thursday, 10 AM – 8 PM.</p>
+      <p className="mt-2 text-sm text-ink-muted">Our team is available 24/7.</p>
       <Link href="/contact" className="mt-4 inline-flex h-11 items-center rounded-control bg-primary px-5 text-sm font-medium text-white hover:bg-primary-dark">
         Contact Us
       </Link>
