@@ -103,15 +103,16 @@ export function ProductPurchasePanel({ product, brandName, colorId, compact, onA
   const Title = headingLevel;
 
   return (
-    <div className={cn("space-y-6", compact && "space-y-5")}>
-      <div className="space-y-2.5">
+    <div className={cn("space-y-4 sm:space-y-5", compact && "space-y-4")}>
+      <div className="space-y-1.5">
         {brandName && <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-ink-muted">{brandName}</p>}
-        <Title className={cn("text-balance font-serif leading-tight text-ink", compact ? "text-2xl" : "text-3xl sm:text-[40px]")}>{product.name}</Title>
-        <a href="#reviews" className={cn("inline-block", compact && "pointer-events-none")}>
-          {product.rating.count>0?<Rating value={product.rating.average} count={product.rating.count} />:<span className="text-sm text-ink-muted">No reviews yet.</span>}
-        </a>
+        <Title style={{ textWrap: "wrap" }} className={cn("font-serif leading-tight text-ink", compact ? "text-2xl" : "text-3xl sm:text-[40px]")}>{product.name}</Title>
+        {product.rating.count > 0 && (
+          <a href="#reviews" className={cn("inline-block", compact && "pointer-events-none")}>
+            <Rating value={product.rating.average} count={product.rating.count} />
+          </a>
+        )}
         <Price price={product.price} compareAt={product.compareAtPrice} size="lg" showBadge />
-        {!compact && <p className="text-sm leading-relaxed text-ink-muted">{product.shortDescription}</p>}
       </div>
 
       {product.actualMeasurements && <p className="text-sm text-ink">Actual garment measurements (inches): {product.actualMeasurements.chestInches !== undefined && `Chest ${product.actualMeasurements.chestInches}`} {product.actualMeasurements.lengthInches !== undefined && `Length ${product.actualMeasurements.lengthInches}`}</p>}
