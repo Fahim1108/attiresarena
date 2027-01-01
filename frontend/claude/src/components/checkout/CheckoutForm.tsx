@@ -77,6 +77,7 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, items.length]);
 
+
   const orderable = canPlaceOrder(orderingEnabled, manualPaymentConfiguration.available);
   // The coupon phone: a valid normalized number, else null. Shared by the
   // summary (coupon freshness) and the coupon field (per-customer counting).
