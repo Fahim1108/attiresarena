@@ -48,6 +48,7 @@ describe("trackPixelEvent guard (pixel wiring 2027-01-01)", () => {
     expect(fbq).toHaveBeenCalledWith("track", "PageView", undefined);
 });
 });
+
 describe("trackPixelEvent queue (ViewContent/AddToCart race, 2027-01-01)", () => {
   afterEach(() => {
     vi.useRealTimers();
