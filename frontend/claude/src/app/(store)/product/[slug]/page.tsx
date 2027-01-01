@@ -75,7 +75,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
     // session prop is advisory (the proxy does not refresh customer
     // sessions on product pages); the review action authenticates
     // inside itself and is authoritative.
-    customerSession(),  
+    customerSession(),
     getStorefrontContent(),
   ]);
   // The author's own review (any status) is a separate prop: it must
