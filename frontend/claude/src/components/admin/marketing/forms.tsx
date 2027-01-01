@@ -428,7 +428,7 @@ export function MarketingSettingsForm({
                   <span>
                     <strong>{event}</strong>
                     <span className={styles.eventDesc}>
-                      {info.description}{" "}                      
+                      {info.description}{" "}
                       Working.
                     </span>
                   </span>
