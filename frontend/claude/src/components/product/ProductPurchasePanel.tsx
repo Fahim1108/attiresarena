@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonClasses, Price, Rating } from "@/components/ui";
 import { useCart } from "@/context/CartContext";
 import { cn } from "@/lib/cn";
-import { displayedSizes, findVariant, isSizeAvailable, toCartLine } from "@/lib/product";
+import { displayedSizes, findVariant, isSizeAvailable, toCartLine, variantPrice } from "@/lib/product";
+import { trackPixelEvent } from "@/lib/pixel";
 import type { Product, SizeGuide } from "@/types";
 import { QuantitySelector } from "./QuantitySelector";
 import { SizeSelector } from "./VariantSelector";
@@ -24,9 +25,11 @@ interface Props {
   onSizeChange?: (size:string)=>void;
   headingLevel?: "h1" | "h2";
   sizeGuide?: SizeGuide | null;
+  /** Meta Pixel AddToCart toggle from the admin Marketing setting. */
+  addToCartEnabled?: boolean;
 }
 
-export function ProductPurchasePanel({ product, brandName, colorId, compact, onAdded, onSizeChange, headingLevel = "h1", sizeGuide }: Props) {
+export function ProductPurchasePanel({ product, brandName, colorId, compact, onAdded, onSizeChange, headingLevel = "h1", sizeGuide, addToCartEnabled }: Props) {
   const router = useRouter();
   const { addItem, openDrawer } = useCart();
   const oneSize = product.sizes.length === 1;
@@ -91,6 +94,17 @@ export function ProductPurchasePanel({ product, brandName, colorId, compact, onA
     // drawer or navigate to checkout over it.
     const { added } = addItem(toCartLine(product, variant, brandName), qty);
     if (!added) return;
+    // Meta Pixel AddToCart: only after the line was actually added, and
+    // only when the admin toggle is on. No-op without a saved Pixel ID.
+    if (addToCartEnabled) {
+      trackPixelEvent("AddToCart", {
+        content_ids: [product.id],
+        content_type: "product",
+        content_name: product.name,
+        value: variantPrice(product, variant) * qty,
+        currency: "BDT",
+      });
+    }
     onAdded?.();
     if (buyNow) {
       router.push("/checkout");
