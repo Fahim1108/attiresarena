@@ -26,14 +26,14 @@ export function MarketingScripts({
 }: {
   marketing: MarketingSettings;
 }) {
-  // The base snippet loads when a Pixel ID is saved and at least one  
-  // event is on (absent stored toggles = PageView on, as before). Each  
-  // event then fires only behind its own toggle.  
+  // The base snippet loads when a Pixel ID is saved and at least one
+  // event is on (absent stored toggles = PageView on, as before). Each
+  // event then fires only behind its own toggle.
   const pixelEnabled =
     marketing.pixelId !== null &&
-    (marketing.pixelEvents === null ||      
-     PIXEL_EVENTS.some((event) => marketing.pixelEvents?.[event]));  
-  const pageViewOn =    
+    (marketing.pixelEvents === null ||
+     PIXEL_EVENTS.some((event) => marketing.pixelEvents?.[event}));
+  const pageViewOn =
     marketing.pixelEvents === null || marketing.pixelEvents.PageView;
   return (
     <>
@@ -46,8 +46,8 @@ export function MarketingScripts({
               __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '${marketing.pixelId}');${pageViewOn ? "fbq('track', 'PageView');" : ""}`,
             }}
           />
-          {pageViewOn ? (            
-          <noscript>
+          {pageViewOn ? (
+              <noscript>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 height="1"
@@ -56,7 +56,7 @@ export function MarketingScripts({
                 src={`https://www.facebook.com/tr?id=${marketing.pixelId}&ev=PageView&noscript=1`}
                 alt=""
               />
-            </noscript>          
+            </noscript>
         ) : null}
         </>
       ) : null}
