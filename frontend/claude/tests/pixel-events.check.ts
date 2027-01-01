@@ -48,3 +48,65 @@ describe("trackPixelEvent guard (pixel wiring 2027-01-01)", () => {
     expect(fbq).toHaveBeenCalledWith("track", "PageView", undefined);
 });
 });
+describe("trackPixelEvent queue (ViewContent/AddToCart race, 2027-01-01)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  async function freshTrackPixelEvent() {
+    const mod = await import("../src/lib/pixel");
+    return mod.trackPixelEvent;
+  }
+
+  it("queues an event fired before fbq exists and flushes it once fbq appears", async () => {
+    vi.useFakeTimers();
+    const win: { fbq?: (...args: unknown[]) => void } = {};
+    vi.stubGlobal("window", win);
+    const track = await freshTrackPixelEvent();
+    track("ViewContent", { content_ids: ["p1"] });
+    // Nothing to call yet — but also no throw, and no lost event.
+    const fbq = vi.fn();
+    win.fbq = fbq;
+    vi.advanceTimersByTime(200);
+    expect(fbq).toHaveBeenCalledTimes(1);
+    expect(fbq).toHaveBeenCalledWith("track", "ViewContent", {
+      content_ids: ["p1"],
+    });
+  });
+
+  it("flushes several queued events in the order they fired", async () => {
+    vi.useFakeTimers();
+    const win: { fbq?: (...args: unknown[]) => void } = {};
+    vi.stubGlobal("window", win);
+    const track = await freshTrackPixelEvent();
+    track("ViewContent", { content_ids: ["p1"] });
+    track("AddToCart", { content_ids: ["p1"], value: 350 });
+    const fbq = vi.fn();
+    win.fbq = fbq;
+    vi.advanceTimersByTime(600);
+    expect(fbq).toHaveBeenCalledTimes(2);
+    expect(fbq).toHaveBeenNthCalledWith(1, "track", "ViewContent", {
+      content_ids: ["p1"],
+    });
+    expect(fbq).toHaveBeenNthCalledWith(2, "track", "AddToCart", {
+      content_ids: ["p1"],
+      value: 350,
+    });
+  });
+
+  it("drops queued events when fbq never appears within 10s", async () => {
+    vi.useFakeTimers();
+    const win: { fbq?: (...args: unknown[]) => void } = {};
+    vi.stubGlobal("window", win);
+    const track = await freshTrackPixelEvent();
+    track("ViewContent", { content_ids: ["p1"] });
+    vi.advanceTimersByTime(11_000);
+    // fbq shows up too late: the stale event must not fire now.
+    const fbq = vi.fn();
+    win.fbq = fbq;
+    vi.advanceTimersByTime(1_000);
+    expect(fbq).not.toHaveBeenCalled();
+  });
+});
