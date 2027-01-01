@@ -32,7 +32,7 @@ export function MarketingScripts({
   const pixelEnabled =
     marketing.pixelId !== null &&
     (marketing.pixelEvents === null ||
-     PIXEL_EVENTS.some((event) => marketing.pixelEvents?.[event}));
+     PIXEL_EVENTS.some((event) => marketing.pixelEvents?.[event]));
   const pageViewOn =
     marketing.pixelEvents === null || marketing.pixelEvents.PageView;
   return (
