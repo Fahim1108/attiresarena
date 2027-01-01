@@ -14,6 +14,8 @@ import { formatOrderNumber } from "@/lib/admin/format";
 import { formatPrice, formatPriceBangla } from "@/lib/format";
 import { isValidBdPhone, isValidEmail, normalizePhone, type FieldErrors } from "@/lib/validation";
 import { placeOrderAction, saveCheckoutProgressAction } from "@/services/actions";
+import type { PixelEventsConfig } from "@/lib/admin/settings-shared";
+import { trackPixelEvent } from "@/lib/pixel";
 import type { CheckoutPayload, PaymentMethod } from "@/types";
 import { CheckoutSteps } from "./CheckoutSteps";
 import { PaymentMethodSelector } from "./PaymentMethodSelector";
@@ -25,7 +27,7 @@ type Field = "fullName" | "phone" | "email" | "division" | "district" | "area" |
 
 const STEPS = ["Delivery", "Payment", "Review"];
 
-export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = false, isProduction = false }: { manualPaymentConfiguration: ManualPaymentConfiguration; orderingEnabled?: boolean; isProduction?: boolean }) {
+export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = false, isProduction = false, pixelEvents }: { manualPaymentConfiguration: ManualPaymentConfiguration; orderingEnabled?: boolean; isProduction?: boolean; pixelEvents?: PixelEventsConfig | null }) {
   const { items, hydrated, getSummary, clear } = useCart();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Record<Field, string>>({ fullName: "", phone: "", email: "", division: "", district: "", area: "", addressLine: "" });
@@ -54,6 +56,27 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
     }
     panelRef.current?.querySelector("h2")?.focus({ preventScroll: true });
   }, [step]);
+  // Meta Pixel InitiateCheckout: once per checkout visit, only when the
+  // cart is loaded and non-empty and the admin toggle is on. The ref
+  // guards against re-fires when the cart re-renders; trackPixelEvent
+  // is a no-op without a saved Pixel ID.
+  const initiateCheckoutFiredRef = useRef(false);
+  const initiateCheckoutOn = pixelEvents !== null && pixelEvents !== undefined ? pixelEvents.InitiateCheckout : false;
+  useEffect(() => {
+    if (!hydrated || items.length === 0) return;
+    if (!initiateCheckoutOn || initiateCheckoutFiredRef.current) return;
+    initiateCheckoutFiredRef.current = true;
+    trackPixelEvent("InitiateCheckout", {
+      content_ids: items.map((i) => i.productId),
+      contents: items.map((i) => ({ id: i.productId, quantity: i.quantity })),
+      value: getSummary().total,
+      currency: "BDT",
+      num_items: items.length,
+    });
+    // Intentionally once per mount; items/summary are read at fire time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, items.length]);
+
 
   const orderable = canPlaceOrder(orderingEnabled, manualPaymentConfiguration.available);
   // The coupon phone: a valid normalized number, else null. Shared by the
@@ -155,6 +178,19 @@ export function CheckoutForm({ manualPaymentConfiguration, orderingEnabled = fal
       try {
       const res = await placeOrderAction(payload);
       if (res.ok) {
+        // Meta Pixel Purchase: once, on a confirmed order only, before
+        // the cart is cleared (clearing would lose the line data). Only
+        // when the admin toggle is on; no-op without a saved Pixel ID.
+        // Do NOT fire Purchase anywhere else — the advance-confirmation
+        // path is a separate flow and would double-count.
+        if (pixelEvents !== null && pixelEvents !== undefined && pixelEvents.Purchase) {
+          trackPixelEvent("Purchase", {
+            content_ids: items.map((i) => i.productId),
+            contents: items.map((i) => ({ id: i.productId, quantity: i.quantity })),
+            value: res.data.total ?? summary.total,
+            currency: "BDT",
+          });
+        }
         setPlaced({ orderNumber: res.data.orderNumber, total: res.data.total, phone: payload.customer.phone });
         clear();
         return;

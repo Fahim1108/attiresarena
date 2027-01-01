@@ -29,30 +29,22 @@ const PAGE_LABELS: Record<string, string> = {
   contact: "Contact",
 };
 
-/** Plain-language meaning of each Pixel event, and whether it fires today. */
-const PIXEL_EVENT_DESCRIPTIONS: Record<
-  PixelEventName,
-  { description: string; live: boolean }
-> = {
+/** Plain-language meaning of each Pixel event. All five are wired. */
+const PIXEL_EVENT_DESCRIPTIONS: Record<PixelEventName, { description: string }> = {
   PageView: {
     description: "Someone opens any page on the store.",
-    live: true,
   },
   ViewContent: {
     description: "Someone opens a product page.",
-    live: false,
   },
   AddToCart: {
     description: "Someone adds a product to the cart.",
-    live: false,
   },
   InitiateCheckout: {
     description: "Someone starts checkout.",
-    live: false,
   },
   Purchase: {
     description: "Someone completes an order.",
-    live: false,
   },
 };
 
@@ -432,20 +424,12 @@ export function MarketingSettingsForm({
                     type="checkbox"
                     name={`pixel_${event}`}
                     defaultChecked={events[event]}
-                    disabled={!info.live}
-                    title={
-                      info.live
-                        ? undefined
-                        : "This event is not wired yet — it cannot be turned on."
-                    }
                   />
                   <span>
                     <strong>{event}</strong>
                     <span className={styles.eventDesc}>
                       {info.description}{" "}
-                      {info.live
-                        ? "Working."
-                        : "Not working yet."}
+                      Working.
                     </span>
                   </span>
                 </label>
@@ -453,7 +437,7 @@ export function MarketingSettingsForm({
             })}
           </div>
           <p className={styles.groupNote}>
-            Only PageView is live. The other events cannot be turned on yet.
+            Events fire only when a Pixel ID is saved above.
           </p>
         </fieldset>
       </section>

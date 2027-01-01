@@ -54,7 +54,7 @@ describe("review delete guard (admin findings group D)", () => {
 });
 
 describe("pixel events sanitizer (admin findings group D)", () => {
-  it("keeps PageView and forces every unwired event off", () => {
+  it("keeps every event on now that all five are wired (2027-01-01)", () => {
     expect(
       sanitizePixelEvents({
         PageView: true,
@@ -65,10 +65,10 @@ describe("pixel events sanitizer (admin findings group D)", () => {
       }),
     ).toEqual({
       PageView: true,
-      ViewContent: false,
-      AddToCart: false,
-      InitiateCheckout: false,
-      Purchase: false,
+      ViewContent: true,
+      AddToCart: true,
+      InitiateCheckout: true,
+      Purchase: true,
     });
   });
 
@@ -82,6 +82,24 @@ describe("pixel events sanitizer (admin findings group D)", () => {
         Purchase: false,
       }).PageView,
     ).toBe(false);
+  });
+
+  it("keeps an individual event off when it was off", () => {
+    expect(
+      sanitizePixelEvents({
+        PageView: true,
+        ViewContent: true,
+        AddToCart: false,
+        InitiateCheckout: true,
+        Purchase: false,
+      }),
+    ).toEqual({
+      PageView: true,
+      ViewContent: true,
+      AddToCart: false,
+      InitiateCheckout: true,
+      Purchase: false,
+    });
   });
 });
 

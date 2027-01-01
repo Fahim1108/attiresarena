@@ -212,13 +212,13 @@ export type PixelEventName = (typeof PIXEL_EVENTS)[number];
 export type PixelEventsConfig = Record<PixelEventName, boolean>;
 
 /**
- * Pixel events that actually fire on the storefront. Only PageView is
- * wired (src/components/MarketingScripts.tsx); the other four are stored
- * configuration with no event code behind them. The admin form renders
- * them disabled, and sanitizePixelEvents forces them off on save, so a
- * saved config can never claim a dead event is on.
+ * Pixel events that actually fire on the storefront. All five are wired
+ * (2027-01-01): PageView in MarketingScripts, ViewContent on the product
+ * page, AddToCart in the purchase panel, InitiateCheckout and Purchase in
+ * the checkout form — each behind its own admin toggle and the shared
+ * trackPixelEvent guard, so a saved config can keep any of them on.
  */
-export const PIXEL_LIVE_EVENTS: readonly PixelEventName[] = ["PageView"];
+export const PIXEL_LIVE_EVENTS: readonly PixelEventName[] = PIXEL_EVENTS;
 
 export function sanitizePixelEvents(events: PixelEventsConfig): PixelEventsConfig {
   const sanitized: PixelEventsConfig = {

@@ -11,7 +11,7 @@ import { officialShirtSizeGuide } from "@/config/shirt-size-guide";
 import { readOwnReview } from "@/lib/customer/reviews";
 import { customerSession } from "@/lib/customer/session";
 import { buildAutoProductSeo, buildPageMetadata, mergeSeoKeywords, resolveDefaultOgImage, resolveEntitySeo, resolveGlobalKeywords, resolveTwitterCard } from "@/lib/seo";
-import { getStorefrontContent } from "@/lib/store-settings";
+import { getStorefrontContent, parseMarketingSettings } from "@/lib/store-settings";
 import { getBrands, getCategories, getProductBySlug, getProducts, getReviews, getSizeGuide } from "@/services";
 
 type Params = Promise<{ slug: string }>;
@@ -65,7 +65,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
   const product = await getProductBySlug(slug);
   if (!product) notFound();
   const sp = await searchParams;
-  const [brands, categories, reviews, related, sizeGuide, session] = await Promise.all([
+  const [brands, categories, reviews, related, sizeGuide, session, content] = await Promise.all([
     getBrands(),
     getCategories(),
     getReviews(product.id),
@@ -76,6 +76,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
     // sessions on product pages); the review action authenticates
     // inside itself and is authoritative.
     customerSession(),
+    getStorefrontContent(),
   ]);
   // The author's own review (any status) is a separate prop: it must
   // never feed the approved list, the average/count, or JSON-LD.
@@ -101,7 +102,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
           items={breadcrumbItems}
         />
         <div className="mt-5">
-          <ProductDetailClient product={{...product,rating:reviewRating}} brandName={brand?.name} initialColorId={typeof sp.color === "string" ? sp.color : undefined} sizeGuide={effectiveSizeGuide} />
+          <ProductDetailClient product={{...product,rating:reviewRating}} brandName={brand?.name} initialColorId={typeof sp.color === "string" ? sp.color : undefined} sizeGuide={effectiveSizeGuide} pixelEvents={parseMarketingSettings(content?.settings ?? null).pixelEvents} />
         </div>
 
         {product.reviewOnly&&<section className="mt-8 rounded-card border border-line p-5" aria-labelledby="review-details"><h2 id="review-details" className="font-serif text-2xl">Product details</h2><p className="mt-3 whitespace-pre-line">{product.description}</p>{product.details.length>0&&<ul className="mt-3 list-disc space-y-1 pl-5">{product.details.map(detail=><li key={detail}>{detail}</li>)}</ul>}<p className="mt-3 text-xs text-ink-muted">Preview only. Saving details does not verify or publish this garment.</p></section>}
